@@ -13,7 +13,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Allergic reactions and hives on vacation in Cabo — 2026-11-25 /allergic-reaction-hives-cabo/
 - [x] Jellyfish and stingray stings at Cabo beaches: what to do — 2026-11-26 /jellyfish-stingray-sting-cabo/
 - [x] Sinus infection while traveling in Los Cabos — 2026-11-29 /sinus-infection-doctor-cabo/
-- [ ] Motion sickness on Cabo boat tours and fishing charters
+- [x] Motion sickness on Cabo boat tours and fishing charters — 2026-12-01 /seasickness-boat-tour-cabo/
 - [ ] Child with a fever in Cabo: finding a pediatric-friendly doctor
 - [ ] Cuts, scrapes and stitches on vacation in Cabo
 - [ ] Sprained ankle in Cabo: house call or hospital?
