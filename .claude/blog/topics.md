@@ -15,7 +15,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Sinus infection while traveling in Los Cabos — 2026-11-29 /sinus-infection-doctor-cabo/
 - [x] Motion sickness on Cabo boat tours and fishing charters — 2026-12-01 /seasickness-boat-tour-cabo/
 - [x] Child with a fever in Cabo: finding a pediatric-friendly doctor — 2026-12-02 /child-fever-cabo/
-- [ ] Cuts, scrapes and stitches on vacation in Cabo
+- [x] Cuts, scrapes and stitches on vacation in Cabo — 2026-12-03 /cuts-scrapes-stitches-cabo/
 - [ ] Sprained ankle in Cabo: house call or hospital?
 - [ ] Migraine on vacation in Cabo: getting relief at your hotel
 - [ ] Altitude-free but still jet-lagged: beating jet lag in Los Cabos
