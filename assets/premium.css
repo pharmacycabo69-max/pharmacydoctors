@@ -371,3 +371,8 @@ h1 em,h2 em,h3 em{background:none!important;-webkit-text-fill-color:currentColor
 /* a11y 2026-12-04: footer logo and bottom line readable on the navy footer (WCAG AA) */
 .ftr .logo-name{color:#fff!important}.ftr .logo-name i{color:#9BC1AE!important}.ftr .logo-name small{color:#A8A29E!important}
 .ftr-bot{color:#A8A29E!important}
+/* fix 2026-12-04: "Not sure?" card button and final phone CTA were navy text on navy (invisible); tag overlapped the title */
+.iv-help{padding-top:54px!important}
+.iv-help .iv-btns .b1{background:#fff!important;color:#152E43!important}
+.cta-tel,.cta-tel b,.cta-tel small,.cta-tel .tx{color:#fff!important}
+.final .cta-tel{border:1px solid rgba(255,255,255,.35)!important}
