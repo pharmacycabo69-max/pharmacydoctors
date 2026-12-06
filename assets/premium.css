@@ -200,7 +200,7 @@ h1 em,h2 em{font-style:italic;background:linear-gradient(120deg,var(--teal),#1f8
 :root{
   --ivory:#F7F5EF;--ivory-2:#EFEBE1;--navy:#152E43;--navy-d:#0C1E2D;--navy-2:#24425C;
   --sage:#77948A;--sage-d:#56736A;--sage-l:#E5ECE8;--sage-ll:#F0F4F1;
-  --cream:var(--ivory);--cream-2:var(--ivory-2);--ink:#152E43;--ink-2:#3C4B58;--muted:#66737F;--line:#E1DCD0;
+  --cream:var(--ivory);--cream-2:var(--ivory-2);--ink:#152E43;--ink-2:#3C4B58;--muted:#5A6670;--line:#E1DCD0;
   --teal:var(--navy);--teal-d:var(--navy-d);--teal-l:var(--sage-l);--gold:var(--sage-d);--gold-l:var(--sage-l);
   --serif:"Newsreader",Georgia,"Times New Roman",serif;
   --sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -246,7 +246,7 @@ h1 em,h2 em,h3 em{background:none!important;-webkit-text-fill-color:currentColor
 /* buttons: solid, flat, confident */
 .btn-dark,.cta-tel{background:var(--navy)!important;box-shadow:none!important}
 .btn-dark:hover,.cta-tel:hover{background:var(--navy-2)!important}
-.btn-wa,.cta-wa{background:#1F8A55!important;box-shadow:none!important}
+.btn-wa,.cta-wa{background:#1A7A4B!important;box-shadow:none!important}
 .btn-wa:hover,.cta-wa:hover{background:#177548!important;filter:none!important}
 .ae-btn,.qb button,.iv-btns .b1,.aes-book{background:var(--navy)!important;box-shadow:none!important}
 .ae-ghost{border-color:var(--navy)!important;color:var(--navy)!important}
@@ -280,7 +280,7 @@ h1 em,h2 em,h3 em{background:none!important;-webkit-text-fill-color:currentColor
 .steps li:before,.svc svg{background:var(--navy)!important;box-shadow:none!important}
 .rv:before{color:var(--sage-l)!important}
 .rv-av{background:var(--sage-d)!important;box-shadow:none!important}
-.rv-stars,.rv-score b,.rate{color:#B8873A!important}
+.rv-stars,.rv-score b,.rate{color:#8A6A2E!important}
 .faq details{background:#fff!important}
 .faq summary{font-weight:600}
 .faq summary:after{background:var(--sage-l)!important;color:var(--navy)!important}
@@ -332,7 +332,7 @@ h1 em,h2 em,h3 em{background:none!important;-webkit-text-fill-color:currentColor
 
 /* V4 mobile: text first, sticky bar, hero notes */
 .pd-cta .pd-book{background:var(--navy)!important;box-shadow:none!important}
-.pd-cta .pd-wa{background:#1F8A55!important;box-shadow:none!important;flex:0 1 auto!important}
+.pd-cta .pd-wa{background:#1A7A4B!important;box-shadow:none!important;flex:0 1 auto!important}
 .pd-cta{animation:none!important;background:rgba(255,255,255,.95)!important}
 .hero-note2 .hn-i{display:inline-block!important}
 .hero-note2 .hn-i:before{display:inline-block;vertical-align:middle;margin-right:7px}
@@ -363,8 +363,16 @@ h1 em,h2 em,h3 em{background:none!important;-webkit-text-fill-color:currentColor
 .cta-book .ic svg{width:20px;height:20px}
 .cta-book:hover{background:var(--navy-2)!important}
 .hero .cta-row .cta-wa{background:#fff!important;color:var(--navy)!important;border:1px solid var(--line)}
-.hero .cta-row .cta-wa .ic{background:#1F8A55!important;color:#fff}
+.hero .cta-row .cta-wa .ic{background:#1A7A4B!important;color:#fff}
 .hero .cta-row .cta-wa small{color:var(--muted)!important}
 .opt-row.rec a,.opt-row.rec .btn{background:var(--navy)!important;color:#fff!important;box-shadow:none!important;background-image:none!important}
 .opt-row a{border-radius:12px!important}
 .opt-row.rec{border-color:var(--sage)!important;background:var(--sage-ll)!important}
+/* a11y 2026-12-04: footer logo and bottom line readable on the navy footer (WCAG AA) */
+.ftr .logo-name{color:#fff!important}.ftr .logo-name i{color:#9BC1AE!important}.ftr .logo-name small{color:#A8A29E!important}
+.ftr-bot{color:#A8A29E!important}
+/* fix 2026-12-04: "Not sure?" card button and final phone CTA were navy text on navy (invisible); tag overlapped the title */
+.iv-help{padding-top:54px!important}
+.iv-help .iv-btns .b1{background:#fff!important;color:#152E43!important}
+.cta-tel,.cta-tel b,.cta-tel small,.cta-tel .tx{color:#fff!important}
+.final .cta-tel{border:1px solid rgba(255,255,255,.35)!important}
