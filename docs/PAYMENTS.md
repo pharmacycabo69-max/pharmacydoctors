@@ -1,6 +1,6 @@
 # Pagos directos — PharmacyDoctors
 
-Modelo RMC Pharmacy (dueño, 2026-12-07). Estado: **implementado y probado en local con Stripe y Resend simulados. Sin cobro real ni correo real probados.**
+Modelo RMC Pharmacy (dueño, 2026-12-07). Estado: **publicado el 2026-12-07; cobro real activado con `sk_live_`. Primer correo real y primer cobro real sin comprobar todavía.**
 
 ## Cómo funciona
 1. El cliente arma su reserva en `/book/` o `/es/reservar/` (`assets/booking.js`).
@@ -39,9 +39,9 @@ Webhook en Stripe: `https://www.pharmacydoctors.com/api/stripe-webhook/` (con ww
 ## Candado del cobro real
 Con `sk_test_` todo funciona sin dinero real. Con `sk_live_` solo cobra si:
 - `CANCELLATION_POLICY.approved` es `true` (aprobada por el dueño el 2026-12-07), y
-- hay aviso de quién cobra y su domicilio (`MERCHANT_NOTICE` en `api/_lib/catalog.mjs` o en la variable). **Pendiente: nombre legal y dirección exacta.**
+- hay aviso de quién cobra y su domicilio (`MERCHANT_NOTICE` en `api/_lib/catalog.mjs` o en la variable). Dueño, 2026-12-07: nombre comercial y dirección de la clínica, sin datos personales ni fiscales.
 
-Sin eso, las reservas se envían por correo y no se cobra nada.
+Ambas condiciones se cumplen desde el 2026-12-07: con `sk_live_` el cobro real está activo.
 
 ## Pruebas
 - `node --test tests/*.test.mjs` (precios, propina, candado, orden correo→cobro, privacidad de Stripe, webhook).

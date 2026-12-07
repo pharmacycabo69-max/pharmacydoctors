@@ -63,10 +63,11 @@ export const CANCELLATION_POLICY = {
 };
 
 /**
- * Who charges and their address, shown before paying (Mexican consumer law, LFPC art. 76 BIS). PENDING owner: the
- * site has no legal name. Empty = live charges blocked. MERCHANT_NOTICE in the environment overrides it.
+ * Who charges and their address, shown before paying (Mexican consumer law, LFPC art. 76 BIS). Owner, 2026-12-07:
+ * trade name and the clinic address already published on the site; no personal name or tax data on the site.
+ * MERCHANT_NOTICE in the environment overrides it. Empty = live charges blocked.
  */
-export const MERCHANT_NOTICE = '';
+export const MERCHANT_NOTICE = 'PharmacyDoctors, Francisco I. Madero, Centro, C.P. 23450, Cabo San Lucas, B.C.S., Mexico';
 export const merchantNotice = (env) => (env.MERCHANT_NOTICE || MERCHANT_NOTICE).trim();
 
 /** "test", "live" or null (payments off: bookings are only emailed). */

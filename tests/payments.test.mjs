@@ -43,9 +43,9 @@ test('tip: listed percents, other capped at the price, junk = 0', () => {
   assert.equal(tipCents(15900, 'other', 'abc'), 0);
 });
 
-test('pay mode: test key on; live needs the merchant notice; no key off', () => {
+test('pay mode: test key on; live on (approved); no key off', () => {
   assert.equal(payMode({ STRIPE_SECRET_KEY: 'sk_test_1' }), 'test');
-  assert.equal(payMode({ STRIPE_SECRET_KEY: 'sk_live_1' }), null, 'live blocked without merchant notice');
+  assert.equal(payMode({ STRIPE_SECRET_KEY: 'sk_live_1' }), 'live', 'policy and merchant notice approved 2026-12-07');
   assert.equal(payMode({ STRIPE_SECRET_KEY: 'sk_live_1', MERCHANT_NOTICE: 'X, Address' }), 'live');
   assert.equal(payMode({}), null);
 });
