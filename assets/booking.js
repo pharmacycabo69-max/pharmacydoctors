@@ -61,7 +61,7 @@
     });
     if (state.doctor) out.push({ label: t('Doctor visit', 'Consulta médica') + (state.where === 'door' ? t(' at your location', ' a domicilio') : t(' at the clinic', ' en la clínica')), unit: DOCTOR[state.where], amount: DOCTOR[state.where], note: '' });
     if (state.video) out.push({ label: t('Video consultation', 'Videoconsulta'), unit: VIDEO, amount: VIDEO, note: '' });
-    if (state.pharmacy) out.push({ label: t('Pharmacy delivery', 'Farmacia a domicilio'), unit: 0, amount: 0, note: t('items priced on confirmation · free delivery over $50', 'productos se cotizan al confirmar · envío gratis desde $50') });
+    if (state.pharmacy) out.push({ label: t('Pharmacy delivery', 'Farmacia a domicilio'), unit: 0, amount: 0, note: t('items priced on confirmation · free delivery over $99', 'productos se cotizan al confirmar · envío gratis desde $99') });
     if (state.nurse) out.push({ label: t('Private nurse', 'Enfermera privada'), unit: 0, amount: 0, note: t('quoted on confirmation', 'se cotiza al confirmar') });
     AES.forEach(function (a) {
       if (state.aes[a.id]) out.push({ label: t('Aesthetic evaluation: ', 'Valoración estética: ') + a.name, unit: 0, amount: 0, note: t('evaluation first · listed price ', 'valoración primero · precio publicado ') + a.price + t(' (tax incl.)', ' (IVA incl.)') });
@@ -168,7 +168,7 @@
     var ex = el('div', { class: 'bk-extras' });
     [['doctor', t('Doctor visit', 'Consulta médica'), money(DOCTOR[state.where]) + ' USD', t('English-speaking doctor, 24/7', 'Doctor bilingüe, 24/7')],
      ['video', t('Video consultation', 'Videoconsulta'), money(VIDEO) + ' USD', t('See a doctor by video from anywhere', 'Consulta con un doctor por video desde donde estés')],
-     ['pharmacy', t('Pharmacy delivery', 'Farmacia a domicilio'), t('Free over $50', 'Gratis desde $50'), t('Medications & essentials to your room', 'Medicinas y productos a tu habitación')],
+     ['pharmacy', t('Pharmacy delivery', 'Farmacia a domicilio'), t('Free over $99', 'Gratis desde $99'), t('Medications & essentials to your room', 'Medicinas y productos a tu habitación')],
      ['nurse', t('Private nurse', 'Enfermera privada'), t('Quote', 'Cotización'), t('Wound care, injections, monitoring', 'Curaciones, inyecciones, monitoreo')]].forEach(function (o) {
       var lab = el('label', { class: 'bk-check' + (state[o[0]] ? ' sel' : '') });
       lab.innerHTML = '<input type="checkbox"' + (state[o[0]] ? ' checked' : '') + '><span><b>' + o[1] + '</b><small>' + o[3] + '</small></span><em>' + o[2] + '</em>';
