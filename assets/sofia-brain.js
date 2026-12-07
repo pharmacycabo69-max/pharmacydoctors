@@ -117,7 +117,7 @@
       r.cards = [card('hangover'), card('hydration')]; r.quick_replies = chips(); return r;
     }
     if (has(m, /doctor|fever|pain|infection|injur|\bcuts?\b|wound|stomach|diarrh|vomit|\bears?\b|throat|rash|sick|m[eé]dic|fiebre|dolor|infecci|herida|est[oó]mago|diarrea|v[oó]mito|garganta|o[ií]do|enferm[oa]/)) {
-      r.reply = t('An English-speaking doctor can come to your hotel, villa or yacht 24/7 for $189 USD per visit (tax included), see you at our clinic for $99 USD, or by video for $59 USD. Send your location and a short description and we will confirm timing.',
+      r.reply = t('An English-speaking doctor can come to your hotel, villa or yacht for $189 USD per visit (tax included), see you at our clinic for $99 USD, or by video for $59 USD. Send your location and a short description and we will confirm timing.',
                   'Un doctor puede ir a tu hotel, villa o yate 24/7 por $189 USD la visita (IVA incluido), atenderte en la clínica por $99 USD o por videoconsulta por $59 USD. Envía tu ubicación y una breve descripción y te confirmamos el horario.');
       r.cards = [info(t('House-call doctor', 'Doctor a domicilio'), '/home-doctor-cabo-san-lucas/', t('24/7 at your hotel, villa, Airbnb or yacht', '24/7 en tu hotel, villa, Airbnb o yate'), '#0f766e',
         t('Hi! I need a doctor at my location in Cabo. Symptoms: ', 'Hola, necesito un doctor en mi ubicación en Cabo. Síntomas: '), '$189 USD', '$99 USD')];
