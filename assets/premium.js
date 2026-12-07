@@ -60,5 +60,71 @@
   }, true);
 })();
 
-/* V4: IV drip filter chips */
-(function(){document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".iv-filter button");if(!b)return;var bar=b.parentNode,f=b.getAttribute("data-f");[].forEach.call(bar.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",String(x===b))});var grid=bar.nextElementSibling;if(!grid)return;[].forEach.call(grid.querySelectorAll(".iv[data-goal]"),function(c){c.hidden=!(f==="all"||c.getAttribute("data-goal")===f)})})})();
+/* V4: IV drip filter chips + search + compare (up to 3). Runs on the page's own cards; typed text never leaves the browser. */
+(function(){
+  var es=(document.documentElement.lang||'').slice(0,2)==='es';
+  var T=es?{s:'Buscar sueros',ph:'ej. hidratación, vuelo, energía',none:'Ningún suero coincide. Escríbenos por WhatsApp y te ayudamos a elegir.',cmp:'Comparar',title:'Comparar sueros',clear:'Limpiar',more:'Elige un suero más para comparar.',max:'Puedes comparar hasta 3 sueros.',price:'Precio a domicilio',clinic:'En clínica',best:'Se elige para',ing:'Ingredientes clave',note:'USD, impuestos incluidos. El equipo médico confirma que el suero es adecuado para ti.'}
+    :{s:'Search drips',ph:'e.g. hydration, flight, energy',none:'No drips match. Message us on WhatsApp and we will help you choose.',cmp:'Compare',title:'Compare drips',clear:'Clear',more:'Pick one more drip to compare.',max:'You can compare up to 3 drips.',price:'Price at your door',clinic:'At the clinic',best:'Often chosen for',ing:'Key ingredients',note:'USD, tax included. Our medical team confirms that a drip suits you.'};
+  var norm=function(x){return (x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')};
+  var txt=function(c,sel){var e=c.querySelector(sel);return e?e.textContent.replace(/\s+/g,' ').trim():''};
+  [].forEach.call(document.querySelectorAll('.iv-filter'),function(bar){
+    var grid=bar.nextElementSibling; if(!grid) return;
+    var cards=[].slice.call(grid.querySelectorAll('.iv[data-goal]')); if(!cards.length) return;
+    var goal='all', q='', picked=[];
+    var wrap=document.createElement('div'); wrap.className='iv-search';
+    wrap.innerHTML='<label><span>'+T.s+'</span><input type="search" autocomplete="off" spellcheck="false" placeholder="'+T.ph+'"></label>';
+    bar.parentNode.insertBefore(wrap,bar);
+    var none=document.createElement('p'); none.className='iv-none'; none.hidden=true; none.textContent=T.none;
+    var panel=document.createElement('div'); panel.className='iv-cmp'; panel.hidden=true; panel.setAttribute('aria-live','polite');
+    grid.parentNode.insertBefore(none,grid); grid.parentNode.insertBefore(panel,grid);
+    var apply=function(){
+      var terms=norm(q).split(/\s+/).filter(Boolean), shown=0;
+      cards.forEach(function(c){
+        var ok=(goal==='all'||c.getAttribute('data-goal')===goal)&&terms.every(function(t){return norm(c.textContent).indexOf(t)>=0});
+        c.hidden=!ok; if(ok) shown++;
+      });
+      none.hidden=shown>0;
+    };
+    var esc=function(x){var d=document.createElement('div');d.textContent=x;return d.innerHTML};
+    var render=function(msg){
+      if(!picked.length&&!msg){panel.hidden=true;return}
+      panel.hidden=false;
+      var h='<div class="iv-cmp-h"><b>'+T.title+'</b><button type="button" data-clear>'+T.clear+'</button></div>';
+      if(msg) h+='<p class="iv-cmp-w" role="alert">'+msg+'</p>';
+      if(picked.length===1) h+='<p>'+T.more+'</p>';
+      if(picked.length>1){
+        var row=function(lbl,f){return '<tr><th scope="row">'+lbl+'</th>'+picked.map(function(c){return '<td>'+esc(f(c))+'</td>'}).join('')+'</tr>'};
+        h+='<div class="iv-cmp-t"><table><thead><tr><td></td>'+picked.map(function(c){return '<th scope="col">'+esc(txt(c,'h3'))+'</th>'}).join('')+'</tr></thead><tbody>'
+          +row(T.price,function(c){return txt(c,'.iv-price b')})
+          +row(T.clinic,function(c){var m=txt(c,'.iv-clinic').match(/\$\s?\d+/);return m?m[0]:'—'})
+          +row(T.best,function(c){return txt(c,'.iv-best').replace(/^[^:]+:\s*/,'')})
+          +row(T.ing,function(c){return [].map.call(c.querySelectorAll('.iv-ing li'),function(l){return l.textContent.trim()}).join(', ')})
+          +'</tbody></table></div><p class="iv-cmp-n">'+T.note+'</p>';
+      }
+      panel.innerHTML=h;
+    };
+    cards.forEach(function(c){
+      var btns=c.querySelector('.iv-btns'); if(!btns) return;
+      var l=document.createElement('label'); l.className='iv-cmp-c';
+      l.innerHTML='<input type="checkbox"> '+T.cmp;
+      btns.parentNode.insertBefore(l,btns.nextSibling);
+      l.querySelector('input').addEventListener('change',function(e){
+        var i=picked.indexOf(c);
+        if(e.target.checked){ if(picked.length>=3){e.target.checked=false;render(T.max);return} picked.push(c) }
+        else if(i>=0) picked.splice(i,1);
+        render();
+      });
+    });
+    panel.addEventListener('click',function(e){
+      if(!e.target.closest('[data-clear]')) return;
+      picked=[]; cards.forEach(function(c){var i=c.querySelector('.iv-cmp-c input'); if(i) i.checked=false}); render();
+    });
+    wrap.querySelector('input').addEventListener('input',function(e){q=e.target.value;apply()});
+    bar.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('button'); if(!b) return;
+      goal=b.getAttribute('data-f');
+      [].forEach.call(bar.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',String(x===b))});
+      apply();
+    });
+  });
+})();
