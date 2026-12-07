@@ -1,5 +1,7 @@
-/* PharmacyDoctors.com online booking: catalog + cart + calendar + details -> email (Web3Forms; FormSubmit if no key) + WhatsApp.
-   Optional $50 Stripe deposit after sending. Prices mirror /prices/. Language from <html lang>. */
+/* PharmacyDoctors.com online booking: catalog + cart + calendar + details -> /api/book (team email by Resend, then Stripe
+   Checkout for 100 % of the fixed-price services + optional tip). WhatsApp is always the second option.
+   If /api/book is unavailable, the old path (Web3Forms; FormSubmit if no key) + WhatsApp keeps bookings coming in.
+   Prices mirror /prices/ and api/_lib/catalog.mjs (the server recomputes every amount). Language from <html lang>. */
 (function () {
   'use strict';
   var ORDER_EMAIL_ENDPOINT = 'https://formsubmit.co/ajax/cmccompanydental@gmail.com';
@@ -9,6 +11,10 @@
   // availability it sends a secure payment link for 100% of the confirmed price (or the guest pays at the visit).
   var DEPOSIT_URL = '';
   var DEPOSIT = 50;
+  // Direct payment (2026-12-07): filled from /api/pay-config. null = payments off (bookings are only emailed).
+  var PAY = null;
+  var TIP_PCTS = [0, 10, 15, 20];
+  var tipSel = { pct: 15, other: '' };
   var SENDER_NAME = 'Pharmacy & Doctors Cabo – Bookings';
   var WA = '526242261023';
   var ES = (document.documentElement.lang || '').toLowerCase().indexOf('es') === 0;
@@ -68,6 +74,30 @@
   function hasItems() { return totalIV() > 0 || state.doctor || state.video || state.pharmacy || state.nurse || hasAes() || state.imaging; }
   // the $50 deposit only applies to IV drips, doctor and video visits
   function payable() { return totalIV() > 0 || state.doctor || state.video; }
+  // Direct payment: IV drips and doctor visits (and video once enabled on the server) are paid 100 % when booking.
+  function payOn() { return !!(PAY && PAY.mode); }
+  function payTotal() {
+    if (!payOn()) return 0;
+    var n = 0, group = isGroup();
+    DRIPS.forEach(function (d) { var q = state.qty[d.id]; if (q) n += q * ((group && !d.noGroup) ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic)); });
+    if (state.doctor) n += DOCTOR[state.where];
+    if (state.video && PAY.video) n += VIDEO;
+    return n;
+  }
+  function tipAmount() {
+    var base = payTotal();
+    if (tipSel.pct === 'other') { var v = parseFloat(String(tipSel.other).replace(',', '.')); return (isFinite(v) && v > 0) ? Math.min(Math.round(v * 100) / 100, base) : 0; }
+    return Math.round(base * tipSel.pct) / 100;
+  }
+  function unpaidItems() {
+    var u = [];
+    if (state.video && !(PAY && PAY.video)) u.push(t('Video consultation', 'Videoconsulta'));
+    if (state.pharmacy) u.push(t('Pharmacy', 'Farmacia'));
+    if (state.nurse) u.push(t('Private nurse', 'Enfermera privada'));
+    if (hasAes()) u.push(t('Aesthetic evaluation', 'Valoración estética'));
+    if (state.imaging) u.push(t('Imaging', 'Estudios de imagen'));
+    return u;
+  }
 
   // ---------- render ----------
   var root;
@@ -96,7 +126,7 @@
     else h += '<ul class="bk-lines">' + ls.map(function (l) { return '<li><span>' + esc(l.label) + (l.note ? '<small>' + esc(l.note) + '</small>' : '') + '</span><b>' + (l.amount ? money(l.amount) : '—') + '</b></li>'; }).join('') + '</ul>';
     if (state.date) h += '<div class="bk-when">📅 ' + fmtDate(state.date) + (state.time ? ' · ' + esc(state.time) : '') + '</div>';
     var tot = total();
-    if (tot) h += '<div class="bk-total"><span>' + t('Estimated total', 'Total estimado') + '</span><b>' + money(tot) + ' USD</b></div><p class="bk-fine">' + t('All prices include tax.', 'Todos los precios incluyen IVA.') + ' ' + ((DEPOSIT_URL && payable()) ? t('$' + DEPOSIT + ' deposit secures your time; it is deducted at the visit.', 'Un anticipo de $' + DEPOSIT + ' asegura tu horario y se descuenta en la visita.') : t('Nothing is charged now. We confirm availability first, then you pay the full price by secure card link or at the visit.', 'No se cobra nada ahora. Primero confirmamos disponibilidad y después pagas el precio total con enlace seguro o en la visita.')) + '</p>';
+    if (tot) h += '<div class="bk-total"><span>' + t('Estimated total', 'Total estimado') + '</span><b>' + money(tot) + ' USD</b></div><p class="bk-fine">' + t('All prices include tax.', 'Todos los precios incluyen IVA.') + ' ' + (payTotal() ? t('You pay 100% when you book, by secure card checkout. If we cannot attend you, we refund 100%.', 'Pagas el 100 % al reservar, con pago seguro con tarjeta. Si no podemos atenderte, te reembolsamos el 100 %.') : (DEPOSIT_URL && payable()) ? t('$' + DEPOSIT + ' deposit secures your time; it is deducted at the visit.', 'Un anticipo de $' + DEPOSIT + ' asegura tu horario y se descuenta en la visita.') : t('Nothing is charged now. We confirm availability first, then you pay the full price by secure card link or at the visit.', 'No se cobra nada ahora. Primero confirmamos disponibilidad y después pagas el precio total con enlace seguro o en la visita.')) + '</p>';
     var left = GROUP_MIN - groupIV();
     if (state.where === 'door' && groupIV() > 0 && left > 0) h += '<div class="bk-nudge">👥 ' + t('Add ' + left + ' more IV' + (left > 1 ? 's' : '') + ' and everyone pays $119 (tax incl.)', 'Agrega ' + left + ' suero' + (left > 1 ? 's' : '') + ' más y todos pagan $119 (IVA incl.)') + '</div>';
     if (isGroup()) h += '<div class="bk-nudge ok">🎉 ' + t('Group rate applied: $119 per person, tax included', 'Precio de grupo aplicado: $119 por persona, IVA incluido') + '</div>';
@@ -276,16 +306,60 @@
     if (!orderId) { var d = new Date(); orderId = 'PD-' + String(d.getFullYear()).slice(2) + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); }
     main.appendChild(el('h2', {}, t('Review and send', 'Revisa y envía')));
     var pre = el('div', { class: 'bk-review' }); pre.textContent = summaryText(); main.appendChild(pre);
-    main.appendChild(el('ul', { class: 'bk-assure' }, '<li>' + ((DEPOSIT_URL && payable()) ? t('After sending, secure your time with a $' + DEPOSIT + ' card deposit — it is deducted from your total. The rest is paid at the visit.', 'Al enviar, asegura tu horario con un anticipo de $' + DEPOSIT + ' con tarjeta — se descuenta de tu total. El resto lo pagas en la visita.') : t('Nothing is charged now. After we confirm availability you pay the full confirmed price — by secure card link or at the visit (card, USD or pesos). No deposit.', 'No se cobra nada ahora. Cuando confirmamos disponibilidad pagas el precio total — con enlace seguro o en la visita (tarjeta, USD o pesos). Sin anticipo.')) + '</li><li>' + t('We confirm availability by WhatsApp or phone before you pay.', 'Confirmamos disponibilidad por WhatsApp o llamada antes de que pagues.') + '</li><li>' + t('Licensed doctors and nurses.', 'Equipo con licencia.') + '</li><li>' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</li>'));
+    var paying = payTotal() > 0, unpaid = unpaidItems();
+    var assure = '<li>' + (paying
+      ? t('You pay 100% of the services above now, by secure card checkout (Stripe). If we cannot attend you, we refund 100%.', 'Pagas ahora el 100 % de los servicios de arriba, con pago seguro con tarjeta (Stripe). Si no podemos atenderte, te reembolsamos el 100 %.')
+      : t('Nothing is charged now. After we confirm availability you pay the full confirmed price — by secure card link or at the visit (card, USD or pesos). No deposit.', 'No se cobra nada ahora. Cuando confirmamos disponibilidad pagas el precio total — con enlace seguro o en la visita (tarjeta, USD o pesos). Sin anticipo.')) + '</li>'
+      + (paying && unpaid.length ? '<li>' + t('Not charged now, our team quotes and confirms it: ', 'No se cobra ahora, nuestro equipo lo cotiza y confirma: ') + esc(unpaid.join(', ')) + '.</li>' : '')
+      + (paying ? '' : '<li>' + t('We confirm availability by WhatsApp or phone before you pay.', 'Confirmamos disponibilidad por WhatsApp o llamada antes de que pagues.') + '</li>')
+      + '<li>' + t('Licensed doctors and nurses.', 'Equipo con licencia.') + '</li><li>' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</li>';
+    main.appendChild(el('ul', { class: 'bk-assure' }, assure));
+    var payBlock = null, payBtnLabel = null, paint = function () {};
+    if (paying) {
+      payBlock = el('div', { class: 'bk-pay bk-pay-now' });
+      var tips = el('div', { class: 'bk-tips', role: 'radiogroup', 'aria-label': t('Tip for the care team (optional)', 'Propina para el equipo (opcional)') });
+      var totalEl = el('div', { class: 'bk-total' });
+      var otherIn = el('input', { class: 'bk-in bk-tip-other', type: 'text', inputmode: 'decimal', placeholder: t('Amount in USD', 'Monto en USD'), 'aria-label': t('Other tip amount in USD', 'Otra propina en USD') });
+      otherIn.value = tipSel.other;
+      paint = function () {
+        Array.prototype.forEach.call(tips.querySelectorAll('button'), function (b) { var on = String(tipSel.pct) === b.getAttribute('data-v'); b.className = on ? 'on' : ''; b.setAttribute('aria-checked', String(on)); });
+        otherIn.style.display = tipSel.pct === 'other' ? 'block' : 'none';
+        var tip = tipAmount(), sum = payTotal() + tip;
+        totalEl.innerHTML = '<span>' + t('Services', 'Servicios') + ' ' + money(payTotal()) + (tip ? ' + ' + t('tip', 'propina') + ' ' + money(tip) : '') + '</span><b>' + money(sum) + ' USD</b>';
+        if (payBtnLabel) payBtnLabel.textContent = t('Pay ', 'Pagar ') + money(sum) + ' USD';
+      };
+      TIP_PCTS.concat(['other']).forEach(function (v) {
+        var b = el('button', { type: 'button', role: 'radio', 'data-v': String(v) }, v === 'other' ? t('Other', 'Otra') : (v ? v + '%' : t('No tip', 'Sin propina')));
+        b.onclick = function () { tipSel.pct = v; paint(); if (v === 'other') otherIn.focus(); };
+        tips.appendChild(b);
+      });
+      otherIn.oninput = function () { tipSel.other = otherIn.value; paint(); };
+      payBlock.appendChild(el('b', {}, t('Tip for the care team (optional)', 'Propina para el equipo (opcional)')));
+      payBlock.appendChild(tips); payBlock.appendChild(otherIn); payBlock.appendChild(totalEl);
+      var pol = (PAY.policy && PAY.policy[ES ? 'es' : 'en']) || [];
+      payBlock.appendChild(el('div', { class: 'bk-merchant' }, '<p><b>' + t('Charged by', 'Cobra') + ':</b> ' + esc(PAY.merchant || t('legal name pending (test mode)', 'razón social pendiente (modo de prueba)')) + '</p>'
+        + '<p><b>' + t('Cancellation policy', 'Política de cancelación') + '</b></p><ul>' + pol.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
+        + '<p><a href="/refund-policy/" target="_blank" rel="noopener">' + t('Full refund policy', 'Política de reembolso completa') + '</a> · ' + t('Secure checkout by Stripe. We do not see your card.', 'Pago seguro con Stripe. No vemos tu tarjeta.') + (PAY.mode === 'test' ? ' · <b>TEST MODE</b>' : '') + '</p>'));
+      main.appendChild(payBlock);
+    }
     var hp = el('input', { type: 'text', name: '_honey', tabindex: '-1', autocomplete: 'off', style: 'position:absolute;left:-9999px', 'aria-hidden': 'true' }); main.appendChild(hp);
     var status = el('p', { class: 'bk-status', role: 'status' }); main.appendChild(status);
     var row = el('div', { class: 'bk-nav' });
     var back = el('button', { type: 'button', class: 'bk-back' }, '← ' + t('Back', 'Atrás')); back.onclick = function () { state.step = 3; render(); };
-    var send = el('button', { type: 'button', class: 'bk-next' }, t('Send booking request', 'Enviar solicitud de reserva'));
+    var send = el('button', { type: 'button', class: 'bk-next' + (paying ? ' bk-paybtn-main' : '') }, paying ? '' : t('Send booking request', 'Enviar solicitud de reserva'));
+    if (paying) { send.innerHTML = '🔒 <span></span>'; payBtnLabel = send.querySelector('span'); }
     row.appendChild(back); row.appendChild(send); main.appendChild(row);
-    send.onclick = function () {
-      if (hp.value) return;
-      send.disabled = true; send.textContent = t('Sending…', 'Enviando…');
+    // WhatsApp, always the second option (owner, 2026-12-07)
+    main.appendChild(el('p', { class: 'bk-alt' }, t('Prefer to talk first?', '¿Prefieres hablar antes?') + ' <a class="bk-wa-alt" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(t('Hi! I would like to book:', '¡Hola! Quiero reservar:') + '\n' + summaryText()) + '" target="_blank" rel="noopener">' + t('Book on WhatsApp', 'Reservar por WhatsApp') + '</a>'));
+    paint();
+    function bookingBody() {
+      var aes = []; AES.forEach(function (a) { if (state.aes[a.id]) aes.push(a.id); });
+      var drips = {}; DRIPS.forEach(function (d) { if (state.qty[d.id]) drips[d.id] = state.qty[d.id]; });
+      return { lang: ES ? 'es' : 'en', where: state.where, drips: drips, doctor: state.doctor, video: state.video, pharmacy: state.pharmacy, pharmacyList: state.pharmacyList, nurse: state.nurse, aesthetics: aes, imaging: state.imaging,
+        date: fmtDate(state.date), time: state.time, name: form.name, phone: form.phone, email: form.email, area: form.area, address: form.address, notes: form.notes,
+        tip: String(tipSel.pct), tipUsd: tipSel.other, referrer: window.PD_REF || '', page: location.href, hp: hp.value };
+    }
+    function legacySend() {
       var payload = {
         _subject: 'PharmacyDoctors.com · New booking ' + orderId + ' — ' + form.name + ' — ' + fmtDate(state.date) + ' ' + state.time + (window.PD_REF ? ' · ref ' + window.PD_REF : ''),
         _template: 'table', _captcha: 'false', _replyto: form.email,
@@ -306,28 +380,82 @@
         .then(function (r) { return r.json().catch(function () { return {}; }); })
         .then(function (j) { done(j && (j.success === true || j.success === 'true')); })
         .catch(function () { done(false); });
+    }
+    send.onclick = function () {
+      if (hp.value) return;
+      send.disabled = true; send.textContent = paying ? t('Opening secure checkout…', 'Abriendo pago seguro…') : t('Sending…', 'Enviando…');
+      var body = bookingBody();
+      fetch('/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: {} }; }); })
+        .then(function (res) {
+          if (res.ok && res.j && res.j.ok) {
+            if (res.j.ref) orderId = res.j.ref;
+            if (res.j.url) {
+              try { sessionStorage.setItem('pd-pay', JSON.stringify({ ref: res.j.ref, lang: body.lang, where: body.where, drips: body.drips, doctor: body.doctor, video: body.video, tip: body.tip, tipUsd: body.tipUsd })); } catch (e) {}
+              if (typeof window.gtag === 'function') window.gtag('event', 'begin_checkout', { value: payTotal() + tipAmount(), currency: 'USD' });
+              location.href = res.j.url; return;
+            }
+            done(true, res.j.payError);
+            return;
+          }
+          if (res.j && res.j.field) { send.disabled = false; state.step = 3; render(); return; }
+          legacySend();
+        })
+        .catch(function () { legacySend(); });
       if (typeof window.gtag === 'function') {
         window.gtag('event', 'generate_lead', { method: 'online_booking', value: total(), currency: 'USD' });
         window.gtag('event', 'booking_request', { value: total(), currency: 'USD', items: totalIV() });
       }
     };
-    function done(ok) {
+    function done(ok, payError) {
       var waUrl = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t('Hi! I just sent a booking request on your website:', '¡Hola! Acabo de enviar una solicitud de reserva en su sitio:') + '\n' + summaryText());
       var payUrl = (DEPOSIT_URL && payable()) ? DEPOSIT_URL + '?client_reference_id=' + encodeURIComponent(orderId + (window.PD_REF ? '_ref-' + window.PD_REF : '')) + (form.email ? '&prefilled_email=' + encodeURIComponent(form.email) : '') : '';
       var nextBox = '<div class="bk-next-steps"><b>' + t('What happens next', 'Qué sigue') + '</b><ol><li>' + t('We check availability and confirm your date and time.', 'Revisamos disponibilidad y confirmamos fecha y hora.') + '</li><li>' + t('You receive a secure payment link for the full confirmed price — or you pay at the visit.', 'Recibes un enlace seguro para pagar el precio total confirmado — o pagas en la visita.') + '</li><li>' + t('Your nurse or doctor arrives at the confirmed time.', 'Tu enfermera o doctor llega a la hora confirmada.') + '</li></ol></div>';
       var payBox = payUrl ? '<div class="bk-pay"><b>' + t('Secure your appointment', 'Asegura tu cita') + '</b><p>' + t('Pay a $' + DEPOSIT + ' USD deposit by card. It is deducted from your total at the visit.', 'Paga un anticipo de $' + DEPOSIT + ' USD con tarjeta. Se descuenta de tu total en la visita.') + '</p><a class="btn bk-paybtn" href="' + payUrl + '" target="_blank" rel="noopener">💳 ' + t('Pay $' + DEPOSIT + ' deposit', 'Pagar anticipo de $' + DEPOSIT) + '</a><small>' + t('Secure checkout by Stripe · Full refund if you cancel 24+ hours before', 'Pago seguro con Stripe · Reembolso completo si cancelas con 24 h o más') + ' (<a href="/refund-policy/" target="_blank">' + t('policy', 'política') + '</a>)</small></div>' : '';
       main.innerHTML = '<div class="bk-done"><div class="bk-ok">✓</div><h2>' + (ok ? t('Request received!', '¡Solicitud recibida!') : t('Almost done — send it on WhatsApp', 'Casi listo — envíala por WhatsApp')) + '</h2>'
         + '<p>' + (ok ? t('Your booking number is', 'Tu número de reserva es') + ' <b>' + orderId + '</b>. ' + t('We will confirm by WhatsApp or phone shortly.', 'Te confirmamos por WhatsApp o llamada en breve.') : t('We could not send it by email from your browser. Tap below to send the same booking on WhatsApp — it takes one tap.', 'No pudimos enviarla por correo desde tu navegador. Toca abajo para mandar la misma reserva por WhatsApp.')) + '</p>'
+        + (ok && payError ? '<p class="bk-fine">' + t('We could not open the card checkout right now. Nothing was charged; we will send you a secure payment link.', 'No pudimos abrir el pago con tarjeta en este momento. No se cobró nada; te enviaremos un enlace de pago seguro.') + '</p>' : '')
         + (ok ? nextBox + payBox + '<p class="bk-fine">' + t('For the fastest confirmation, also send it on WhatsApp:', 'Para confirmar más rápido, envíala también por WhatsApp:') + '</p>' : '')
         + '<a class="btn btn-wa" href="' + waUrl + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>' + t('Send on WhatsApp', 'Enviar por WhatsApp') + '</a>'
         + '<p class="bk-fine">' + t('Questions? Call', '¿Dudas? Llama al') + ' <a href="tel:+526242261023">+52 624 226 1023</a> (24/7).</p></div>';
     }
   }
 
+  // ---------- return from Stripe ----------
+  function waBtn(text) { return '<a class="btn btn-wa" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(text) + '" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>WhatsApp</a>'; }
+  function paidScreen(sid) {
+    root.innerHTML = '<div class="bk-done"><p role="status">' + t('Checking your payment…', 'Verificando tu pago…') + '</p></div>';
+    fetch('/api/pay-status/?sid=' + encodeURIComponent(sid)).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
+      var ok = j && j.paid;
+      if (ok) { try { sessionStorage.removeItem('pd-pay'); } catch (e) {} if (typeof window.gtag === 'function') window.gtag('event', 'purchase', { transaction_id: j.ref, value: j.amount, currency: 'USD' }); }
+      root.innerHTML = '<div class="bk-done"><div class="bk-ok">✓</div><h2>' + (ok ? t('Payment received — you are booked!', '¡Pago recibido — tu reserva está hecha!') : t('We are confirming your payment', 'Estamos confirmando tu pago')) + '</h2>'
+        + '<p>' + (ok ? t('Booking', 'Reserva') + ' <b>' + esc(j.ref) + '</b> · ' + money(j.amount) + ' USD. ' + t('Stripe emails your receipt. Our team will confirm the arrival time by WhatsApp or phone.', 'Stripe te envía el recibo por correo. Nuestro equipo te confirma la hora de llegada por WhatsApp o llamada.') : t('If you completed the payment, Stripe emails your receipt and our team will contact you. Questions? Message us on WhatsApp.', 'Si completaste el pago, Stripe te envía el recibo y nuestro equipo te contactará. ¿Dudas? Escríbenos por WhatsApp.')) + '</p>'
+        + '<p class="bk-fine">' + t('If we cannot attend you, we refund 100%.', 'Si no podemos atenderte, te reembolsamos el 100 %.') + '</p>'
+        + waBtn(t('Hi! I just paid my booking ', '¡Hola! Acabo de pagar mi reserva ') + (ok ? j.ref : '')) + '</div>';
+    });
+  }
+  function cancelledScreen(ref) {
+    var saved = null; try { saved = JSON.parse(sessionStorage.getItem('pd-pay') || 'null'); } catch (e) {}
+    if (saved && saved.ref !== ref) saved = null;
+    root.innerHTML = '<div class="bk-done"><h2>' + t('Payment not completed', 'Pago no completado') + '</h2><p>' + t('Nothing was charged. We received your booking', 'No se cobró nada. Recibimos tu reserva') + ' <b>' + esc(ref) + '</b>. ' + t('You can pay now to secure it, or message us on WhatsApp.', 'Puedes pagar ahora para asegurarla, o escribirnos por WhatsApp.') + '</p><div class="bk-retry"></div>'
+      + waBtn(t('Hi! About my booking ', '¡Hola! Sobre mi reserva ') + ref) + '</div>';
+    if (!saved) return;
+    var b = el('button', { type: 'button', class: 'bk-next bk-paybtn-main' }, '🔒 ' + t('Pay now', 'Pagar ahora'));
+    b.onclick = function () {
+      b.disabled = true; b.textContent = t('Opening secure checkout…', 'Abriendo pago seguro…');
+      fetch('/api/pay/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(saved) })
+        .then(function (r) { return r.json(); }).then(function (j) { if (j && j.url) location.href = j.url; else throw 0; })
+        .catch(function () { b.textContent = t('Checkout unavailable — use WhatsApp', 'Pago no disponible — usa WhatsApp'); });
+    };
+    root.querySelector('.bk-retry').appendChild(b);
+  }
+
   // ---------- boot ----------
   function boot() {
     root = document.getElementById('bk-app'); if (!root) return;
     var q = new URLSearchParams(location.search);
+    if (q.get('paid') === '1' && q.get('sid')) { paidScreen(q.get('sid')); return; }
+    if (q.get('cancelled') === '1' && /^PD-\d{6}-[0-9A-Z]{6}$/.test(q.get('ref') || '')) { cancelledScreen(q.get('ref')); return; }
     if (q.get('where') === 'clinic') state.where = 'clinic';
     var drip = q.get('drip'), qty = parseInt(q.get('qty') || '1', 10);
     DRIPS.forEach(function (d) { if (d.id === drip) state.qty[d.id] = Math.max(1, Math.min(30, qty || 1)); });
@@ -337,6 +465,10 @@
     var s = q.get('service'); if (s === 'aesthetic' && !tr) state.aes.lips = true; if (s === 'imaging') state.imaging = true; if (s === 'doctor') state.doctor = true; if (s === 'video') state.video = true; if (s === 'pharmacy') state.pharmacy = true; if (s === 'nurse') state.nurse = true;
     render();
     root.scrollIntoView = root.scrollIntoView || function () {};
+    // Payments on/off, who charges and the policy come from the server; until then the page works as a request form.
+    fetch('/api/pay-config/').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+      if (c && c.mode) { PAY = c; if (c.tipPcts) TIP_PCTS = c.tipPcts; if (c.defaultTip != null) tipSel.pct = c.defaultTip; render(); }
+    }).catch(function () {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
