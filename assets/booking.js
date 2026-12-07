@@ -166,7 +166,7 @@
     main.appendChild(cat);
     main.appendChild(el('h3', { class: 'bk-h' }, t('Doctors, pharmacy & nursing', 'Doctor, farmacia y enfermería')));
     var ex = el('div', { class: 'bk-extras' });
-    [['doctor', t('Doctor visit', 'Consulta médica'), money(DOCTOR[state.where]) + ' USD', t('English-speaking doctor, 24/7', 'Doctor bilingüe, 24/7')],
+    [['doctor', t('Doctor visit', 'Consulta médica'), money(DOCTOR[state.where]) + ' USD', t('English-speaking doctor, every day', 'Doctor bilingüe, todos los días')],
      ['video', t('Video consultation', 'Videoconsulta'), money(VIDEO) + ' USD', t('See a doctor by video from anywhere', 'Consulta con un doctor por video desde donde estés')],
      ['pharmacy', t('Pharmacy delivery', 'Farmacia a domicilio'), t('Free over $99', 'Gratis desde $99'), t('Medications & essentials to your room', 'Medicinas y productos a tu habitación')],
      ['nurse', t('Private nurse', 'Enfermera privada'), t('Quote', 'Cotización'), t('Wound care, injections, monitoring', 'Curaciones, inyecciones, monitoreo')]].forEach(function (o) {
