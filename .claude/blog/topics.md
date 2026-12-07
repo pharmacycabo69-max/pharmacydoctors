@@ -19,7 +19,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Sprained ankle in Cabo: house call or hospital? — 2026-12-04 /sprained-ankle-cabo/
 - [x] Migraine on vacation in Cabo: getting relief at your hotel — 2026-12-05 /migraine-headache-doctor-cabo/
 - [x] Altitude-free but still jet-lagged: beating jet lag in Los Cabos — 2026-12-06 /jet-lag-cabo/
-- [ ] Pink eye (conjunctivitis) in Cabo
+- [x] Pink eye (conjunctivitis) in Cabo — 2026-12-07 /pink-eye-conjunctivitis-cabo/
 - [ ] Insect bites and mosquito season in Los Cabos
 - [ ] Rash after the pool or ocean in Cabo
 
