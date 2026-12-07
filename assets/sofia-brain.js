@@ -5,7 +5,6 @@
   var WA = '526242261023';
   var PHONE = '+526242261023';
   var PHONE_TXT = '+52 624 226 1023';
-  var EMAIL = 'cmccompanydental@gmail.com';
   var ADDRESS = 'Francisco I. Madero, Centro, 23450 Cabo San Lucas, B.C.S';
   var MAPS = 'https://www.google.com/maps/search/?api=1&query=Francisco+I.+Madero%2C+Centro%2C+23450+Cabo+San+Lucas%2C+B.C.S.';
   function wa(text) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); }
@@ -58,12 +57,12 @@
       return r;
     }
     if (has(m, /phone|number|call you|call me|contact|whats ?app|tel[eé]fono|n[uú]mero|celular|contacto|llamar|marcar/)) {
-      r.reply = t('Our number for calls and WhatsApp is ' + PHONE_TXT + ' — we answer 24/7 in English and Spanish. You can also email ' + EMAIL + '.',
-                  'Nuestro número para llamadas y WhatsApp es ' + PHONE_TXT + ' — atendemos 24/7 en español e inglés. También puedes escribir a ' + EMAIL + '.');
+      r.reply = t('Our number for calls and WhatsApp is ' + PHONE_TXT + ' — we answer 24/7 in English and Spanish.',
+                  'Nuestro número para llamadas y WhatsApp es ' + PHONE_TXT + ' — atendemos 24/7 en español e inglés.');
       r.escalate = true; return r;
     }
     if (has(m, /email|e-mail|correo|mail/)) {
-      r.reply = t('You can email us at ' + EMAIL + '. For a faster reply, WhatsApp ' + PHONE_TXT + ' (24/7).', 'Nuestro correo es ' + EMAIL + '. Para respuesta más rápida, WhatsApp al ' + PHONE_TXT + ' (24/7).');
+      r.reply = t('We answer by WhatsApp only: ' + PHONE_TXT + ' (24/7).', 'Atendemos solo por WhatsApp: ' + PHONE_TXT + ' (24/7).');
       r.escalate = true; return r;
     }
     if (has(m, /human|person|real person|agent|nurse now|talk to|speak to|hablar con|persona real|asesor|agente/)) {
