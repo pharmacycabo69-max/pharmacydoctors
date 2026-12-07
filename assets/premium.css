@@ -376,3 +376,18 @@ h1 em,h2 em,h3 em{background:none!important;-webkit-text-fill-color:currentColor
 .iv-help .iv-btns .b1{background:#fff!important;color:#152E43!important}
 .cta-tel,.cta-tel b,.cta-tel small,.cta-tel .tx{color:#fff!important}
 .final .cta-tel{border:1px solid rgba(255,255,255,.35)!important}
+
+/* IV search + compare */
+.iv-search{max-width:520px;margin:0 auto 16px}
+.iv-search label{display:block;font:600 .9rem var(--sans);color:var(--navy)}
+.iv-search input{display:block;width:100%;margin-top:6px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;font:400 1rem var(--sans);background:#fff;box-sizing:border-box}
+.iv-none{text-align:center;color:#475569;margin:8px 0 20px}
+.iv-cmp-c{display:flex;align-items:center;gap:8px;margin-top:10px;font:500 .9rem var(--sans);cursor:pointer}
+.iv-cmp{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 24px}
+.iv-cmp-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.iv-cmp-h button{appearance:none;background:none;border:0;text-decoration:underline;cursor:pointer;font:500 .9rem var(--sans);color:var(--navy)}
+.iv-cmp-w{color:#b91c1c}
+.iv-cmp-t{overflow-x:auto}
+.iv-cmp table{width:100%;min-width:480px;border-collapse:collapse;font-size:.9rem;margin-top:10px}
+.iv-cmp th,.iv-cmp td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+.iv-cmp-n{font-size:.8rem;color:#64748b;margin-top:8px}
