@@ -1,0 +1,59 @@
+name: IndexNow sync
+
+# Tells Bing and the other IndexNow search engines about pages that are new, changed or removed.
+# Runs after every push to main (once the production deployment has had time to go live), when Vercel reports a production
+# deployment, once a day (scheduled posts go live at 00:00 UTC) and by hand. Every trigger is safe to repeat: the script only
+# sends pages whose content differs from the last run. It reads the public site and pings IndexNow: no secrets, no changes.
+on:
+  push:
+    branches: [main]
+  deployment_status:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    # For deployments: only successful production ones.
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment_status.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore the last known state of every page
+        uses: actions/cache/restore@v4
+        with:
+          path: .indexnow-state.json
+          key: indexnow-state-${{ github.run_id }}
+          restore-keys: indexnow-state-
+      - name: Let the production deployment go live
+        if: github.event_name == 'push'
+        run: sleep 240
+      - name: Let the new deployment settle
+        if: github.event_name == 'deployment_status'
+        run: sleep 45
+      - name: State found
+        run: |
+          if [ -f .indexnow-state.json ]; then
+            echo "state restored ($(wc -c < .indexnow-state.json) bytes)"
+          else
+            echo "no state, so the first run only records a baseline"
+          fi
+      - name: Send new, changed and removed pages
+        run: node scripts/indexnow.mjs --changed --state=.indexnow-state.json
+      - name: Save the state
+        uses: actions/cache/save@v4
+        if: always() && hashFiles('.indexnow-state.json') != ''
+        with:
+          path: .indexnow-state.json
+          key: indexnow-state-${{ github.run_id }}
