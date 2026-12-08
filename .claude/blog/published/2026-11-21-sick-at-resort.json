@@ -15,15 +15,22 @@
   "sections": [
     {
       "h2": "What happens when you call the front desk",
-      "p": ["Most resorts can connect you with a doctor. Ask before the visit who the doctor is, how long they will take, what the visit costs in US dollars, and whether medicines are extra. A clear answer to those four questions is a good sign."]
+      "p": [
+        "Most resorts can connect you with a doctor. Ask before the visit who the doctor is, how long they will take, what the visit costs in US dollars, and whether medicines are extra. A clear answer to those four questions is a good sign."
+      ]
     },
     {
       "h2": "Calling a doctor directly",
-      "p": ["You can also call or message a medical service yourself. With us you talk directly to the team in English, get the price up front and a typical arrival time of 30&ndash;45 minutes in Cabo San Lucas and the Tourist Corridor, or up to about 60 minutes in San Jos&eacute; del Cabo, Pedregal and Palmilla."],
+      "p": [
+        "You can also call or message a medical service yourself. With us you talk directly to the team in English, get the price up front, and we confirm the arrival time when you book."
+      ],
       "list": [
-        "<strong>Doctor at your room:</strong> $189 USD, 24/7",
+        "<strong>Doctor at your room:</strong> $189 USD, tax included, every day (<a href=\"/book/?service=doctor\">book a doctor visit</a>)",
+        "<strong>Who comes:</strong> a licensed, English-speaking doctor from our team (<a href=\"/home-doctor-cabo-san-lucas/#team-h\">meet the doctors</a>)",
+        "<strong>Quoted separately:</strong> medicines, and any tests or imaging the doctor recommends",
+        "<strong>Getting in:</strong> give us the hotel, room number and the name on the reservation, and tell the front desk a doctor is coming",
         "<strong>IV hydration at your room:</strong> from $159 (<a href=\"/iv-therapy-cabo/\">see drips</a>)",
-        "<strong>Medicines delivered:</strong> free on orders over $50 USD"
+        "<strong>Medicines delivered:</strong> free on orders over $99 USD (<a href=\"/book/?service=pharmacy\">order pharmacy delivery</a>)"
       ]
     },
     {
@@ -47,14 +54,47 @@
     },
     {
       "h2": "When it is an emergency",
-      "p": ["Chest pain, trouble breathing, signs of a stroke, fainting, severe bleeding or a serious injury: call <strong>911</strong> and tell the front desk right away."]
+      "p": [
+        "Chest pain, trouble breathing, signs of a stroke, fainting, severe bleeding or a serious injury: call <strong>911</strong> and tell the front desk right away."
+      ]
     }
   ],
   "faq": [
-    {"q": "Can a doctor come to my hotel room in Cabo?", "a": "Yes. Our English-speaking doctors visit hotels, villas and yachts across Los Cabos 24/7 for $189 USD."},
-    {"q": "How fast can a doctor get to my resort?", "a": "Typically 30–45 minutes in Cabo San Lucas and the Tourist Corridor, and up to about 60 minutes in San José del Cabo, Pedregal and Palmilla."},
-    {"q": "Will the resort let the doctor in?", "a": "Yes. Give us your name and room number; the doctor checks in at the front desk or your villa gate under your name."},
-    {"q": "Can I get medicine delivered to my room?", "a": "Yes. The doctor can prescribe and our pharmacy delivers to your room, free on orders over $50 USD."}
+    {
+      "q": "Can a doctor come to my hotel room in Cabo?",
+      "a": "Yes. Our English-speaking doctors visit hotels, villas and yachts across Los Cabos 24/7 for $189 USD."
+    },
+    {
+      "q": "How fast can a doctor get to my resort?",
+      "a": "We confirm the arrival time when you book; it depends on your area and the time of day."
+    },
+    {
+      "q": "Will the resort let the doctor in?",
+      "a": "Yes. Give us your name and room number; the doctor checks in at the front desk or your villa gate under your name."
+    },
+    {
+      "q": "Can I get medicine delivered to my room?",
+      "a": "Yes. The doctor can prescribe and our pharmacy delivers to your room, free on orders over $99 USD."
+    }
   ],
-  "related": [["/home-doctor-cabo-san-lucas/", "Doctor in Cabo San Lucas"], ["/urgent-care-cabo-san-lucas/", "Urgent care in Cabo"], ["/iv-therapy-cabo/", "IV therapy in Cabo"], ["/sick-in-cabo-what-to-do/", "Sick in Cabo: what to do"]]
+  "related": [
+    [
+      "/home-doctor-cabo-san-lucas/",
+      "Doctor in Cabo San Lucas"
+    ],
+    [
+      "/urgent-care-cabo-san-lucas/",
+      "Urgent care in Cabo"
+    ],
+    [
+      "/iv-therapy-cabo/",
+      "IV therapy in Cabo"
+    ],
+    [
+      "/sick-in-cabo-what-to-do/",
+      "Sick in Cabo: what to do"
+    ]
+  ],
+  "book": "/book/?service=doctor",
+  "book_label": "Book a doctor visit"
 }

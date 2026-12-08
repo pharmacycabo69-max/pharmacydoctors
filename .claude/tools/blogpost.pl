@@ -30,7 +30,8 @@ for my $file (@ARGV) {
   my $url = "$B/$p->{slug}/";
   my $wa = 'https://wa.me/526242261023?text=' . enc($p->{whatsapp} // "Hi! I read your guide \"" . jsn($p->{h1}) . "\" and need help in Cabo.");
   (my $waA = $wa) =~ s/&/&amp;/g;
-  my $cta = sub { my ($t, $x) = @_; qq{<div class="art-cta"><div><b>$t</b><span>$x</span></div><a class="btn btn-wa" href="$waA" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us 24/7</a></div>} };
+  my $bk = $p->{book} ? qq{<a class="btn btn-dark" href="$p->{book}">} . ($p->{book_label} // 'Book online') . qq{</a>} : '';   # optional, e.g. "book": "/book/?service=doctor"
+  my $cta = sub { my ($t, $x) = @_; qq{<div class="art-cta"><div><b>$t</b><span>$x</span></div>$bk<a class="btn btn-wa" href="$waA" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us 24/7</a></div>} };
 
   # body
   my ($toc, $art, $k) = ('', '', 0);
@@ -43,7 +44,7 @@ for my $file (@ARGV) {
     $art .= '<ul>' . join('', map { "<li>$_</li>" } @{ $s->{list} }) . "</ul>\n" if $s->{list};
     for my $h3 (@{ $s->{h3} || [] }) { $art .= "<h3>$h3->{h}</h3>\n"; $art .= "<p>$_</p>\n" for @{ $h3->{p} || [] }; $art .= '<ul>' . join('', map { "<li>$_</li>" } @{ $h3->{list} }) . "</ul>\n" if $h3->{list} }
     $art .= "<p>$_</p>\n" for @{ $s->{p_after} || [] };
-    if (++$k == 2) { $art .= $cta->($p->{cta_mid}{title} // 'Need a doctor, IV or medicine in Cabo?', $p->{cta_mid}{text} // 'House calls $189 USD &middot; IV drips $159 (tax included) &middot; groups of 6+ $119 per person, tax included &middot; pharmacy delivery 24/7') . "\n" }
+    if (++$k == 2) { $art .= $cta->($p->{cta_mid}{title} // 'Need a doctor, IV or medicine in Cabo?', $p->{cta_mid}{text} // 'House calls $189 USD &middot; IV drips $159 (tax included) &middot; groups of 6+ $119 per person, tax included &middot; pharmacy delivery every day') . "\n" }
   }
   $toc = @heads > 2 ? '<nav class="toc" aria-label="Contents"><b>In this article</b><ol>' . join('', map { qq{<li><a href="#$_->[0]">$_->[1]</a></li>} } @heads) . '</ol></nav>' : '';
   my @faq = @{ $p->{faq} || [] };

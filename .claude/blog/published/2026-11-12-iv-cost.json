@@ -38,7 +38,7 @@
       "list": [
         "A licensed nurse from our team",
         "Sealed, medical-grade ingredients and a sterile, single-use IV set",
-        "The nurse visit to your hotel, villa or yacht &mdash; typical arrival 30&ndash;45 minutes",
+        "The nurse visit to your hotel, villa or yacht &mdash; arrival time confirmed when you book",
         "About 45&ndash;60 minutes with the nurse beside you while the drip runs",
         "An itemized invoice in English and USD for travel insurance"
       ],
@@ -70,7 +70,7 @@
     {"q": "How much is a hangover IV in Cabo?", "a": "Our Hangover Rescue IV is $159 USD, tax included, at your hotel or villa, or $129 at our downtown clinic. Groups of 6 or more pay $119 per person, tax included."},
     {"q": "Is there a travel fee for IV therapy in Cabo?", "a": "Our at-your-door prices include the nurse visit. We confirm the full total on WhatsApp before the nurse heads out, and there is no payment in advance."},
     {"q": "Can I pay in US dollars?", "a": "Yes. Prices are in USD and we accept credit and debit cards, US dollars cash and Mexican pesos."},
-    {"q": "How long does an IV take?", "a": "About 45 to 60 minutes from setup to finish. Typical arrival is 30 to 45 minutes in Cabo San Lucas."}
+    {"q": "How long does an IV take?", "a": "About 45 to 60 minutes from setup to finish. We confirm the arrival time when you book."}
   ],
   "related": [["/prices/", "All prices"], ["/iv-therapy-cabo/", "IV therapy menu"], ["/group-iv-therapy-cabo/", "Group IV $119"], ["/book-before-you-arrive/", "Book before you arrive"]]
 }

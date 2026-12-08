@@ -17,7 +17,7 @@
       "h2": "Your urgent care options in Cabo",
       "p": ["For problems that are not life-threatening but need a doctor today, you have three practical choices:"],
       "list": [
-        "<strong>A doctor at your hotel, villa or yacht</strong> &mdash; $189 USD, available 24/7. Typical arrival is 30&ndash;45 minutes in Cabo San Lucas and the Tourist Corridor, up to about 60 minutes in San Jos&eacute; del Cabo, Pedregal and Palmilla.",
+        "<strong>A doctor at your hotel, villa or yacht</strong> &mdash; $189 USD, available 24/7. We confirm the arrival time when you book.",
         "<strong>Our downtown clinic</strong> &mdash; $99 USD on Francisco I. Madero in Centro, Cabo San Lucas, if you feel well enough to come in.",
         "<strong>A hospital emergency room</strong> &mdash; for true emergencies only (see below)."
       ],
@@ -55,7 +55,7 @@
     },
     {
       "h2": "Prescriptions and pharmacy delivery",
-      "p": ["In Mexico, antibiotics need a prescription from a doctor licensed in Mexico. After the consultation our doctor can write it on the spot, and our <a href=\"/pharmacy-delivery-cabo-san-lucas/\">pharmacy in Cabo San Lucas</a> delivers the medicine to your room &mdash; free on orders over $50 USD."]
+      "p": ["In Mexico, antibiotics need a prescription from a doctor licensed in Mexico. After the consultation our doctor can write it on the spot, and our <a href=\"/pharmacy-delivery-cabo-san-lucas/\">pharmacy in Cabo San Lucas</a> delivers the medicine to your room &mdash; free on orders over $99 USD."]
     },
     {
       "h2": "Travel insurance",
@@ -73,7 +73,7 @@
   ],
   "faq": [
     {"q": "Is there urgent care in Cabo San Lucas?", "a": "Yes. For non-emergency problems you can see an English-speaking doctor at your hotel, villa or yacht 24/7 for $189 USD, or at our downtown clinic for $99 USD. For emergencies, call 911."},
-    {"q": "How much does urgent care cost in Cabo?", "a": "With us, $189 USD for a doctor at your hotel and $99 USD at our clinic. Medicines are extra and pharmacy delivery is free on orders over $50 USD."},
+    {"q": "How much does urgent care cost in Cabo?", "a": "With us, $189 USD for a doctor at your hotel and $99 USD at our clinic. Medicines are extra and pharmacy delivery is free on orders over $99 USD."},
     {"q": "Do urgent care doctors in Cabo speak English?", "a": "Ours do. Every consultation can be done in English or Spanish, and you can meet our doctors on our doctor page."},
     {"q": "Is urgent care open 24 hours in Cabo?", "a": "Our house-call doctors are available 24 hours a day, 7 days a week across Cabo San Lucas, the Tourist Corridor and San José del Cabo."},
     {"q": "Will my US health insurance cover urgent care in Mexico?", "a": "Many US plans do not cover care abroad, while travel insurance often does. We accept international health and travel insurance from the United States and Canada, subject to policy verification and coverage confirmation. If you pay yourself, we give you an itemized invoice in English and US dollars."}

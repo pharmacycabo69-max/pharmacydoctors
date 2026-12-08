@@ -74,7 +74,8 @@ export function teamEmail(ref, bk, priced, charging, tipC) {
     : priced.lines.length
       ? 'PAGO: no se cobró en línea (pagos desactivados). Enviar enlace de pago o cobrar en la visita.'
       : 'PAGO: nada que cobrar en línea; cotizar y confirmar.';
-  const subject = `PharmacyDoctors · ${charging ? 'Reserva con pago' : 'Nueva solicitud'} ${ref} — ${bk.date} ${bk.time}`;
+  const pharmacyOnly = bk.pharmacy && !priced.lines.length && !bk.video && !bk.nurse && !bk.aesthetics.length && !bk.imaging;
+  const subject = `PharmacyDoctors · ${charging ? 'Reserva con pago' : pharmacyOnly ? 'Pedido de farmacia' : 'Nueva solicitud'} ${ref} — ${bk.date} ${bk.time}`;
   const text = [
     `Folio: ${ref}`,
     `Dónde: ${bk.where === 'door' ? `${bk.area} — ${bk.address}` : 'Clínica del centro'}`,

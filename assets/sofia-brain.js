@@ -126,7 +126,7 @@
     if (has(m, /pharmac|medic|prescri|deliver|pill|farmacia|medicina|receta|entrega|pastilla/)) {
       r.reply = t('We deliver medications and pharmacy essentials to your hotel, villa or yacht, same day when available; we confirm the delivery time with your order. Free delivery on orders over $99 USD. Send a photo of your prescription or the product name.',
                   'Llevamos medicamentos y productos de farmacia a tu hotel, villa o yate, el mismo día según disponibilidad; confirmamos la hora de entrega con tu pedido. Envío gratis en pedidos de más de $99 USD. Manda foto de la receta o el nombre del producto.');
-      r.cards = [info(t('Pharmacy delivery', 'Farmacia a domicilio'), '/pharmacy-delivery-cabo-san-lucas/', t('Free delivery over $99 · 24/7', 'Envío gratis desde $99 · 24/7'), '#16a34a',
+      r.cards = [info(t('Pharmacy delivery', 'Farmacia a domicilio'), '/pharmacy-delivery-cabo-san-lucas/', t('Free delivery over $99 · every day', 'Envío gratis desde $99 · todos los días'), '#16a34a',
         t('Hi! I need pharmacy delivery in Cabo. I need: ', 'Hola, necesito farmacia a domicilio en Cabo. Necesito: '))];
       return r;
     }
