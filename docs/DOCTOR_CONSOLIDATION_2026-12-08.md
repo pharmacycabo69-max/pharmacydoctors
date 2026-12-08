@@ -2,7 +2,7 @@
 
 Oportunidad 2 del informe `GEO_LOS_CABOS_2026-12-07.md`.
 
-Rama: `doctor-consolidation`. **No está publicada**; se publica solo con la aprobación del propietario.
+Rama: `doctor-consolidation`. **Publicada el 2026-12-08** (merge 50c2e58, aprobada por el propietario).
 
 ## Problema
 
@@ -86,9 +86,17 @@ La regla es que la hora de llegada se confirma al reservar.
   - pharmacies-in-cabo.
   - Además, benefits-in-home cuenta un caso ("the doctor arrived within an hour") que no se puede verificar.
 - El testimonio "nurse showed up in 40 minutes" se mantiene como cita real de cliente.
-- Tras publicar, hay que pedir la indexación de `/home-doctor-cabo-san-lucas/` en GSC.
+- Indexación de `/home-doctor-cabo-san-lucas/` solicitada en GSC el 2026-12-08 (en cola de rastreo prioritaria).
 
-## Medición (28 días tras publicar)
+## Verificación en producción (2026-12-08)
+
+- Las 3 URLs retiradas y las redirecciones antiguas (villa-doctor, after-hours, el-tezal) responden 308 y llevan a `/home-doctor-cabo-san-lucas/`, que responde 200.
+- `/sick-at-resort-cabo-hotel-doctor/`, `/category/blog/` y `/es/doctor-a-domicilio-cabo/` responden 200.
+- El sitemap tiene 79 URLs.
+- El bloque "Before the doctor arrives" está visible.
+- El pago sigue en modo live, sin cambios.
+
+## Medición (28 días tras publicar: 2027-01-05)
 
 Comparar en GSC el total de clics e impresiones de las búsquedas de médico (house call / hotel / private / villa doctor Cabo) con la línea base de las 4 URLs:
 
