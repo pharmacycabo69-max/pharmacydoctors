@@ -34,6 +34,10 @@
   var DOCTOR = { door: 189, clinic: 99 };
   var VIDEO = 59;
   var AREAS = ['Cabo San Lucas (downtown / Medano / Marina)', 'Pedregal', 'Tourist Corridor (Cabo Real, Chileno, Palmilla)', 'San José del Cabo', 'Puerto Los Cabos / Costa Azul', t('Other (tell us below)', 'Otra (indícala abajo)')];
+  // Deep links from area pages (/book/?area=san-jose) pre-select the Area field; the guest can still change it.
+  var AREA_SLUGS = { 'cabo-san-lucas': 0, 'pedregal': 1, 'corridor': 2, 'palmilla': 2, 'san-jose': 3, 'puerto-los-cabos': 4, 'costa-azul': 4 };
+  var AREA_NAMES = { 0: 'Cabo San Lucas', 1: 'Pedregal', 2: t('the Tourist Corridor', 'el Corredor Turístico'), 3: 'San José del Cabo', 4: 'Puerto Los Cabos / Costa Azul' };
+  var areaIdx = null, wantIV = false, started = false;
 
   var AES = [
     { id: 'lips', name: t('Lip fillers', 'Relleno de labios'), price: '$600', desc: t('Hyaluronic acid lip fillers', 'Ácido hialurónico para labios') },
@@ -69,6 +73,7 @@
     if (state.imaging) out.push({ label: t('Imaging quote request', 'Solicitud de cotización de estudios de imagen'), unit: 0, amount: 0, note: t('X-ray / ultrasound · quoted on confirmation', 'rayos X / ultrasonido · se cotiza al confirmar') });
     return out;
   }
+  function areaSlug() { if (areaIdx === null) return 'unknown'; for (var k in AREA_SLUGS) if (AREA_SLUGS[k] === areaIdx) return k; return 'unknown'; }
   function total() { return lines().reduce(function (s, l) { return s + l.amount; }, 0); }
   function hasAes() { return AES.some(function (a) { return state.aes[a.id]; }); }
   function hasItems() { return totalIV() > 0 || state.doctor || state.video || state.pharmacy || state.nurse || hasAes() || state.imaging; }
@@ -150,6 +155,8 @@
       b.onclick = function () { state.where = o[0]; render(); }; tog.appendChild(b);
     });
     main.appendChild(tog);
+    if (areaIdx !== null && state.where === 'door') main.appendChild(el('p', { class: 'bk-area' }, '📍 ' + t('We come to you in ', 'Vamos a tu ubicación en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + t('same prices, tax included', 'mismos precios, IVA incluido')));
+    if (wantIV && !totalIV()) main.appendChild(el('p', { class: 'bk-hint' }, t('Choose your drip: tap + on the one you want (one per person).', 'Elige tu suero: toca + en el que quieras (uno por persona).')));
     main.appendChild(el('h3', { class: 'bk-h' }, t('IV drips', 'Sueros') + ' <small>' + t('one per person', 'uno por persona') + '</small>'));
     var cat = el('div', { class: 'bk-cat' });
     DRIPS.forEach(function (d) {
@@ -195,7 +202,11 @@
       ta.value = state.pharmacyList; ta.oninput = function () { state.pharmacyList = ta.value; }; main.appendChild(ta);
     }
     main.appendChild(el('p', { class: 'bk-msg' }, t('Choose at least one service to continue.', 'Elige al menos un servicio para continuar.')));
-    navButtons(main, hasItems(), t('Choose date & time →', 'Elegir fecha y hora →'), function () { state.step = 2; render(); });
+    navButtons(main, hasItems(), t('Choose date & time →', 'Elegir fecha y hora →'), function () {
+      // "Booking started": only what was picked and the area slug, never personal or clinical data.
+      if (!started && typeof window.gtag === 'function') { started = true; window.gtag('event', 'booking_start', { service: state.doctor ? (totalIV() ? 'doctor+iv' : 'doctor') : (totalIV() ? 'iv' : 'other'), where: state.where, area: areaSlug() }); }
+      state.step = 2; render();
+    });
   }
 
   // Step 2: calendar
@@ -462,7 +473,8 @@
     if (q.get('group')) { var g = DRIPS[1]; if (!drip) state.qty[g.id] = GROUP_MIN; }
     if (q.get('service') === 'aesthetic' || q.get('service') === 'imaging') state.where = 'clinic';
     var tr = q.get('treatment'); AES.forEach(function (a) { if (a.id === tr) state.aes[a.id] = true; });
-    var s = q.get('service'); if (s === 'aesthetic' && !tr) state.aes.lips = true; if (s === 'imaging') state.imaging = true; if (s === 'doctor') state.doctor = true; if (s === 'video') state.video = true; if (s === 'pharmacy') state.pharmacy = true; if (s === 'nurse') state.nurse = true;
+    var ar = q.get('area'); if (ar && AREA_SLUGS.hasOwnProperty(ar)) { areaIdx = AREA_SLUGS[ar]; form.area = AREAS[areaIdx]; }
+    var s = q.get('service'); if (s === 'iv' && !drip) wantIV = true; if (s === 'aesthetic' && !tr) state.aes.lips = true; if (s === 'imaging') state.imaging = true; if (s === 'doctor') state.doctor = true; if (s === 'video') state.video = true; if (s === 'pharmacy') state.pharmacy = true; if (s === 'nurse') state.nurse = true;
     render();
     root.scrollIntoView = root.scrollIntoView || function () {};
     // Payments on/off, who charges and the policy come from the server; until then the page works as a request form.
