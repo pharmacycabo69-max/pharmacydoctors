@@ -12,13 +12,17 @@ Etiquetas: **VERIFICADO** (comprobado hoy con fuente citada), **PENDIENTE DE VER
 | Consolidación de páginas de médico | 50c2e58 | 2026-12-08 00:08:34 MST (07:08 UTC) |
 | Registro documental | 7973655 | 2026-12-08 00:09:59 MST |
 | Blog "Insect bites" | 3ebc805 | 2026-12-08 07:36:57 MST |
-| Esta rama | `growth-3-services` | **sin publicar**: se registra aquí al fusionarla |
+| Crecimiento en 3 servicios (aprobado por el dueño 2026-12-08) | merge 87f9c61 (c79e209) | **2026-12-08 14:03:56 MST (21:03:56 UTC)**, despliegue dzdvnpk1e |
 
 `main` = dominio público: las 80 URL del sitemap devuelven el mismo HTML en `main` y en https://www.pharmacydoctors.com/ (3 diferencias transitorias de CDN, revisadas de nuevo: OK). Las mejoras de 2716d81 y 50c2e58 se mantienen intactas.
 
 Ventanas completas de 28 días (Search Console usa la hora del Pacífico; ambos despliegues terminaron antes de las 00:00 PT del 8-dic):
 - 2716d81 y 50c2e58: **2026-12-08 → 2027-01-04**.
-- growth-3-services: del día siguiente al despliegue + 28 días (se calcula al publicar).
+- growth-3-services (desplegado 2026-12-08 13:03 PT): **2026-12-09 → 2027-01-05**. La revisión programada del día 30 corre el 2027-01-08 para tener los datos completos.
+
+Verificación en producción tras el despliegue (2026-12-08, curl): las 10 páginas clave y /es/reservar/ responden 200; /house-call-doctor-cabo/ redirige con 308 a /home-doctor-cabo-san-lucas/; los enlaces de pedido de farmacia (7 en la página EN, 2 con `area=san-jose` en SJD), el botón "Book this IV" y los 5 enlaces de reserva de la guía de médico están en vivo; ya no queda "Entregamos 24/7" en la página ES; el título de la home no cambió.
+
+Indexación: **PENDIENTE**. Search Console respondió "Cuota superada" el 2026-12-08, porque la cuota diaria se gastó en las solicitudes anteriores del día. Hay que pedirla al día siguiente para /pharmacy-delivery-cabo-san-lucas/, /es/farmacia-a-domicilio-cabo/, /san-jose-del-cabo/, /iv-therapy-cabo/ y /sick-at-resort-cabo-hotel-doctor/. Las cinco ya están indexadas y en el sitemap, así que Google también las volverá a rastrear sin esa solicitud.
 
 ## 2. Datos de Search Console: histórico frente a reciente
 
