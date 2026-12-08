@@ -297,7 +297,7 @@
     field('notes', pharmOnly() ? t('Delivery notes (lobby or front desk, gate, name on the reservation)', 'Notas de entrega (lobby o recepción, caseta, nombre de la reservación)') : t('Anything we should know? (symptoms, allergies, medications, group details)', '¿Algo que debamos saber? (síntomas, alergias, medicamentos, detalles del grupo)'), 'textarea', '', false);
     main.appendChild(f);
     main.appendChild(el('p', { class: 'bk-msg' }, t('Please fill in the required fields (*) with a valid email and phone.', 'Llena los campos obligatorios (*) con correo y teléfono válidos.')));
-    navButtons(main, true, t('Review booking →', 'Revisar reserva →'), function () {
+    navButtons(main, true, pharmOnly() ? t('Review order →', 'Revisar pedido →') : t('Review booking →', 'Revisar reserva →'), function () {
       var ok = form.name.trim().length > 1 && /\S+@\S+\.\S+/.test(form.email) && form.phone.replace(/\D/g, '').length >= 8 && (state.where !== 'door' || (form.area && form.address.trim()));
       if (!ok) { $('.bk-msg', main).style.display = 'block'; return; }
       state.step = 4; render();
@@ -309,12 +309,12 @@
   function summaryText() {
     var L = lines().map(function (l) { return '• ' + l.label + (l.amount ? ' — ' + money(l.amount) : '') + (l.note ? ' (' + l.note + ')' : ''); }).join('\n');
     return [
-      t('Booking', 'Reserva') + ' ' + orderId,
+      (pharmOnly() ? t('Order', 'Pedido') : t('Booking', 'Reserva')) + ' ' + orderId,
       t('Where', 'Dónde') + ': ' + (state.where === 'door' ? (form.area + ' — ' + form.address) : t('Downtown clinic', 'Clínica del centro')),
       t('When', 'Cuándo') + ': ' + fmtDate(state.date) + ' · ' + state.time,
       L,
       state.pharmacy && state.pharmacyList ? t('Pharmacy list', 'Lista de farmacia') + ': ' + state.pharmacyList : '',
-      t('Estimated total', 'Total estimado') + ': ' + money(total()) + ' USD ' + t('(tax incl.)', '(IVA incl.)'),
+      pharmOnly() ? t('Total: priced when we confirm your order', 'Total: se cotiza al confirmar tu pedido') : t('Estimated total', 'Total estimado') + ': ' + money(total()) + ' USD ' + t('(tax incl.)', '(IVA incl.)'),
       t('Name', 'Nombre') + ': ' + form.name, t('Phone', 'Teléfono') + ': ' + form.phone, 'Email: ' + form.email,
       form.notes ? t('Notes', 'Notas') + ': ' + form.notes : ''
     ].filter(Boolean).join('\n');
