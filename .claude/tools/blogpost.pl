@@ -30,7 +30,8 @@ for my $file (@ARGV) {
   my $url = "$B/$p->{slug}/";
   my $wa = 'https://wa.me/526242261023?text=' . enc($p->{whatsapp} // "Hi! I read your guide \"" . jsn($p->{h1}) . "\" and need help in Cabo.");
   (my $waA = $wa) =~ s/&/&amp;/g;
-  my $cta = sub { my ($t, $x) = @_; qq{<div class="art-cta"><div><b>$t</b><span>$x</span></div><a class="btn btn-wa" href="$waA" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us 24/7</a></div>} };
+  my $bk = $p->{book} ? qq{<a class="btn btn-dark" href="$p->{book}">} . ($p->{book_label} // 'Book online') . qq{</a>} : '';   # optional, e.g. "book": "/book/?service=doctor"
+  my $cta = sub { my ($t, $x) = @_; qq{<div class="art-cta"><div><b>$t</b><span>$x</span></div>$bk<a class="btn btn-wa" href="$waA" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us 24/7</a></div>} };
 
   # body
   my ($toc, $art, $k) = ('', '', 0);
