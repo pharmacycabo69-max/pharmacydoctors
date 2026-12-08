@@ -6,7 +6,7 @@ use strict; use warnings; use utf8;
 use JSON::PP;
 binmode STDOUT, ':utf8';
 my $B = 'https://www.pharmacydoctors.com';
-my $SHELL_POST = 'house-call-doctor-cabo/index.html';   # any existing article page works as the shell
+my $SHELL_POST = 'pink-eye-conjunctivitis-cabo/index.html';   # any existing generated article page works as the shell
 
 sub slurp { my $f = shift; open my $i, '<:raw', $f or die "$f: $!"; local $/; my $s = <$i>; close $i; utf8::decode($s); $s }
 sub spit { my ($f, $c) = @_; (my $d = $f) =~ s{/[^/]+$}{}; mkdir $d unless -d $d; open my $o, '>:raw', $f or die "$f: $!"; my $x = $c; utf8::encode($x); print $o $x; close $o }
@@ -59,7 +59,7 @@ for my $file (@ARGV) {
   $toc
   <div class="art">$art
   $faqH
-  } . $cta->($p->{cta_end}{title} // 'Feeling unwell in Cabo?', $p->{cta_end}{text} // 'An English-speaking doctor ($189) or a licensed nurse with an IV ($159, tax included) can be with you in about 30&ndash;45 minutes.') . qq{
+  } . $cta->($p->{cta_end}{title} // 'Feeling unwell in Cabo?', $p->{cta_end}{text} // 'An English-speaking doctor ($189) or a licensed nurse with an IV ($159, tax included) can come to your hotel, villa or rental; the arrival time is confirmed when you book.') . qq{
   $rel
   <p style="font-size:.85rem;color:var(--muted)">This article is general information, not medical advice. In a life-threatening emergency call 911.</p>
   </div>
