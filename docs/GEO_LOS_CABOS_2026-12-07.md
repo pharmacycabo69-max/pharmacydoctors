@@ -192,7 +192,7 @@ Canibalización en médico:
 
 ## 7. Línea base y medición
 
-Despliegue a producción: **pendiente de aprobación** (se registrará la fecha al publicar).
+Despliegue a producción: **2026-12-08 06:40 UTC (2026-12-07 23:40 hora de Cabo)**, merge 2716d81 aprobado por el dueño. Indexación solicitada en GSC el mismo día para /san-jose-del-cabo/, /iv-therapy-cabo/ y /home-doctor-cabo-san-lucas/ (cola de rastreo prioritaria). Recorridos médico e IV verificados en producción desde /san-jose-del-cabo/ en móvil hasta "Review and send" (sin enviar ni pagar; el evento de prueba se capturó en el navegador y no se envió a GA4).
 
 Línea base (GSC, 4–7 dic 2026; histórico de 16 meses en la sección 1):
 
