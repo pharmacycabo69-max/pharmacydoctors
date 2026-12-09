@@ -248,3 +248,11 @@ Bing Places y Bing Webmaster Tools: **PENDIENTE DE ACCESO**, sin sesión.
 - La tarjeta de farmacia de la misma página enlaza al bloque con "How it works".
 - **No se tocaron** el título, la meta descripción ni el H1. El H1 ya incluye "pharmacy delivery in San José del Cabo", y cambiar el título dentro de la ventana de 28 días de 2716d81 mezclaría el efecto de ambos cambios. Tampoco se crea una página nueva: primero se mide si este bloque gana impresiones en "pharmacy san jose del cabo" y "pharmacy delivery san jose del cabo".
 - Probado en el servidor local de la rama: móvil 375×812 (una columna, sin desbordamiento, botones a todo el ancho) y escritorio 1280. El botón abre la reserva con farmacia marcada, la lista arriba y "We deliver in San José del Cabo".
+- **Publicado** con aprobación del dueño: merge 80aff79, despliegue de producción `pharmacydoctors-iiamqyokk` creado el 2026-12-08 20:02:12 MST.
+- Verificación en producción:
+  - /san-jose-del-cabo/ responde 200 con `#pharmacy-sjd`;
+  - enlaces de pedido: san-jose ×6, puerto-los-cabos ×2, costa-azul ×2; `sjd_pharmacy_order` ×1;
+  - JSON-LD válido; título y H1 sin cambios;
+  - /, /book/, /pharmacy-delivery-cabo-san-lucas/ y /es/farmacia-a-domicilio-cabo/ responden 200.
+- Ventana de 28 días completos para este cambio: 2026-12-09 → 2027-01-05. Coincide con la de growth-3-services, así que en el informe del día 30 se lee junto a ella, separando las consultas de farmacia en San José.
+- La indexación de /san-jose-del-cabo/ ya está incluida en la tarea programada del 2026-12-09 10:00 MST.
