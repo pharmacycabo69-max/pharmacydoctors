@@ -190,3 +190,17 @@ El día 0 es el despliegue de esta rama (pendiente). Las ventanas de 2716d81/50c
 - Día 0 = 2026-12-08. Ventana de 28 días completos: **2026-12-09 → 2027-01-05**, la misma que growth-3-services y el bloque de farmacia de SJD.
   - Fechas de la tabla de la sección 5: día 7 = 2026-12-15, día 14 = 2026-12-22, día 28 = 2027-01-05.
 - RASTREADO e INDEXADO de la versión nueva: pendiente. La indexación programada del 2026-12-09 10:00 cubre 7 URL: la portada y /home-doctor-cabo-san-lucas/ (añadidas con aprobación del dueño el 2026-12-08), farmacia (EN/ES), SJD, IV y la guía de hotel. El resultado se anota en la sección 7.
+
+### Corrección complementaria (publicada el 2026-12-08 22:45 MST)
+
+La revisión del 8-dic encontró textos que la primera pasada no detectó:
+- 5 páginas de síntomas (flu-cold-covid, strep, sunburn, swimmers-ear, uti) decían "There is no payment before the visit".
+- La lista de /prices/ decía "No payment until the visit".
+- El aviso de grupos de `assets/premium.js` decía "no payment upfront" / "sin pago por adelantado".
+
+Ahora dicen "You pay when you book online, or at the clinic if you walk in…" (la frase que ya estaba publicada en /heat-exhaustion-dehydration-cabo/), "Pay securely when you book; 100% refund if we cannot attend you" y "book online or plan it on WhatsApp first". También se alinearon 8 JSON del blog con su HTML publicado.
+
+- Merge 90ad590, junto con xray-only (7f0fbc2). Despliegue `pharmacydoctors-kjur5yitw`, 2026-12-08 22:45:42 MST.
+- Producción: 16 páginas clave con 200, JSON-LD válido y 0 frases de "sin pago antes".
+- Se mantiene a propósito en `booking.js` "pay … at the visit. No deposit." porque solo se muestra cuando la reserva no tiene nada que cobrar en línea (video, enfermería).
+- Estas páginas siguen en la ventana de 28 días del 2026-12-09 al 2027-01-05.
