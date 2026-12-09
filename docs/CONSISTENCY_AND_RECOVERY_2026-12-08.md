@@ -54,7 +54,7 @@ Fuera de este encargo, pero contradice una regla del dueño: el menú de unas 80
 
 ### Pruebas (sin cargos reales)
 
-- `node --test tests/*.test.mjs`: 14/14. Sintaxis de `booking.js` y `sofia-brain.js`: OK. JSON-LD válido en los 23 HTML cambiados y en los 10 JSON.
+- `node --test tests/*.test.mjs`: 14/14. Sintaxis de `booking.js` y `sofia-brain.js`: OK. JSON-LD válido en los 20 HTML cambiados y en los 10 JSON.
 - Comprobación automática: en todo el sitio ya no quedan "no payment in advance", "sin pago por adelantado", "no deposit", "pagas solo después", "nurse confirms the total", "Abierta 24 horas", "9 a 17 h" ni "within minutes".
 - **Rama, servidor local, móvil 375×812:** `/book/?service=doctor` → clínica → día 10 → 28 horarios de 9:00 a 22:30, aviso "Clinic hours: 9 AM–11 PM", sin desbordamiento. Sofía responde con el horario y el pago nuevos.
 - **Rama, escritorio:** tarjeta de clínica de la portada ES "de 9:00 a 23:00".
