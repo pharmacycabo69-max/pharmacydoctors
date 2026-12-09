@@ -26,7 +26,7 @@
       var html = '<label>' + (ES ? 'Tu suero' : 'Your IV drip') + '<select name="drip">' + drips.map(function (d) { return '<option value="' + d[0] + '">' + d[1] + '</option>'; }).join('') + '</select></label>'
         + '<label class="qb-n">' + (ES ? 'Personas' : 'People') + '<select name="qty">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20].map(function (n) { return '<option value="' + n + '">' + n + (n >= 6 ? ' ★' : '') + '</option>'; }).join('') + '</select></label>'
         + '<button type="submit">' + (ES ? 'Ver disponibilidad →' : 'Check availability →') + '</button>'
-        + '<p class="qb-note">' + (ES ? '$159 a domicilio · $129 en clínica, IVA incluido · ' : '$159 at your door · $129 at our clinic, tax included · ') + '<b>' + (ES ? '6+ personas: $119 c/u, IVA incl.' : '6+ people: $119 each, tax incl.') + '</b> · ' + (ES ? 'sin pago por adelantado' : 'no payment upfront') + '</p>';
+        + '<p class="qb-note">' + (ES ? '$159 a domicilio · $129 en clínica, IVA incluido · ' : '$159 at your door · $129 at our clinic, tax included · ') + '<b>' + (ES ? '6+ personas: $119 c/u, IVA incl.' : '6+ people: $119 each, tax incl.') + '</b> · ' + (ES ? 'reserva en línea o planéalo antes por WhatsApp' : 'book online or plan it on WhatsApp first') + '</p>';
       var chip = qb.previousElementSibling;
       if (chip && chip.classList.contains('price-chip')) chip.remove();
       var f = document.createElement('form'); f.className = 'qb'; f.setAttribute('aria-label', ES ? 'Reserva rápida' : 'Quick booking'); f.innerHTML = html;
