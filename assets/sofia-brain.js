@@ -78,26 +78,26 @@
       return r;
     }
     if (has(m, /before (we|i) (arrive|land|get)|book ahead|in advance|advance booking|pre-?book|arriv|flight|landing|from the us|antes de llegar|reservar antes|con anticipaci[oó]n|llegamos|vuelo/)) {
-      r.reply = t('Yes — you can book before you land. Message us with your arrival date, where you are staying and what you need, and we will confirm the time. No payment until the visit.',
-                  'Sí, puedes reservar antes de llegar. Escríbenos con tu fecha de llegada, dónde te hospedas y qué necesitas, y te confirmamos el horario. No se paga hasta la visita.');
+      r.reply = t('Yes — you can book before you land. Message us with your arrival date, where you are staying and what you need, and we will confirm the time. You can also book online: IV drips and doctor visits are paid when you book, with a 100% refund if we cannot attend you.',
+                  'Sí, puedes reservar antes de llegar. Escríbenos con tu fecha de llegada, dónde te hospedas y qué necesitas, y te confirmamos el horario. También puedes reservar en línea: los sueros y las consultas médicas se pagan al reservar, con reembolso del 100 % si no podemos atenderte.');
       r.cards = [info(t('Book before you arrive', 'Reserva antes de llegar'), '/book-before-you-arrive/', t('Plan your IV, doctor or pharmacy order from home', 'Planea tu suero, doctor o farmacia desde casa'), '#0369a1',
         t("Hi! We arrive in Cabo on (date) and would like to book: ", 'Hola, llegamos a Cabo el (fecha) y queremos reservar: '))];
       return r;
     }
     if (has(m, /address|location|where are you|clinic|directions|map|located|direcci[oó]n|ubicaci[oó]n|d[oó]nde est[aá]n|cl[ií]nica|mapa|c[oó]mo llego/)) {
-      r.reply = t('Our clinic is at ' + ADDRESS + '. Clinic hours are 9 AM–5 PM; after hours by appointment. We also come to you anywhere in Los Cabos.',
-                  'Nuestra clínica está en ' + ADDRESS + '. Horario de clínica 9:00–17:00; fuera de horario con cita. También vamos a donde estés en Los Cabos.');
+      r.reply = t('Our clinic is at ' + ADDRESS + '. Clinic hours are 9 AM–11 PM. We also come to you anywhere in Los Cabos.',
+                  'Nuestra clínica está en ' + ADDRESS + '. Horario de clínica 9:00–23:00. También vamos a donde estés en Los Cabos.');
       r.cards = [info(t('Directions to the clinic', 'Cómo llegar a la clínica'), MAPS, ADDRESS, '#0f766e', t("Hi! I'd like to visit your clinic.", 'Hola, quiero ir a su clínica.'))];
       return r;
     }
     if (has(m, /hour|open|close|24\/7|schedule|horario|abren|cierran|abierto/)) {
-      r.reply = t('We are open 24 hours, 7 days a week — nights, weekends and holidays. WhatsApp or call ' + PHONE_TXT + '.',
-                  'Estamos abiertos las 24 horas, los 7 días — noches, fines de semana y festivos. WhatsApp o llamada al ' + PHONE_TXT + '.');
+      r.reply = t('We take requests 24/7 by WhatsApp or phone at ' + PHONE_TXT + ', and we confirm the arrival time when you book. Our clinic is open 9 AM–11 PM. Pharmacy delivery runs every day; late-night delivery (10 PM–7 AM) depends on availability.',
+                  'Atendemos solicitudes 24/7 por WhatsApp o llamada al ' + PHONE_TXT + ' y confirmamos la hora de llegada al reservar. La clínica abre de 9:00 a 23:00. La farmacia entrega todos los días; de 22:00 a 7:00 depende de disponibilidad.');
       return r;
     }
     if (has(m, /pay|card|cash|insurance|invoice|receipt|pago|pagar|tarjeta|efectivo|seguro|factura|recibo/)) {
-      r.reply = t('Prices are in USD (pesos also accepted) and we take cards. You get an itemized invoice you can submit to your travel insurance. No payment before the visit.',
-                  'Los precios son en USD (también aceptamos pesos) y tarjetas. Te damos factura detallada para tu seguro de viaje. No se paga antes de la visita.');
+      r.reply = t('Prices are in USD (pesos also accepted) and we take cards. You get an itemized invoice you can submit to your travel insurance. IV drips and doctor visits booked online are paid when you book, with a 100% refund if we cannot attend you; pharmacy orders are priced and confirmed before you pay.',
+                  'Los precios son en USD (también aceptamos pesos) y tarjetas. Te damos factura detallada para tu seguro de viaje. Los sueros y las consultas médicas que reservas en línea se pagan al reservar, con reembolso del 100 % si no podemos atenderte; los pedidos de farmacia se cotizan y confirman antes de que pagues.');
       return r;
     }
     if (has(m, /price|cost|how much|rates?|cu[aá]nto|precio|cuesta|tarifa/)) {
@@ -118,7 +118,7 @@
     }
     if (has(m, /doctor|fever|pain|infection|injur|\bcuts?\b|wound|stomach|diarrh|vomit|\bears?\b|throat|rash|sick|m[eé]dic|fiebre|dolor|infecci|herida|est[oó]mago|diarrea|v[oó]mito|garganta|o[ií]do|enferm[oa]/)) {
       r.reply = t('An English-speaking doctor can come to your hotel, villa or yacht for $189 USD per visit (tax included), see you at our clinic for $99 USD, or by video for $59 USD. Send your location and a short description and we will confirm timing.',
-                  'Un doctor puede ir a tu hotel, villa o yate 24/7 por $189 USD la visita (IVA incluido), atenderte en la clínica por $99 USD o por videoconsulta por $59 USD. Envía tu ubicación y una breve descripción y te confirmamos el horario.');
+                  'Un doctor puede ir a tu hotel, villa o yate por $189 USD la visita (IVA incluido), atenderte en la clínica por $99 USD o por videoconsulta por $59 USD. Envía tu ubicación y una breve descripción y te confirmamos el horario.');
       r.cards = [info(t('House-call doctor', 'Doctor a domicilio'), '/home-doctor-cabo-san-lucas/', t('24/7 at your hotel, villa, Airbnb or yacht', '24/7 en tu hotel, villa, Airbnb o yate'), '#0f766e',
         t('Hi! I need a doctor at my location in Cabo. Symptoms: ', 'Hola, necesito un doctor en mi ubicación en Cabo. Síntomas: '), '$189 USD', '$99 USD')];
       r.escalate = true; r.whatsapp = wa(t('Hi! I need a doctor at my location in Cabo.', 'Hola, necesito un doctor en Cabo.')); return r;
