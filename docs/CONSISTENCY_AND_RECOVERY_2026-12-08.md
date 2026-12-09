@@ -189,4 +189,4 @@ El día 0 es el despliegue de esta rama (pendiente). Las ventanas de 2716d81/50c
   - título de la home sin cambios.
 - Día 0 = 2026-12-08. Ventana de 28 días completos: **2026-12-09 → 2027-01-05**, la misma que growth-3-services y el bloque de farmacia de SJD.
   - Fechas de la tabla de la sección 5: día 7 = 2026-12-15, día 14 = 2026-12-22, día 28 = 2027-01-05.
-- RASTREADO e INDEXADO de la versión nueva: pendiente. La indexación programada del 2026-12-09 10:00 cubre farmacia (EN/ES), SJD, IV y la guía de hotel.
+- RASTREADO e INDEXADO de la versión nueva: pendiente. La indexación programada del 2026-12-09 10:00 cubre 7 URL: la portada y /home-doctor-cabo-san-lucas/ (añadidas con aprobación del dueño el 2026-12-08), farmacia (EN/ES), SJD, IV y la guía de hotel. El resultado se anota en la sección 7.
