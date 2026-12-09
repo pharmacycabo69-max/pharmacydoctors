@@ -70,7 +70,7 @@
         {"h": "Clinic visit &mdash; $99", "p": ["Staying near downtown Cabo San Lucas? You can be seen at our clinic on Francisco I. Madero, Centro, for $99 USD."]},
         {"h": "Pharmacy delivery", "p": ["Whatever the doctor prescribes, plus bottled water or electrolytes, can be delivered to your room every day &mdash; free over $99 USD (a fee may apply between 10 PM and 7 AM). <a href=\"/pharmacy-delivery-cabo-san-lucas/\">Order pharmacy delivery</a>."]}
       ],
-      "p_after": ["There is no payment before the visit, and you receive an itemized invoice in English and USD to submit to your travel insurance (US and Canadian insurance accepted, subject to verification). All rates are on our <a href=\"/prices/\">prices page</a>."]
+      "p_after": ["You pay when you book online, or at the clinic if you walk in, and you receive an itemized invoice in English and USD to submit to your travel insurance (US and Canadian insurance accepted, subject to verification). All rates are on our <a href=\"/prices/\">prices page</a>."]
     },
     {
       "h2": "What to have ready for the doctor",
@@ -100,7 +100,7 @@
   "faq": [
     {"q": "Can I get UTI antibiotics without a prescription in Cabo?", "a": "In Mexico, antibiotics are sold with a prescription. A doctor visit at your hotel ($189 USD) or our clinic ($99 USD) lets you get the right prescription quickly, and we can deliver it to your room."},
     {"q": "How fast can a doctor see me for a UTI in Cabo San Lucas?", "a": "Our English-speaking doctors are available 24/7. The arrival time is confirmed when you book and depends on where you are staying in Los Cabos."},
-    {"q": "Will my travel insurance cover a UTI visit in Cabo?", "a": "Many travel insurance plans reimburse doctor visits abroad. You pay after the visit and receive an itemized invoice in English and USD to submit to your insurer. We accept international health and travel insurance from the United States and Canada, subject to policy verification and coverage confirmation."},
+    {"q": "Will my travel insurance cover a UTI visit in Cabo?", "a": "Many travel insurance plans reimburse doctor visits abroad. You pay when you book online, or at the clinic if you walk in, and you receive an itemized invoice in English and USD to submit to your insurer. We accept international health and travel insurance from the United States and Canada, subject to policy verification and coverage confirmation."},
     {"q": "Is it safe to fly home with a UTI?", "a": "Many people fly comfortably once treatment has started, but fever, back pain or vomiting should be checked by a doctor before you travel. Mention your flight time during the visit so the doctor can advise you."},
     {"q": "When is a UTI an emergency?", "a": "Call 911 for confusion, fainting, very fast breathing or heartbeat, a very high fever with severe weakness, or if you cannot keep fluids down. Fever with back pain and vomiting needs a doctor the same day."}
   ],

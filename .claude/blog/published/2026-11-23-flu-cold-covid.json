@@ -82,7 +82,7 @@
         {"h": "Clinic visit &mdash; $99", "p": ["Feeling well enough to go out and staying near downtown? You can be seen at our clinic on Francisco I. Madero, Centro, Cabo San Lucas, for $99 USD."]},
         {"h": "Pharmacy delivery", "p": ["Prescriptions, tissues, a thermometer, bottled water and electrolyte drinks can be delivered to your room every day &mdash; free over $99 USD (a fee may apply between 10 PM and 7 AM). <a href=\"/pharmacy-delivery-cabo-san-lucas/\">Order pharmacy delivery</a>."]}
       ],
-      "p_after": ["There is no payment before the visit, and you receive an itemized invoice in English and USD for your travel insurance (US and Canadian insurance accepted, subject to verification). See every rate on our <a href=\"/prices/\">prices page</a>."]
+      "p_after": ["You pay when you book online, or at the clinic if you walk in, and you receive an itemized invoice in English and USD for your travel insurance (US and Canadian insurance accepted, subject to verification). See every rate on our <a href=\"/prices/\">prices page</a>."]
     },
     {
       "h2": "Is IV hydration an option?",
@@ -106,7 +106,7 @@
     {"q": "Can a doctor come to my hotel in Cabo if I have the flu?", "a": "Yes. Our English-speaking doctors make house calls to hotels, villas and yachts 24/7 for $189 USD. The arrival time is confirmed when you book and depends on where you are staying in Los Cabos."},
     {"q": "How do I know if it is a cold, the flu or COVID?", "a": "Colds usually start slowly with a runny nose and little or no fever, while the flu tends to hit suddenly with fever and body aches. COVID-like illness can look like either. Only an exam and sometimes testing can tell for sure, so a doctor visit is the best way to know."},
     {"q": "Can I buy cold and flu medicine at a pharmacy in Cabo?", "a": "Many over-the-counter products are available, but brand names and ingredients can differ from home, and antibiotics and antivirals require a prescription in Mexico. Ask a doctor or pharmacist before taking anything, especially for children or if you take other medication."},
-    {"q": "Will my travel insurance cover a doctor visit for the flu?", "a": "Many travel insurance plans reimburse doctor visits abroad. You pay after the visit and receive an itemized invoice in English and USD to submit to your insurer. We accept international health and travel insurance from the United States and Canada, subject to policy verification and coverage confirmation."},
+    {"q": "Will my travel insurance cover a doctor visit for the flu?", "a": "Many travel insurance plans reimburse doctor visits abroad. You pay when you book online, or at the clinic if you walk in, and you receive an itemized invoice in English and USD to submit to your insurer. We accept international health and travel insurance from the United States and Canada, subject to policy verification and coverage confirmation."},
     {"q": "When are flu symptoms an emergency?", "a": "Call 911 for trouble breathing, chest pain or pressure, bluish lips, confusion or difficulty waking, a seizure, severe weakness, or a high fever with a stiff neck or rash."}
   ],
   "related": [["/strep-sore-throat-doctor-cabo/", "Sore throat in Cabo"], ["/home-doctor-cabo-san-lucas/", "House-call doctor"], ["/pharmacy-delivery-cabo-san-lucas/", "Pharmacy delivery"], ["/prices/", "Prices"]]
