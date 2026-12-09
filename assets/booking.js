@@ -70,7 +70,7 @@
     AES.forEach(function (a) {
       if (state.aes[a.id]) out.push({ label: t('Aesthetic evaluation: ', 'Valoración estética: ') + a.name, unit: 0, amount: 0, note: t('evaluation first · listed price ', 'valoración primero · precio publicado ') + a.price + t(' (tax incl.)', ' (IVA incl.)') });
     });
-    if (state.imaging) out.push({ label: t('Imaging quote request', 'Solicitud de cotización de estudios de imagen'), unit: 0, amount: 0, note: t('X-ray / ultrasound · quoted on confirmation', 'rayos X / ultrasonido · se cotiza al confirmar') });
+    if (state.imaging) out.push({ label: t('X-ray quote request', 'Solicitud de cotización de rayos X'), unit: 0, amount: 0, note: t('Portable X-ray · quoted on confirmation', 'rayos X portátil · se cotiza al confirmar') });
     return out;
   }
   function pharmBox(main) {
@@ -107,7 +107,7 @@
     if (state.pharmacy) u.push(t('Pharmacy', 'Farmacia'));
     if (state.nurse) u.push(t('Private nurse', 'Enfermera privada'));
     if (hasAes()) u.push(t('Aesthetic evaluation', 'Valoración estética'));
-    if (state.imaging) u.push(t('Imaging', 'Estudios de imagen'));
+    if (state.imaging) u.push(t('X-ray', 'Rayos X'));
     return u;
   }
 
@@ -200,7 +200,7 @@
       ae.appendChild(lab);
     });
     var im = el('label', { class: 'bk-check' + (state.imaging ? ' sel' : '') });
-    im.innerHTML = '<input type="checkbox"' + (state.imaging ? ' checked' : '') + '><span><b>' + t('Imaging quote', 'Cotización de estudios de imagen') + '</b><small>' + t('X-ray or ultrasound, coordinated with our imaging team', 'Rayos X o ultrasonido, coordinado con nuestro equipo de imagenología') + '</small></span><em>' + t('Quote', 'Cotización') + '</em>';
+    im.innerHTML = '<input type="checkbox"' + (state.imaging ? ' checked' : '') + '><span><b>' + t('X-ray quote', 'Cotización de rayos X') + '</b><small>' + t('Portable X-ray at your location when feasible, or at Clínica San José; quoted first', 'Rayos X portátil a domicilio si es viable, o en Clínica San José; con cotización previa') + '</small></span><em>' + t('Quote', 'Cotización') + '</em>';
     im.querySelector('input').onchange = function (e) { state.imaging = e.target.checked; render(); };
     ae.appendChild(im);
     main.appendChild(ae);
@@ -477,7 +477,7 @@
     var drip = q.get('drip'), qty = parseInt(q.get('qty') || '1', 10);
     DRIPS.forEach(function (d) { if (d.id === drip) state.qty[d.id] = Math.max(1, Math.min(30, qty || 1)); });
     if (q.get('group')) { var g = DRIPS[1]; if (!drip) state.qty[g.id] = GROUP_MIN; }
-    if (q.get('service') === 'aesthetic' || q.get('service') === 'imaging') state.where = 'clinic';
+    if (q.get('service') === 'aesthetic') state.where = 'clinic';   // mobile X-ray is requested from where the guest is staying
     var tr = q.get('treatment'); AES.forEach(function (a) { if (a.id === tr) state.aes[a.id] = true; });
     var ar = q.get('area'); if (ar && AREA_SLUGS.hasOwnProperty(ar)) { areaIdx = AREA_SLUGS[ar]; form.area = AREAS[areaIdx]; }
     var s = q.get('service'); if (s === 'iv' && !drip) wantIV = true; if (s === 'aesthetic' && !tr) state.aes.lips = true; if (s === 'imaging') state.imaging = true; if (s === 'doctor') state.doctor = true; if (s === 'video') state.video = true; if (s === 'pharmacy') { state.pharmacy = true; wantPharm = true; } if (s === 'nurse') state.nurse = true;
