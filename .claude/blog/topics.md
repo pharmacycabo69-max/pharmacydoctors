@@ -21,7 +21,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Altitude-free but still jet-lagged: beating jet lag in Los Cabos — 2026-12-06 /jet-lag-cabo/
 - [x] Pink eye (conjunctivitis) in Cabo — 2026-12-07 /pink-eye-conjunctivitis-cabo/
 - [x] Insect bites and mosquito season in Los Cabos — 2026-12-08 /insect-bites-mosquitoes-cabo/
-- [ ] Rash after the pool or ocean in Cabo
+- [x] Rash after the pool or ocean in Cabo — 2026-12-09 /rash-after-pool-ocean-cabo/
 
 ## Costs, insurance & how-to
 - [ ] How much does a doctor house call cost in Cabo? (2026)
