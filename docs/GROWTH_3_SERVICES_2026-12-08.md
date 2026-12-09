@@ -232,3 +232,19 @@ Bing Places y Bing Webmaster Tools: **PENDIENTE DE ACCESO**, sin sesión.
 1. **Bloque "Pharmacy delivery to your hotel in San José del Cabo" en /san-jose-del-cabo/, o página propia si el día 30 muestra impresiones.** Evidencia: en Bing, los competidores con página SJD de farmacia ocupan el top. Nuestra demanda histórica en SJD: 57 impresiones en pos. 8–12, sin página dedicada.
 2. **Ficha de Google corregida (web, teléfono, enlace de citas).** Evidencia: la mayoría de los clics de farmacia vienen de consultas "near me" y de marca, donde Maps decide; la ficha hoy no enlaza al sitio y tiene otro teléfono.
 3. **/iv-therapy-cabo/ en el top 10 de "iv therapy cabo":** con 1,042 impresiones en pos. 19, el CTR es casi 0. Siguiente paso: comparar a los 28 días si el suero preseleccionado y la FAQ de hotel suben la conversión. Después, enlazar desde la home a la página de IV con el texto "IV therapy in Cabo".
+
+## 11. Bloque de farmacia a domicilio en San José del Cabo (rama `sjd-pharmacy`, oportunidad 1)
+
+- Nueva sección `#pharmacy-sjd` en /san-jose-del-cabo/, entre "Everything we bring to you" y "Where you are staying". Lleva el H2 "Pharmacy delivery to your hotel in San José del Cabo".
+- Contenido:
+  - tres pasos: enviar la lista; confirmar existencias, precio, tarifa y hora antes de pagar (con receta válida para medicamentos con receta); entrega en recepción, lobby, caseta o puerta;
+  - condiciones autorizadas: gratis desde $99 USD; por debajo de $99 se cotiza la tarifa de la zona; WhatsApp 24/7 y entrega todos los días; de 10 PM a 7 AM según disponibilidad, con posible cargo;
+  - cómo recibir en un resort, con enlace a /pharmacy-delivery-cabo-san-lucas/#receive;
+  - opción de médico en San José ($189).
+- Botones y enlaces:
+  - "Order pharmacy delivery in San José" lleva a `/book/?service=pharmacy&area=san-jose` (data-track `sjd_pharmacy_order`);
+  - WhatsApp con texto de San José;
+  - enlaces de pedido para Puerto Los Cabos y Costa Azul, y a la versión en español.
+- La tarjeta de farmacia de la misma página enlaza al bloque con "How it works".
+- **No se tocaron** el título, la meta descripción ni el H1. El H1 ya incluye "pharmacy delivery in San José del Cabo", y cambiar el título dentro de la ventana de 28 días de 2716d81 mezclaría el efecto de ambos cambios. Tampoco se crea una página nueva: primero se mide si este bloque gana impresiones en "pharmacy san jose del cabo" y "pharmacy delivery san jose del cabo".
+- Probado en el servidor local de la rama: móvil 375×812 (una columna, sin desbordamiento, botones a todo el ancho) y escritorio 1280. El botón abre la reserva con farmacia marcada, la lista arriba y "We deliver in San José del Cabo".
