@@ -204,3 +204,23 @@ Ahora dicen "You pay when you book online, or at the clinic if you walk in…" (
 - Producción: 16 páginas clave con 200, JSON-LD válido y 0 frases de "sin pago antes".
 - Se mantiene a propósito en `booking.js` "pay … at the visit. No deposit." porque solo se muestra cuando la reserva no tiene nada que cobrar en línea (video, enfermería).
 - Estas páginas siguen en la ventana de 28 días del 2026-12-09 al 2027-01-05.
+
+## 7. Indexación solicitada el 2026-12-09
+
+Ejecución programada del 2026-12-09. Antes de pedir nada, las 7 URL respondieron 200 con curl. Search Console (propiedad de dominio `pharmacydoctors.com`, sesión del dueño) aceptó la solicitud de la portada y devolvió "Cuota superada" en la segunda URL, así que se paró ahí. Los dos resultados se confirmaron con captura de pantalla del diálogo.
+
+| # | URL | Estado | Canónica de Google | Último rastreo | Resultado de la solicitud |
+|---|-----|--------|--------------------|----------------|---------------------------|
+| 1 | https://www.pharmacydoctors.com/ | La URL está en Google (indexada) | URL inspeccionada | 8 dic 2026, 2:39:18 | **Se ha solicitado la indexación** |
+| 2 | https://www.pharmacydoctors.com/home-doctor-cabo-san-lucas/ | La URL está en Google (indexada) | URL inspeccionada | 7 dic 2026, 23:45:38 | **Cuota superada** |
+| 3 | https://www.pharmacydoctors.com/pharmacy-delivery-cabo-san-lucas/ | No inspeccionada | — | — | Pendiente (no se pidió) |
+| 4 | https://www.pharmacydoctors.com/san-jose-del-cabo/ | No inspeccionada | — | — | Pendiente (no se pidió) |
+| 5 | https://www.pharmacydoctors.com/iv-therapy-cabo/ | No inspeccionada | — | — | Pendiente (no se pidió) |
+| 6 | https://www.pharmacydoctors.com/es/farmacia-a-domicilio-cabo/ | No inspeccionada | — | — | Pendiente (no se pidió) |
+| 7 | https://www.pharmacydoctors.com/sick-at-resort-cabo-hotel-doctor/ | No inspeccionada | — | — | Pendiente (no se pidió) |
+
+Notas:
+- Los últimos rastreos de las URL 1 y 2 son anteriores a los tres merges del 2026-12-08 (14:03, 20:02 y 22:04 MST): Google todavía tiene la versión antigua de ambas.
+- Incidencia de la ejecución: la portada se solicitó **dos veces**. Al cerrar el primer diálogo de éxito, el foco quedó en el botón "VOLVER A SOLICITAR" y la tecla Enter destinada al buscador lo activó; se pulsó "Cancelar", pero la segunda solicitud ya se había completado. Google indica que repetir la solicitud no cambia la posición en la cola. No se puede saber si esa repetición consumió la cuota que habría servido para la URL 2, o si la cuota ya venía casi agotada desde el 2026-12-08.
+- Faltan 6 URL (de la 2 a la 7). Hay que repetir la solicitud cuando se renueve la cuota diaria, empezando por la 2.
+- No se enviaron sitemaps, no se crearon ni cancelaron retiradas y no se cambió ningún ajuste de Search Console.
