@@ -1,6 +1,6 @@
 # Coherencia de horario y cobro, y recuperación en Google (2026-12-08)
 
-Rama `consistency-pay-hours` (desde `main` c4ebffc). Sin publicar hasta que el dueño lo apruebe.
+Rama `consistency-pay-hours` (desde `main` c4ebffc). **PUBLICADO** con aprobación del dueño: merge 1adb80c, despliegue de producción `pharmacydoctors-3fmgkzhdt` creado el 2026-12-08 22:04:25 MST.
 
 Etiquetas usadas: **PUBLICADO**, **RASTREADO**, **INDEXADO**, **RESERVA** (solo con evidencia), **PENDIENTE DE ACCESO**, **VOLUMEN INSUFICIENTE**.
 
@@ -175,3 +175,18 @@ El día 0 es el despliegue de esta rama (pendiente). Las ventanas de 2716d81/50c
 - PUBLICADO: no.
 - RASTREADO e INDEXADO: las 5 páginas están indexadas con la versión anterior a sus últimos cambios.
 - RESERVA atribuible: sin evidencia.
+
+## 6. Publicación (2026-12-08)
+
+- Merge 1adb80c, aprobado por el dueño. Despliegue de producción `pharmacydoctors-3fmgkzhdt`, creado el **2026-12-08 22:04:25 MST** (21:04 PT).
+- Verificación en producción (curl):
+  - 16 páginas clave responden 200, con JSON-LD válido y sin ninguna de las frases contradictorias;
+  - `booking.js` con horarios de clínica hasta las 22:30 y Sofía con el horario 9–23;
+  - sitemap con 72 URL en 2026-12-08 y 8 en 2026-12-07;
+  - enlace de pedido en la guía de farmacias;
+  - /house-call-doctor-cabo/ redirige con 308 a /home-doctor-cabo-san-lucas/;
+  - pago en `mode: live`, sin cambios;
+  - título de la home sin cambios.
+- Día 0 = 2026-12-08. Ventana de 28 días completos: **2026-12-09 → 2027-01-05**, la misma que growth-3-services y el bloque de farmacia de SJD.
+  - Fechas de la tabla de la sección 5: día 7 = 2026-12-15, día 14 = 2026-12-22, día 28 = 2027-01-05.
+- RASTREADO e INDEXADO de la versión nueva: pendiente. La indexación programada del 2026-12-09 10:00 cubre farmacia (EN/ES), SJD, IV y la guía de hotel.
