@@ -88,3 +88,35 @@ Search Console pidió iniciar sesión: los 28 días contra los 28 anteriores por
 - 27 direcciones responden 200 y son idénticas al repositorio; canonical correcto y sin noindex.
 - Celular emulado a 390 px: suero llega a la revisión con $159 + $23.85 = $182.85; doctor San José $189; grupo de 6 $714; farmacia Corredor sin cobro; doctor en español $189. Sin errores de consola. No se envió ni pagó nada.
 - El webhook rechaza eventos sin firma (400) y /api/book rechaza datos vacíos (400).
+
+## 9. Indexación en Google
+
+Aprobada por el dueño el 2026-12-10. Una sola solicitud por URL, en este orden, hasta agotar la cuota de cada día. Incluye las 6 URL que quedaron pendientes el 2026-12-09.
+
+| # | URL | Estado | Canónica de Google | Último rastreo | Resultado | Fecha |
+|---|---|---|---|---|---|---|
+| 1 | /iv-therapy-cabo/ | — | — | — | Pendiente | — |
+| 2 | /home-doctor-cabo-san-lucas/ | — | — | — | Pendiente | — |
+| 3 | /pharmacy-delivery-cabo-san-lucas/ | — | — | — | Pendiente | — |
+| 4 | /group-iv-therapy-cabo/ | — | — | — | Pendiente | — |
+| 5 | / | — | — | — | Pendiente | — |
+| 6 | /book/ | — | — | — | Pendiente | — |
+| 7 | /prices/ | — | — | — | Pendiente | — |
+| 8 | /san-jose-del-cabo/ | — | — | — | Pendiente | — |
+| 9 | /es/ | — | — | — | Pendiente | — |
+| 10 | /es/sueroterapia-a-domicilio-cabo/ | — | — | — | Pendiente | — |
+| 11 | /es/doctor-a-domicilio-cabo/ | — | — | — | Pendiente | — |
+| 12 | /sick-at-resort-cabo-hotel-doctor/ | — | — | — | Pendiente | — |
+| 13 | /video-doctor-consultation-cabo/ | — | — | — | Pendiente | — |
+| 14 | /medical-concierge-tourist-corridor-los-cabos/ | — | — | — | Pendiente | — |
+| 15 | /in-suite-iv-therapy-concierge-cabo/ | — | — | — | Pendiente | — |
+| 16 | /medication-delivery-cabo-san-lucas/ | — | — | — | Pendiente | — |
+| 17 | /concierge-pharmacy-delivery-villa-hotel-los-cabos/ | — | — | — | Pendiente | — |
+| 18 | /es/farmacia-a-domicilio-cabo/ | — | — | — | Pendiente | — |
+| 19 | /es/sueros-para-grupos-cabo/ | — | — | — | Pendiente | — |
+| 20 | /es/reservar/ | — | — | — | Pendiente | — |
+| 21 | /book-before-you-arrive/ | — | — | — | Pendiente | — |
+| 22 | /cabo-bachelorette-party-iv-therapy/ | — | — | — | Pendiente | — |
+| 23 | /medical-concierge-palmilla-los-cabos/ | — | — | — | Pendiente | — |
+| 24 | /private-doctor-pharmacy-concierge-pedregal-cabo/ | — | — | — | Pendiente | — |
+| 25 | /yacht-doctor-iv-therapy-marina-cabo-san-lucas/ | — | — | — | Pendiente | — |
