@@ -76,3 +76,24 @@ Sin probar: Stripe en modo de prueba real (la vista previa no tiene clave de pru
 4. ¿Existen en esta marca Focus & Clarity, Total Wellness, Multivitamin, Stress Relief, Rejuvenation o Detox? No están en el catálogo y no se publicaron.
 5. Las fichas de Rapid Hydration, Hangover Rescue, Myers Cocktail e Immunity Armor conservan textos de beneficio sin respaldo en «Why guests choose it». Falta la misma revisión.
 6. Catálogo en español: conserva las etiquetas anteriores del filtro.
+
+## 6. Segunda pasada de diseño (2026-12-10)
+
+- `/iv-therapy-cabo/` y `/es/sueroterapia-a-domicilio-cabo/`: portada compacta con foto, selector «Hotel or villa / At the clinic» junto al catálogo, cuadrícula de ocho fotos (2 columnas en móvil, 3–4 en escritorio), filtros cortos con contador y «Show all IVs», «Compare» solo al activarlo. En 390 px las tarjetas empiezan en 602 px (antes 2569 px).
+- Ocho fichas con la misma primera pantalla: foto, nombre, intención, modalidad, precio y botón del producto. Barra inferior solo cuando el botón principal sale de pantalla.
+- Ficha nueva `/nad-plus-iv-therapy-cabo/` (valoración primero, sin cobro al solicitar).
+- Rapid Hydration, Hangover Rescue, Myers Cocktail e Immunity Armor: se retiraron las promesas de «Why guests choose it» (resuelve el pendiente 5).
+- Menú «IV Therapy» en todo el sitio: «View all IVs», los ocho sueros y «Group IV visits»; «Pharmacy delivery» directo en el menú móvil.
+- Imágenes en `assets/iv/` (WebP 480/960 + JPG, 4:3), hechas con fotos que ya estaban en el proyecto. No se generó ninguna imagen nueva.
+
+### Fotos que faltan (se usa la mejor disponible)
+
+| Tarjeta | Foto actual | Falta |
+|---|---|---|
+| Energy & B12 | Alberca de villa | Suite con maleta de cabina («After a long flight») |
+| Performance & Recovery | Visita real bajo palapa | Equipo con bolsa de golf o terraza deportiva |
+| Hangover Rescue | Habitación con una persona en cama | Habitación sin persona, equipo preparado |
+| Immunity Armor | Sala con una persona | Preparación clínica en tonos claros |
+| Beauty Glow | Visita real en terraza | Entorno sereno sin huéspedes |
+
+Capturas de antes y después: `docs/iv-design-2026-12-10/`.

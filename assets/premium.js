@@ -74,7 +74,9 @@
     var goal='all', q='', picked=[];
     var wrap=document.createElement('div'); wrap.className='iv-search';
     wrap.innerHTML='<label><span>'+T.s+'</span><input type="search" autocomplete="off" spellcheck="false" placeholder="'+T.ph+'"></label>';
-    bar.parentNode.insertBefore(wrap,bar);
+    if(!bar.hasAttribute('data-nosearch')) bar.parentNode.insertBefore(wrap,bar);
+    var sec=bar.parentNode, cnt=sec.querySelector('.iv-count [data-count]'), allB=sec.querySelector('.iv-count [data-all]'), cmpB=sec.querySelector('.iv-cmp-t');
+    var W=es?{one:' suero',many:' sueros'}:{one:' IV',many:' IVs'};
     var none=document.createElement('p'); none.className='iv-none'; none.hidden=true; none.textContent=T.none;
     var panel=document.createElement('div'); panel.className='iv-cmp'; panel.hidden=true; panel.setAttribute('aria-live','polite');
     grid.parentNode.insertBefore(none,grid); grid.parentNode.insertBefore(panel,grid);
@@ -85,7 +87,18 @@
         c.hidden=!ok; if(ok) shown++;
       });
       none.hidden=shown>0;
+      if(cnt){var on=bar.querySelector('button[aria-pressed="true"]'), hint=on&&on.getAttribute('data-hint'); cnt.textContent=shown+(shown===1?W.one:W.many)+(goal!=='all'&&on?' · '+on.textContent:'')+(hint?'. '+hint:'')}
+      if(allB) allB.hidden=goal==='all';
     };
+    var setGoal=function(g){
+      var b=bar.querySelector('button[data-f="'+g+'"]'); if(!b) return;
+      goal=g; [].forEach.call(bar.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',String(x===b))}); apply();
+    };
+    if(allB) allB.addEventListener('click',function(){setGoal('all'); save(); ev('iv_filter',{need:'all'}); var f=bar.querySelector('button'); if(f) f.focus()});
+    if(cmpB) cmpB.addEventListener('click',function(){
+      var on=cmpB.getAttribute('aria-pressed')!=='true'; cmpB.setAttribute('aria-pressed',String(on)); grid.classList.toggle('cmp-on',on);
+      if(!on){picked=[]; cards.forEach(function(c){var i=c.querySelector('.iv-cmp-c input'); if(i) i.checked=false}); render()}
+    });
     var esc=function(x){var d=document.createElement('div');d.textContent=x;return d.innerHTML};
     var render=function(msg){
       if(!picked.length&&!msg){panel.hidden=true;return}
@@ -98,8 +111,8 @@
         h+='<div class="iv-cmp-t"><table><thead><tr><td></td>'+picked.map(function(c){return '<th scope="col">'+esc(txt(c,'h3'))+'</th>'}).join('')+'</tr></thead><tbody>'
           +row(T.price,function(c){var d=c.getAttribute('data-door');return d?'$'+d:txt(c,'.iv-price b')})
           +row(T.clinic,function(c){var k=c.getAttribute('data-clinic');if(k)return '$'+k;var m=txt(c,'.iv-clinic').match(/\$\s?\d+/);return m?m[0]:'—'})
-          +row(T.best,function(c){return txt(c,'.iv-best').replace(/^[^:]+:\s*/,'')})
-          +row(T.ing,function(c){return [].map.call(c.querySelectorAll('.iv-ing li'),function(l){return l.textContent.trim()}).join(', ')})
+          +row(T.best,function(c){return txt(c,'.iv-best').replace(/^[^:]+:\s*/,'')||txt(c,'.ivc-line')})
+          +row(T.ing,function(c){return c.getAttribute('data-ing')||[].map.call(c.querySelectorAll('.iv-ing li'),function(l){return l.textContent.trim()}).join(', ')})
           +'</tbody></table></div><p class="iv-cmp-n">'+T.note+'</p>';
       }
       panel.innerHTML=h;
@@ -132,8 +145,8 @@
     var KEY='pd-iv', where='door';
     var save=function(){try{sessionStorage.setItem(KEY,JSON.stringify({g:goal,w:where}))}catch(e){}};
     var ev=function(n,d){if(typeof window.gtag==='function') window.gtag('event',n,d)};
-    var P=es?{door:'USD, IVA incluido, a domicilio',clinic:'USD, IVA incluido, en nuestra clínica del centro',altC:'en nuestra clínica del centro',altD:'en tu hotel, villa o yate'}
-      :{door:'USD, tax included, at your door',clinic:'USD, tax included, at our downtown clinic',altC:'at our downtown clinic',altD:'at your hotel, villa or yacht'};
+    var P=es?{door:'USD · hotel o villa',clinic:'USD · en la clínica',altC:'en nuestra clínica del centro',altD:'en tu hotel, villa o yate'}
+      :{door:'USD · hotel or villa',clinic:'USD · at the clinic',altC:'at our downtown clinic',altD:'at your hotel, villa or yacht'};
     var place=bar.parentNode.querySelector('.iv-place');
     var setWhere=function(w){
       where=w==='clinic'?'clinic':'door';
@@ -158,6 +171,8 @@
     if(b0){goal=g0;[].forEach.call(bar.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',String(x===b0))});apply()}
     if(place&&init&&init.w==='clinic') setWhere('clinic');
     if(need&&b0) save();
+    if(!b0) apply();
+    if(place) document.body.classList.add('iv-ui');
   });
 })();
 
@@ -177,4 +192,30 @@
       window.gtag('event', 'price_guide_click', { from_path: location.pathname, to_path: u.pathname.slice(0, 80) });
     }
   });
+})();
+
+/* Drip page: hotel/villa or clinic switch (price and booking link follow it, and it is shared with the catalog for the
+   tab), and a bottom bar that shows only while the main booking button is off screen. */
+(function () {
+  var fx = document.querySelector('.fx[data-id]'); if (!fx) return;
+  document.body.classList.add('iv-ui');
+  var KEY = 'pd-iv', door = fx.getAttribute('data-door'), clinic = fx.getAttribute('data-clinic');
+  var book = fx.querySelector('.fx-book'), price = fx.querySelector('.fx-price b'), bar = document.querySelector('.fx-bar');
+  var barA = bar && bar.querySelector('a'), barP = bar && bar.querySelector('[data-fx-price]');
+  var read = function () { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } };
+  var set = function (w, keep) {
+    w = w === 'clinic' ? 'clinic' : 'door';
+    [].forEach.call(fx.querySelectorAll('.iv-place button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-w') === w)); });
+    var p = '$' + (w === 'clinic' ? clinic : door), href = '/book/?drip=' + fx.getAttribute('data-id') + (w === 'clinic' ? '&where=clinic' : '');
+    if (price) price.textContent = p;
+    if (book) book.setAttribute('href', href);
+    if (barA) barA.setAttribute('href', href);
+    if (barP) barP.textContent = p + ' USD';
+    if (keep) { try { var s = read(); s.w = w; if (!s.g) s.g = 'all'; sessionStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} if (typeof window.gtag === 'function') window.gtag('event', 'iv_place', { where: w }); }
+  };
+  fx.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.iv-place button'); if (b) set(b.getAttribute('data-w'), true); });
+  if (read().w === 'clinic') set('clinic');
+  if (bar && book && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) { var off = !en[0].isIntersecting; bar.hidden = !off; document.body.classList.toggle('fx-bar-on', off); }).observe(book);
+  }
 })();
