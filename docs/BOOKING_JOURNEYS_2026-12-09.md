@@ -1,7 +1,7 @@
 # Recorridos de reserva — 2026-12-09
 
 Rama `booking-journeys`, commit 570fc5e. Preview: deployment `dpl_51Ss7VAgwgPFK8jhxKaJkEAcYeuo`, listo.
-**No está en producción.** Falta la aprobación del dueño.
+**Publicado en producción el 2026-12-10** con aprobación del dueño: merge b11fc6e, deployment `dpl_8d8gef4ft5Rm3UouZo5123NxuGqh`.
 
 ## 1. Qué se cobra y cuándo
 
@@ -81,4 +81,10 @@ Search Console pidió iniciar sesión: los 28 días contra los 28 anteriores por
 
 ## 7. Reversión
 
-`git revert -m 1 <merge>` en main; no hay cambios de datos ni de claves.
+`git revert -m 1 b11fc6e` en main; no hay cambios de datos ni de claves.
+
+## 8. Comprobación en producción (2026-12-10)
+
+- 27 direcciones responden 200 y son idénticas al repositorio; canonical correcto y sin noindex.
+- Celular emulado a 390 px: suero llega a la revisión con $159 + $23.85 = $182.85; doctor San José $189; grupo de 6 $714; farmacia Corredor sin cobro; doctor en español $189. Sin errores de consola. No se envió ni pagó nada.
+- El webhook rechaza eventos sin firma (400) y /api/book rechaza datos vacíos (400).
