@@ -24,9 +24,9 @@
     { id: 'hangover-rescue', name: 'Hangover Rescue', door: 159, clinic: 129, tag: t('Recovery', 'Recuperación'), desc: t('Rehydration, vitamins and anti-nausea support.', 'Rehidratación, vitaminas y apoyo contra la náusea.') },
     { id: 'myers-cocktail', name: 'Myers Cocktail', door: 159, clinic: 129, tag: t('Wellness', 'Bienestar'), desc: t('The classic vitamin & mineral wellness drip.', 'El suero clásico de vitaminas y minerales.') },
     { id: 'immunity-armor', name: 'Immunity Armor', door: 159, clinic: 129, tag: t('Immunity', 'Inmunidad'), desc: t('High-dose vitamin C, zinc and antioxidants.', 'Vitamina C en dosis alta, zinc y antioxidantes.') },
-    { id: 'energy-b12', name: 'Energy & B12', door: 159, clinic: 129, tag: t('Energy', 'Energía'), desc: t('B-complex recharge for jet lag and fatigue.', 'Complejo B para jet lag y cansancio.') },
-    { id: 'performance-recovery', name: 'Performance & Recovery', door: 159, clinic: 129, tag: t('Athletic', 'Deportivo'), desc: t('Recover after golf, fishing or training.', 'Recuperación después de golf, pesca o ejercicio.') },
-    { id: 'beauty-glow', name: 'Beauty Glow', door: 159, clinic: 129, tag: t('Beauty', 'Belleza'), desc: t('Hydration with antioxidants for your skin.', 'Hidratación con antioxidantes para la piel.') },
+    { id: 'energy-b12', name: 'Energy & B12', door: 159, clinic: 129, tag: t('Energy', 'Energía'), desc: t('B vitamins and fluids after a long flight or a low-energy day.', 'Vitaminas B y líquidos después de un vuelo largo o un día de cansancio.') },
+    { id: 'performance-recovery', name: 'Performance & Recovery', door: 159, clinic: 129, tag: t('Athletic', 'Deportivo'), desc: t('Muscle & athletic recovery after golf, fishing or training.', 'Recuperación muscular y deportiva después de golf, pesca o ejercicio.') },
+    { id: 'beauty-glow', name: 'Beauty Glow', door: 159, clinic: 129, tag: t('Beauty', 'Belleza'), desc: t('Contains glutathione, included in the price.', 'Contiene glutatión, incluido en el precio.') },
     { id: 'nad-plus', name: 'NAD+', door: 279, clinic: 279, noGroup: true, tag: t('Premium', 'Premium'), desc: t('Ask our team whether NAD+ is right for you.', 'Pregunta a nuestro equipo si el NAD+ es adecuado para ti.') }
   ];
   var GROUP_MIN = 6, GROUP_PRICE = 119;
@@ -86,6 +86,8 @@
   function needsAddress() { return (state.where === 'door' && !videoOnly()) || state.pharmacy; }
   function pharmOnly() { return state.pharmacy && !state.doctor && !state.video && !state.nurse && !state.imaging && !totalIV() && !hasAes(); }
   // service name for analytics: never names, contact details, lists or symptoms
+  // Product ids picked (catalog ids only), for analytics by product.
+  function dripIds() { return DRIPS.filter(function (d) { return state.qty[d.id] > 0; }).map(function (d) { return d.id; }).join(',') || 'none'; }
   function svcName() { var iv = totalIV() ? (isGroup() ? 'iv_group' : 'iv') : ''; return state.doctor ? (iv ? 'doctor+' + iv : 'doctor') : iv || (state.pharmacy ? 'pharmacy' : state.video ? 'video' : state.imaging ? 'imaging' : state.nurse ? 'nurse' : hasAes() ? 'aesthetic' : 'other'); }
   function hasItems() { return totalIV() > 0 || state.doctor || state.video || state.pharmacy || state.nurse || hasAes() || state.imaging; }
   function payable() { return totalIV() > 0 || state.doctor || state.video; }
@@ -359,7 +361,7 @@
     });
   }
   // "Booking started": only what was picked and the area slug, never personal or clinical data.
-  function markStarted() { if (started) return; started = true; emit('booking_start', { service: svcName(), where: state.where, area: areaSlug(), entry: entryPath() }); }
+  function markStarted() { if (started) return; started = true; emit('booking_start', { service: svcName(), where: state.where, area: areaSlug(), drips: dripIds(), entry: entryPath() }); }
 
   // Step 2: calendar
   var viewMonth = null;
@@ -575,7 +577,7 @@
             if (res.j.url) {
               try { sessionStorage.setItem('pd-pay', JSON.stringify({ ref: res.j.ref, lang: body.lang, where: body.where, drips: body.drips, doctor: body.doctor, video: body.video, tip: body.tip, tipUsd: body.tipUsd })); } catch (e) {}
               received();
-              emit('begin_checkout', { value: payTotal() + tipAmount(), currency: 'USD', service: svcName(), entry: entryPath() });
+              emit('begin_checkout', { value: payTotal() + tipAmount(), currency: 'USD', service: svcName(), drips: dripIds(), where: state.where, entry: entryPath() });
               location.href = res.j.url; return;
             }
             done(true, res.j.payError);
@@ -590,7 +592,7 @@
     function received() {
       if (sentFolio === orderId) return; sentFolio = orderId;
       emit('generate_lead', { method: 'online_booking', value: total(), currency: 'USD' });
-      emit('booking_request', { value: total(), currency: 'USD', items: totalIV(), service: svcName(), entry: entryPath() });
+      emit('booking_request', { value: total(), currency: 'USD', items: totalIV(), service: svcName(), drips: dripIds(), entry: entryPath() });
     }
     function done(ok, payError) {
       if (ok) received();

@@ -81,7 +81,7 @@
     var apply=function(){
       var terms=norm(q).split(/\s+/).filter(Boolean), shown=0;
       cards.forEach(function(c){
-        var ok=(goal==='all'||c.getAttribute('data-goal')===goal)&&terms.every(function(t){return norm(c.textContent).indexOf(t)>=0});
+        var ok=(goal==='all'||(' '+c.getAttribute('data-goal')+' ').indexOf(' '+goal+' ')>=0)&&terms.every(function(t){return norm(c.textContent).indexOf(t)>=0});
         c.hidden=!ok; if(ok) shown++;
       });
       none.hidden=shown>0;
@@ -96,8 +96,8 @@
       if(picked.length>1){
         var row=function(lbl,f){return '<tr><th scope="row">'+lbl+'</th>'+picked.map(function(c){return '<td>'+esc(f(c))+'</td>'}).join('')+'</tr>'};
         h+='<div class="iv-cmp-t"><table><thead><tr><td></td>'+picked.map(function(c){return '<th scope="col">'+esc(txt(c,'h3'))+'</th>'}).join('')+'</tr></thead><tbody>'
-          +row(T.price,function(c){return txt(c,'.iv-price b')})
-          +row(T.clinic,function(c){var m=txt(c,'.iv-clinic').match(/\$\s?\d+/);return m?m[0]:'—'})
+          +row(T.price,function(c){var d=c.getAttribute('data-door');return d?'$'+d:txt(c,'.iv-price b')})
+          +row(T.clinic,function(c){var k=c.getAttribute('data-clinic');if(k)return '$'+k;var m=txt(c,'.iv-clinic').match(/\$\s?\d+/);return m?m[0]:'—'})
           +row(T.best,function(c){return txt(c,'.iv-best').replace(/^[^:]+:\s*/,'')})
           +row(T.ing,function(c){return [].map.call(c.querySelectorAll('.iv-ing li'),function(l){return l.textContent.trim()}).join(', ')})
           +'</tbody></table></div><p class="iv-cmp-n">'+T.note+'</p>';
@@ -125,8 +125,39 @@
       var b=e.target.closest&&e.target.closest('button'); if(!b) return;
       goal=b.getAttribute('data-f');
       [].forEach.call(bar.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',String(x===b))});
-      apply();
+      apply(); save(); ev('iv_filter',{need:goal});
     });
+    // The need and the place (hotel/villa or clinic) are kept for the tab, so coming back from a drip page or from
+    // the booking shows the same list and prices. Only these two values are stored or sent to analytics.
+    var KEY='pd-iv', where='door';
+    var save=function(){try{sessionStorage.setItem(KEY,JSON.stringify({g:goal,w:where}))}catch(e){}};
+    var ev=function(n,d){if(typeof window.gtag==='function') window.gtag('event',n,d)};
+    var P=es?{door:'USD, IVA incluido, a domicilio',clinic:'USD, IVA incluido, en nuestra clínica del centro',altC:'en nuestra clínica del centro',altD:'en tu hotel, villa o yate'}
+      :{door:'USD, tax included, at your door',clinic:'USD, tax included, at our downtown clinic',altC:'at our downtown clinic',altD:'at your hotel, villa or yacht'};
+    var place=bar.parentNode.querySelector('.iv-place');
+    var setWhere=function(w){
+      where=w==='clinic'?'clinic':'door';
+      if(place)[].forEach.call(place.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-w')===where))});
+      cards.forEach(function(c){
+        var d=c.getAttribute('data-door'), k=c.getAttribute('data-clinic'); if(!d||!k) return;
+        var b=c.querySelector('.iv-price b'), s=c.querySelector('.iv-price span'), o=c.querySelector('.iv-clinic'), a=c.querySelector('.iv-btns .b1');
+        if(b) b.textContent='$'+(where==='clinic'?k:d);
+        if(s) s.textContent=where==='clinic'?P.clinic:P.door;
+        if(o) o.textContent=where==='clinic'?'$'+d+' '+P.altD:'$'+k+' '+P.altC;
+        if(a){var u=a.getAttribute('href').replace('&where=clinic',''); a.setAttribute('href',where==='clinic'?u+'&where=clinic':u)}
+      });
+    };
+    if(place) place.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('button'); if(!b) return;
+      setWhere(b.getAttribute('data-w')); save(); ev('iv_place',{where:where});
+    });
+    var init=null, need=null;
+    try{init=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch(e){}
+    try{need=new URLSearchParams(location.search).get('need')}catch(e){}
+    var g0=String(need||(init&&init.g)||'').replace(/[^a-z]/g,''), b0=g0&&g0!=='all'?bar.querySelector('button[data-f="'+g0+'"]'):null;
+    if(b0){goal=g0;[].forEach.call(bar.querySelectorAll('button'),function(x){x.setAttribute('aria-pressed',String(x===b0))});apply()}
+    if(place&&init&&init.w==='clinic') setWhere('clinic');
+    if(need&&b0) save();
   });
 })();
 
@@ -141,7 +172,7 @@
     if (u.host !== location.host || u.pathname === location.pathname) return;
     if (BOOK.test(u.pathname)) {
       var q = u.searchParams, svc = q.get('group') ? 'group' : q.get('drip') ? 'iv' : (q.get('service') || 'none');
-      window.gtag('event', 'book_link_click', { from_path: location.pathname, service: svc.replace(/[^a-z-]/g, '').slice(0, 20), where: q.get('where') === 'clinic' ? 'clinic' : 'door' });
+      window.gtag('event', 'book_link_click', { from_path: location.pathname, service: svc.replace(/[^a-z-]/g, '').slice(0, 20), drip: (q.get('drip') || 'none').replace(/[^a-z0-9-]/g, '').slice(0, 30), where: q.get('where') === 'clinic' ? 'clinic' : 'door' });
     } else if (PRICE.test(location.pathname)) {
       window.gtag('event', 'price_guide_click', { from_path: location.pathname, to_path: u.pathname.slice(0, 80) });
     }

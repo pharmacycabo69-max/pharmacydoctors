@@ -399,3 +399,9 @@ h1 em,h2 em,h3 em{background:none!important;-webkit-text-fill-color:currentColor
 .hero-op{margin:12px 0;font-size:.98rem;color:var(--ink-2);max-width:60ch}
 .hero-op a{color:var(--navy);font-weight:700;text-underline-offset:3px}
 @media(max-width:600px){.hero-cta3{margin-top:18px;gap:9px}.hero-cta3 .btn{padding:13px 20px}.hero-talk{display:grid;grid-template-columns:1fr auto;align-items:center}}
+/* Catalog: place toggle (hotel/villa or clinic) */
+.iv-place{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 16px}
+.iv-place button{appearance:none;border:1px solid var(--line);background:#fff;color:var(--navy);font:600 .92rem var(--sans);padding:11px 18px;border-radius:12px;cursor:pointer;min-height:44px}
+.iv-place button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.iv-place button:focus-visible,.iv-filter button:focus-visible{outline:3px solid var(--sage);outline-offset:2px}
+@media(max-width:560px){.iv-place button{flex:1 1 100%}.iv-btns{flex-wrap:wrap}.iv-btns a{flex:1 1 auto;text-align:center}}
