@@ -24,7 +24,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Rash after the pool or ocean in Cabo — 2026-12-09 /rash-after-pool-ocean-cabo/
 
 ## Costs, insurance & how-to
-- [ ] How much does a doctor house call cost in Cabo? (2026)
+- [x] How much does a doctor house call cost in Cabo? (2026) — 2026-12-10 /doctor-house-call-cost-cabo/
 - [ ] Does my US health insurance work in Cabo? Travel insurance explained
 - [ ] How to get a prescription refilled in Cabo San Lucas
 - [ ] Mexican pharmacy names for common US medications (generic names guide)
