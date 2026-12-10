@@ -1,4 +1,5 @@
-import { CANCELLATION_POLICY, CHARGE_VIDEO, DEFAULT_TIP_PCT, REF, TIP_PCTS, merchantNotice, newRef, payMode, priceCart, tipCents } from './catalog.mjs';
+import { createHash } from 'node:crypto';
+import { CANCELLATION_POLICY, CHARGE_VIDEO, DEFAULT_TIP_PCT, REF, TIP_PCTS, bookingRef, merchantNotice, payMode, priceCart, tipCents } from './catalog.mjs';
 import { emailTeam } from './notify.mjs';
 import { checkoutParams, createCheckout } from './stripe.mjs';
 
@@ -13,6 +14,7 @@ import { checkoutParams, createCheckout } from './stripe.mjs';
 const str = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
 const txt = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').trim().slice(0, max);
 const AES = ['lips', 'botox', 'rejuvenation', 'brightening'];
+const digest = (v) => createHash('sha256').update(v).digest('hex').slice(0, 24);
 const money = (cents) => `$${(cents / 100).toFixed(2)} USD`;
 const DRIP_NAMES = { 'rapid-hydration': 'Rapid Hydration', 'hangover-rescue': 'Hangover Rescue', 'myers-cocktail': 'Myers Cocktail', 'immunity-armor': 'Immunity Armor', 'energy-b12': 'Energy & B12', 'performance-recovery': 'Performance & Recovery', 'beauty-glow': 'Beauty Glow', 'nad-plus': 'NAD+' };
 
@@ -31,6 +33,7 @@ export function parseBooking(raw) {
     nurse: b.nurse === true,
     aesthetics: Array.isArray(b.aesthetics) ? b.aesthetics.filter((a) => AES.includes(a)) : [],
     imaging: b.imaging === true,
+    guests: Math.min(Math.max(Math.floor(Number(b.guests)) || 0, 0), 60),
     date: str(b.date, 40),
     time: str(b.time, 60),
     name: str(b.name, 120),
@@ -47,9 +50,11 @@ export function parseBooking(raw) {
   if (booking.name.length < 2) return { ok: false, error: 'name required', field: 'name' };
   if (!/^\S+@\S+\.\S+$/.test(booking.email)) return { ok: false, error: 'valid email required', field: 'email' };
   if (booking.phone.replace(/\D/g, '').length < 8) return { ok: false, error: 'valid phone required', field: 'phone' };
-  if (where === 'door' && (!booking.area || !booking.address)) return { ok: false, error: 'address required', field: 'address' };
-  if (!booking.date || !booking.time) return { ok: false, error: 'date and time required', field: 'date' };
   const priced = priceCart(booking.cart);
+  // A video call needs no address; a pharmacy delivery always does, even next to a clinic appointment.
+  booking.videoOnly = booking.video && !booking.cart.doctor && !Object.values(booking.cart.drips).some((q) => Number(q) > 0) && !booking.pharmacy && !booking.nurse && !booking.imaging && !booking.aesthetics.length;
+  if (((where === 'door' && !booking.videoOnly) || booking.pharmacy) && (!booking.area || !booking.address)) return { ok: false, error: 'address required', field: 'address' };
+  if (!booking.date || !booking.time) return { ok: false, error: 'date and time required', field: 'date' };
   const requested = booking.video || booking.pharmacy || booking.nurse || booking.aesthetics.length || booking.imaging;
   if (!priced.lines.length && !requested) return { ok: false, error: 'choose a service', field: 'items' };
   return { ok: true, booking, priced };
@@ -67,7 +72,7 @@ export function teamEmail(ref, bk, priced, charging, tipC) {
     bk.pharmacy && `• Farmacia a domicilio — cotizar${bk.pharmacyList ? `: ${bk.pharmacyList}` : ''}`,
     bk.nurse && '• Enfermera privada — cotizar',
     ...bk.aesthetics.map((a) => `• Valoración estética: ${a} — valoración primero`),
-    bk.imaging && '• Estudios de imagen — cotizar',
+    bk.imaging && '• Rayos X portátil — confirmar viabilidad y cotizar',
   ].filter(Boolean);
   const pay = charging
     ? `PAGO: el cliente fue enviado a Stripe por ${money(priced.totalCents + tipC)} (servicio ${money(priced.totalCents)} + propina ${money(tipC)}). Llegará otro correo "NUEVO PAGO" cuando se cobre.`
@@ -78,8 +83,10 @@ export function teamEmail(ref, bk, priced, charging, tipC) {
   const subject = `PharmacyDoctors · ${charging ? 'Reserva con pago' : pharmacyOnly ? 'Pedido de farmacia' : 'Nueva solicitud'} ${ref} — ${bk.date} ${bk.time}`;
   const text = [
     `Folio: ${ref}`,
-    `Dónde: ${bk.where === 'door' ? `${bk.area} — ${bk.address}` : 'Clínica del centro'}`,
-    `Cuándo: ${bk.date} · ${bk.time}`,
+    `Dónde: ${bk.videoOnly ? 'Videoconsulta (en línea)' : bk.where === 'door' ? `${bk.area} — ${bk.address}` : 'Clínica del centro'}`,
+    ...(bk.pharmacy && bk.where === 'clinic' ? [`Entrega de farmacia: ${bk.area} — ${bk.address}`] : []),
+    `Horario preferido (hora de Cabo, SIN confirmar): ${bk.date} · ${bk.time}`,
+    ...(bk.guests ? [`Personas en el grupo: ${bk.guests}`] : []),
     '',
     ...(lines.length ? ['Servicios con precio:', ...lines, `Subtotal: ${money(priced.totalCents)} (IVA incl.)`, ''] : []),
     ...(requests.length ? ['Solicitudes sin cobro en línea:', ...requests, ''] : []),
@@ -101,13 +108,16 @@ export async function submitBooking(raw, env, { fetchImpl = fetch, origin, now =
   const parsed = parseBooking(raw);
   if (!parsed.ok) return { status: 400, body: { error: parsed.error, field: parsed.field } };
   const { booking: bk, priced } = parsed;
-  const ref = newRef(now);
+  const ref = bookingRef(raw && raw.ref, now);
   const charging = Boolean(payMode(env)) && priced.totalCents > 0;
   const tipC = charging ? tipCents(priced.totalCents, bk.tip, bk.tipUsd) : 0;
-  const sent = await emailTeam(teamEmail(ref, bk, priced, charging, tipC), `pd-book-${ref}`, env, fetchImpl);
+  // Same folio + same content = same key: a retry or double tap sends the team one email and opens one checkout.
+  const mail = teamEmail(ref, bk, priced, charging, tipC);
+  const sent = await emailTeam(mail, `pd-book-${ref}-${digest(mail.text)}`, env, fetchImpl);
   if (!sent) return { status: 502, body: { error: 'notify failed' } };
   if (!charging) return { status: 200, body: { ok: true, ref, url: null } };
-  const url = await createCheckout(checkoutParams({ ref, lang: bk.lang, priced, tipC, origin }), env, fetchImpl);
+  const params = checkoutParams({ ref, lang: bk.lang, priced, tipC, origin });
+  const url = await createCheckout(params, env, fetchImpl, `pd-${ref}-${digest(params.toString())}`);
   return { status: 200, body: { ok: true, ref, url, payError: !url } };
 }
 
@@ -121,7 +131,8 @@ export async function retryPayment(raw, env, { fetchImpl = fetch, origin } = {})
   const priced = priceCart({ where: b.where, drips: b.drips, doctor: b.doctor === true, video: b.video === true });
   if (!priced.totalCents) return { status: 400, body: { error: 'nothing to pay' } };
   const tipC = tipCents(priced.totalCents, b.tip, b.tipUsd);
-  const url = await createCheckout(checkoutParams({ ref, lang, priced, tipC, origin }), env, fetchImpl);
+  const params = checkoutParams({ ref, lang, priced, tipC, origin });
+  const url = await createCheckout(params, env, fetchImpl, `pd-${ref}-${digest(params.toString())}`);
   return url ? { status: 200, body: { url, ref } } : { status: 502, body: { error: 'payments unavailable' } };
 }
 
