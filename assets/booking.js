@@ -133,6 +133,17 @@
     return 'PD-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + r;
   }
   function emit(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data); }
+  // Which page of this site sent the guest to the booking: the path only, never the query. Kept for the tab so the
+  // purchase after Stripe can carry it. "direct" when they came from outside or typed the address.
+  function entryPath() {
+    var s = 'direct';
+    try {
+      var r = document.referrer ? new URL(document.referrer) : null;
+      if (r && r.host === location.host && !/^\/(book|es\/reservar)\//.test(r.pathname)) { s = r.pathname.slice(0, 80); sessionStorage.setItem('pd-entry', s); }
+      else s = sessionStorage.getItem('pd-entry') || 'direct';
+    } catch (e) {}
+    return s;
+  }
 
   // ---------- render ----------
   var root, lastStep = 0;
@@ -348,7 +359,7 @@
     });
   }
   // "Booking started": only what was picked and the area slug, never personal or clinical data.
-  function markStarted() { if (started) return; started = true; emit('booking_start', { service: svcName(), where: state.where, area: areaSlug() }); }
+  function markStarted() { if (started) return; started = true; emit('booking_start', { service: svcName(), where: state.where, area: areaSlug(), entry: entryPath() }); }
 
   // Step 2: calendar
   var viewMonth = null;
@@ -564,7 +575,7 @@
             if (res.j.url) {
               try { sessionStorage.setItem('pd-pay', JSON.stringify({ ref: res.j.ref, lang: body.lang, where: body.where, drips: body.drips, doctor: body.doctor, video: body.video, tip: body.tip, tipUsd: body.tipUsd })); } catch (e) {}
               received();
-              emit('begin_checkout', { value: payTotal() + tipAmount(), currency: 'USD', service: svcName() });
+              emit('begin_checkout', { value: payTotal() + tipAmount(), currency: 'USD', service: svcName(), entry: entryPath() });
               location.href = res.j.url; return;
             }
             done(true, res.j.payError);
@@ -579,7 +590,7 @@
     function received() {
       if (sentFolio === orderId) return; sentFolio = orderId;
       emit('generate_lead', { method: 'online_booking', value: total(), currency: 'USD' });
-      emit('booking_request', { value: total(), currency: 'USD', items: totalIV(), service: svcName() });
+      emit('booking_request', { value: total(), currency: 'USD', items: totalIV(), service: svcName(), entry: entryPath() });
     }
     function done(ok, payError) {
       if (ok) received();
@@ -616,7 +627,7 @@
       if (!ok && (tries || 0) < 3) { setTimeout(function () { paidScreen(sid, (tries || 0) + 1); }, 2500); return; }
       if (ok) {
         var seen = false; try { seen = sessionStorage.getItem('pd-paid') === j.ref; sessionStorage.setItem('pd-paid', j.ref); sessionStorage.removeItem('pd-pay'); } catch (e) {}
-        if (!seen) emit('purchase', { transaction_id: j.ref, value: j.amount, currency: 'USD', service: j.service || 'other' });
+        if (!seen) emit('purchase', { transaction_id: j.ref, value: j.amount, currency: 'USD', service: j.service || 'other', entry: entryPath() });
       }
       root.innerHTML = '<div class="bk-done"><div class="bk-ok">' + (ok ? '✓' : '…') + '</div><h2>' + (ok ? t('Payment received. Thank you!', '¡Pago recibido, gracias!') : t('We are confirming your payment', 'Estamos confirmando tu pago')) + '</h2>'
         + '<p>' + (ok ? t('Reference', 'Folio') + ' <b>' + esc(j.ref) + '</b> · ' + money(j.amount) + ' USD. ' + t('Stripe emails your receipt.', 'Stripe te envía el recibo por correo.') : t('We could not verify it yet. If you completed the payment, Stripe emails your receipt and our team will contact you; do not pay twice.', 'Aún no pudimos verificarlo. Si completaste el pago, Stripe te envía el recibo y nuestro equipo te contactará; no pagues dos veces.')) + '</p>'
@@ -644,6 +655,7 @@
   // ---------- boot ----------
   function boot() {
     root = document.getElementById('bk-app'); if (!root) return;
+    entryPath();
     var q = new URLSearchParams(location.search);
     if (q.get('paid') === '1' || q.get('cancelled') === '1') document.body.classList.add('bk-focused');
     if (q.get('paid') === '1' && q.get('sid')) { paidScreen(q.get('sid')); return; }

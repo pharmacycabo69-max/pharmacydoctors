@@ -129,3 +129,21 @@
     });
   });
 })();
+
+/* Price path: which page sends guests to a service page or to the booking. Only site paths and the preselected
+   service travel to analytics, never anything the guest typed. */
+(function () {
+  var PRICE = /^\/(prices|iv-therapy-cabo-cost|doctor-house-call-cost-cabo)\//, BOOK = /^\/(book|es\/reservar)\//;
+  document.addEventListener('click', function (e) {
+    if (typeof window.gtag !== 'function' || !e.target.closest) return;
+    var a = e.target.closest('a[href]'), u; if (!a) return;
+    try { u = new URL(a.href); } catch (x) { return; }
+    if (u.host !== location.host || u.pathname === location.pathname) return;
+    if (BOOK.test(u.pathname)) {
+      var q = u.searchParams, svc = q.get('group') ? 'group' : q.get('drip') ? 'iv' : (q.get('service') || 'none');
+      window.gtag('event', 'book_link_click', { from_path: location.pathname, service: svc.replace(/[^a-z-]/g, '').slice(0, 20), where: q.get('where') === 'clinic' ? 'clinic' : 'door' });
+    } else if (PRICE.test(location.pathname)) {
+      window.gtag('event', 'price_guide_click', { from_path: location.pathname, to_path: u.pathname.slice(0, 80) });
+    }
+  });
+})();
