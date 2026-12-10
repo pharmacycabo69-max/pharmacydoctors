@@ -3,6 +3,7 @@
  *
  * - Services with a published fixed price are paid 100 % when booking, plus an optional tip (15 % preselected).
  * - Amounts are always computed here, from this catalog. The browser only sends ids and quantities.
+ * - NAD+ is requested online and charged only after the doctor's assessment (owner, 2026-12-10).
  * - Never charged online: video consultation (telemedicine is restricted by Stripe in Mexico), aesthetics (evaluation
  *   first), pharmacy, private nurse and imaging (variable price, quoted by the team). They are emailed as requests.
  * - Live charges stay blocked until the owner approves the cancellation policy and the merchant notice (who charges and
@@ -20,7 +21,8 @@ export const DRIPS = {
   'energy-b12': { door: 159, clinic: 129 },
   'performance-recovery': { door: 159, clinic: 129 },
   'beauty-glow': { door: 159, clinic: 129 },
-  'nad-plus': { door: 279, clinic: 279, noGroup: true },
+  // review: requested online, charged only after the doctor's assessment (owner, 2026-12-10).
+  'nad-plus': { door: 279, clinic: 279, noGroup: true, review: true },
 };
 export const GROUP_MIN = 6;
 export const GROUP_PRICE = 119;
@@ -86,7 +88,8 @@ const int = (v, max = MAX_QTY) => {
 /**
  * Chargeable lines of a cart, priced from the catalog.
  * cart = { where: 'door'|'clinic', drips: { [id]: qty }, doctor: bool, video: bool }
- * Returns { lines: [{ id, label, qty, unitCents }], totalCents, group }.
+ * Returns { lines: [{ id, label, qty, unitCents }], totalCents, group, review }.
+ * review = drips that need the doctor's assessment first: listed for the team, never in lines or in the total.
  */
 export function priceCart(cart) {
   const c = cart && typeof cart === 'object' ? cart : {};
@@ -101,16 +104,17 @@ export function priceCart(cart) {
     if (!DRIPS[id].noGroup) groupCount += q;
   }
   const group = where === 'door' && groupCount >= GROUP_MIN;
-  const lines = [];
+  const lines = [], review = [];
   for (const [id, q] of Object.entries(qty)) {
     const d = DRIPS[id];
+    if (d.review) { review.push({ id, qty: q, unitCents: d[where] * 100 }); continue; }
     const unit = group && !d.noGroup ? GROUP_PRICE : d[where];
     lines.push({ id, label: 'iv', qty: q, unitCents: unit * 100 });
   }
   if (c.doctor === true) lines.push({ id: `doctor-${where}`, label: 'doctor', qty: 1, unitCents: DOCTOR[where] * 100 });
   if (c.video === true && CHARGE_VIDEO) lines.push({ id: 'video', label: 'video', qty: 1, unitCents: VIDEO * 100 });
   const totalCents = lines.reduce((s, l) => s + l.unitCents * l.qty, 0);
-  return { where, lines, totalCents, group };
+  return { where, lines, totalCents, group, review };
 }
 
 export const TIP_PCTS = [0, 10, 15, 20];

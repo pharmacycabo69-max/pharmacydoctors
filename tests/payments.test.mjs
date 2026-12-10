@@ -26,7 +26,12 @@ test('prices come from the catalog: door, clinic, group, NAD+, doctor', () => {
   assert.equal(priceCart({ where: 'clinic', drips: { 'myers-cocktail': 2 } }).totalCents, 25800);
   const g = priceCart({ where: 'door', drips: { 'myers-cocktail': 6, 'nad-plus': 1 } });
   assert.equal(g.group, true);
-  assert.equal(g.totalCents, 6 * 11900 + 27900);
+  assert.equal(g.totalCents, 6 * 11900, 'NAD+ is not charged online');
+  assert.deepEqual(g.review, [{ id: 'nad-plus', qty: 1, unitCents: 27900 }]);
+  assert.equal(g.lines.some((l) => l.id === 'nad-plus'), false);
+  const n = priceCart({ where: 'clinic', drips: { 'nad-plus': 2 } });
+  assert.equal(n.totalCents, 0);
+  assert.equal(n.review[0].qty, 2);
   assert.equal(priceCart({ where: 'clinic', drips: { 'myers-cocktail': 6 } }).group, false);
   assert.equal(priceCart({ where: 'door', doctor: true }).totalCents, 18900);
   assert.equal(priceCart({ where: 'clinic', doctor: true }).totalCents, 9900);
@@ -76,7 +81,7 @@ test('group of five, six and seven; NAD+ does not count toward six', () => {
   assert.equal(cents({ 'myers-cocktail': 5 }), 5 * 15900);
   assert.equal(cents({ 'myers-cocktail': 4, 'beauty-glow': 2 }), 6 * 11900, 'mixed drips count together');
   assert.equal(cents({ 'myers-cocktail': 7 }), 7 * 11900);
-  assert.equal(cents({ 'myers-cocktail': 5, 'nad-plus': 1 }), 5 * 15900 + 27900);
+  assert.equal(cents({ 'myers-cocktail': 5, 'nad-plus': 1 }), 5 * 15900, 'NAD+ neither counts toward six nor is charged online');
   assert.equal(cents({ 'myers-cocktail': 6 }, 'clinic'), 6 * 12900);
 });
 

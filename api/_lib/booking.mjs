@@ -55,7 +55,7 @@ export function parseBooking(raw) {
   booking.videoOnly = booking.video && !booking.cart.doctor && !Object.values(booking.cart.drips).some((q) => Number(q) > 0) && !booking.pharmacy && !booking.nurse && !booking.imaging && !booking.aesthetics.length;
   if (((where === 'door' && !booking.videoOnly) || booking.pharmacy) && (!booking.area || !booking.address)) return { ok: false, error: 'address required', field: 'address' };
   if (!booking.date || !booking.time) return { ok: false, error: 'date and time required', field: 'date' };
-  const requested = booking.video || booking.pharmacy || booking.nurse || booking.aesthetics.length || booking.imaging;
+  const requested = priced.review.length || booking.video || booking.pharmacy || booking.nurse || booking.aesthetics.length || booking.imaging;
   if (!priced.lines.length && !requested) return { ok: false, error: 'choose a service', field: 'items' };
   return { ok: true, booking, priced };
 }
@@ -68,6 +68,7 @@ export function teamEmail(ref, bk, priced, charging, tipC) {
     return `• ${name} — ${money(l.unitCents * l.qty)}${priced.group && l.label === 'iv' && l.id !== 'nad-plus' ? ' (precio de grupo)' : ''}`;
   });
   const requests = [
+    ...priced.review.map((r) => `• ${DRIP_NAMES[r.id]} IV × ${r.qty} (${money(r.unitCents)} c/u) — VALORACIÓN MÉDICA PRIMERO; no se cobró en línea`),
     bk.video && !CHARGE_VIDEO && '• Videoconsulta ($59) — no se cobra en línea',
     bk.pharmacy && `• Farmacia a domicilio — cotizar${bk.pharmacyList ? `: ${bk.pharmacyList}` : ''}`,
     bk.nurse && '• Enfermera privada — cotizar',

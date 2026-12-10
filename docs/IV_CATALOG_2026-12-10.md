@@ -15,7 +15,7 @@ Fuente: `api/_lib/catalog.mjs` (servidor), `assets/booking.js` (formulario) y la
 | `energy-b12` | Energy & B12 | /energy-b12/ | $159 | $129 | $119 | Preguntas de salud | 100 % en línea |
 | `performance-recovery` | Performance & Recovery | /performance-recovery/ | $159 | $129 | $119 | Preguntas de salud; analgésico solo con aprobación médica | 100 % en línea |
 | `beauty-glow` | Beauty Glow | /beauty-glow/ | $159 | $129 | $119 | Preguntas de salud | 100 % en línea |
-| `nad-plus` | NAD+ | sin ficha | $279 | $279 | No aplica ni cuenta para los 6 | El catálogo dice «tras revisión médica» | 100 % en línea (ver pendiente 1) |
+| `nad-plus` | NAD+ | sin ficha | $279 | $279 | No aplica ni cuenta para los 6 | Valoración médica primero | No se cobra en línea; solicitud (dueño, 2026-12-10) |
 
 ## 2. Matriz de nombres
 
@@ -63,14 +63,14 @@ Fuente: `api/_lib/catalog.mjs` (servidor), `assets/booking.js` (formulario) y la
 | b) Contains glutathione | Solo Beauty Glow; $159; sin cargo adicional; al volver se conserva el filtro |
 | c) After a long flight | Energy & B12 y Rapid Hydration; reserva de Energy & B12 con fecha, hora de Los Cabos y zona hasta la revisión |
 | d) Grupo mixto | 5 = $795; 6 (2+2+2) = $714; 6 + NAD+ = $993 en página, servidor y Stripe simulado; 1 reserva |
-| e) Valoración previa | NAD+ se cobra al reservar: no hay paso de valoración (pendiente 1) |
+| e) Valoración previa | NAD+ solo: solicitud sin sesión de pago. NAD+ con otros sueros: se cobra el resto y NAD+ queda como saldo tras la valoración |
 | Automáticas | 18/18 |
 
 Sin probar: Stripe en modo de prueba real (la vista previa no tiene clave de prueba), webhook real, entrega real de correos, Safari/iPhone físico.
 
 ## 5. Pendientes del negocio
 
-1. NAD+: el catálogo dice «scheduled only after our doctor reviews your health» y la reserva lo cobra al momento. ¿Se cobra antes de la revisión o debe ser solicitud («Request an assessment»)? ¿Se aprueba una ficha propia?
+1. NAD+: resuelto el 2026-12-10, valoración primero y sin cobro en línea. Falta decidir cómo se cobra tras la valoración (hoy lo indica el equipo) y si se aprueba una ficha propia.
 2. Immunity Armor: la ficha dice «+ Glutathione» en la entrada y «Glutathione (optional)» en la composición; la tarjeta no lo lista. ¿Lo incluye, es opcional sin costo o tiene cargo? Hasta saberlo no aparece en «Contains glutathione».
 3. ¿Se vende glutatión solo o como complemento? Hoy no.
 4. ¿Existen en esta marca Focus & Clarity, Total Wellness, Multivitamin, Stress Relief, Rejuvenation o Detox? No están en el catálogo y no se publicaron.

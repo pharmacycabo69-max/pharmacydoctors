@@ -27,7 +27,7 @@
     { id: 'energy-b12', name: 'Energy & B12', door: 159, clinic: 129, tag: t('Energy', 'Energía'), desc: t('B vitamins and fluids after a long flight or a low-energy day.', 'Vitaminas B y líquidos después de un vuelo largo o un día de cansancio.') },
     { id: 'performance-recovery', name: 'Performance & Recovery', door: 159, clinic: 129, tag: t('Athletic', 'Deportivo'), desc: t('Muscle & athletic recovery after golf, fishing or training.', 'Recuperación muscular y deportiva después de golf, pesca o ejercicio.') },
     { id: 'beauty-glow', name: 'Beauty Glow', door: 159, clinic: 129, tag: t('Beauty', 'Belleza'), desc: t('Contains glutathione, included in the price.', 'Contiene glutatión, incluido en el precio.') },
-    { id: 'nad-plus', name: 'NAD+', door: 279, clinic: 279, noGroup: true, tag: t('Premium', 'Premium'), desc: t('Ask our team whether NAD+ is right for you.', 'Pregunta a nuestro equipo si el NAD+ es adecuado para ti.') }
+    { id: 'nad-plus', name: 'NAD+', door: 279, clinic: 279, noGroup: true, review: true, tag: t('Assessment first', 'Valoración primero'), desc: t('Our doctor reviews your health first. Not charged when you book.', 'Nuestro médico revisa tu salud primero. No se cobra al reservar.') }
   ];
   var GROUP_MIN = 6, GROUP_PRICE = 119;
   var DOCTOR = { door: 189, clinic: 99 };
@@ -62,7 +62,7 @@
     DRIPS.forEach(function (d) {
       var q = state.qty[d.id]; if (!q) return;
       var g = group && !d.noGroup, unit = g ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic);
-      out.push({ label: d.name + ' IV × ' + q, unit: unit, amount: unit * q, note: money(unit) + t(' each', ' c/u') + ' · ' + (g ? t('group rate, tax incl.', 'precio de grupo, IVA incl.') : t('tax incl.', 'IVA incl.')) });
+      out.push({ label: d.name + ' IV × ' + q, unit: unit, amount: unit * q, note: money(unit) + t(' each', ' c/u') + ' · ' + (d.review ? t('assessment first, not charged today', 'valoración primero, no se cobra hoy') : g ? t('group rate, tax incl.', 'precio de grupo, IVA incl.') : t('tax incl.', 'IVA incl.')) });
     });
     if (state.doctor) out.push({ label: t('Doctor visit', 'Consulta médica') + (state.where === 'door' ? t(' at your location', ' a domicilio') : t(' at the clinic', ' en la clínica')), unit: DOCTOR[state.where], amount: DOCTOR[state.where], note: t('tax incl.', 'IVA incl.') });
     if (state.video) out.push({ label: t('Video consultation', 'Videoconsulta'), unit: VIDEO, amount: VIDEO, note: t('tax incl.', 'IVA incl.') });
@@ -96,7 +96,7 @@
   function payTotal() {
     if (!payOn()) return 0;
     var n = 0, group = isGroup();
-    DRIPS.forEach(function (d) { var q = state.qty[d.id]; if (q) n += q * ((group && !d.noGroup) ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic)); });
+    DRIPS.forEach(function (d) { var q = state.qty[d.id]; if (q && !d.review) n += q * ((group && !d.noGroup) ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic)); });
     if (state.doctor) n += DOCTOR[state.where];
     if (state.video && PAY.video) n += VIDEO;
     return n;
@@ -108,6 +108,7 @@
   }
   function unpaidItems() {
     var u = [];
+    DRIPS.forEach(function (d) { if (d.review && state.qty[d.id]) u.push(d.name + t(' (doctor\'s assessment first)', ' (valoración médica primero)')); });
     if (state.video && !(PAY && PAY.video)) u.push(t('Video consultation', 'Videoconsulta'));
     if (state.pharmacy) u.push(t('Pharmacy', 'Farmacia'));
     if (state.nurse) u.push(t('Private nurse', 'Enfermera privada'));
