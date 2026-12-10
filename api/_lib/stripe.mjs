@@ -39,6 +39,7 @@ export function checkoutParams({ ref, lang, priced, tipC, origin = SITE }) {
     'metadata[site]': 'pharmacydoctors',
     'metadata[ref]': ref,
     'metadata[type]': types,
+    'metadata[group]': priced.group ? '1' : '0',
     'metadata[price_usd]': (priced.totalCents / 100).toFixed(2),
     'metadata[tip_usd]': (tipC / 100).toFixed(2),
     'payment_intent_data[metadata][ref]': ref,
@@ -54,14 +55,18 @@ export function checkoutParams({ ref, lang, priced, tipC, origin = SITE }) {
   return p;
 }
 
-/** Creates the Checkout session. Returns its URL or null. */
-export async function createCheckout(params, env, fetchImpl = fetch) {
-  try {
-    const r = await fetchImpl(`${stripeBase(env)}/v1/checkout/sessions`, {
+/** Creates a Checkout session. The idempotency key makes a repeated request return the same session (no double charge). */
+export async function createCheckout(params, env, fetchImpl = fetch, idempotencyKey = '') {
+  const open = (key) =>
+    fetchImpl(`${stripeBase(env)}/v1/checkout/sessions`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', ...(key ? { 'Idempotency-Key': key } : {}) },
       body: params,
     });
+  try {
+    let r = await open(idempotencyKey);
+    // Stripe also remembers a 5xx under the key, so a later attempt needs another one.
+    if (r.status >= 500 && idempotencyKey) r = await open(`${idempotencyKey}-r`);
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.url) {
       console.error('stripe session failed', r.status, data.error && data.error.type);
@@ -74,6 +79,13 @@ export async function createCheckout(params, env, fetchImpl = fetch) {
   }
 }
 
+/** Generic service of a paid session for analytics: iv, iv_group, doctor, doctor+iv. Nothing about the treatment. */
+function paidService(m) {
+  const types = String(m.type || '').split('+');
+  const iv = types.includes('iv') ? (m.group === '1' ? 'iv_group' : 'iv') : '';
+  return [types.includes('doctor') && 'doctor', iv, types.includes('video') && 'video'].filter(Boolean).join('+') || 'other';
+}
+
 /** Asks Stripe whether a Checkout session of this site was really paid (for the return page). */
 export async function paymentStatus(sessionId, env, fetchImpl = fetch) {
   if (typeof sessionId !== 'string' || !/^cs_(test|live)_[A-Za-z0-9]{10,}$/.test(sessionId)) return { status: 400, body: { paid: false } };
@@ -84,7 +96,7 @@ export async function paymentStatus(sessionId, env, fetchImpl = fetch) {
     const s = await r.json();
     const m = s.metadata || {};
     const paid = s.payment_status === 'paid' && m.kind === 'service_payment' && m.site === 'pharmacydoctors' && REF.test(m.ref || '');
-    return { status: 200, body: paid ? { paid, ref: m.ref, amount: (s.amount_total || 0) / 100 } : { paid: false } };
+    return { status: 200, body: paid ? { paid, ref: m.ref, amount: (s.amount_total || 0) / 100, service: paidService(m) } : { paid: false } };
   } catch {
     return { status: 502, body: { paid: false } };
   }

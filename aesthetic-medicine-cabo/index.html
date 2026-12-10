@@ -425,7 +425,7 @@ body{padding-bottom:76px}
 
 <div class="topbar"><div class="wrap">
   <span class="live">Request care 24/7</span>
-  <span>Arrival time confirmed when you book</span>
+  <span>Arrival time confirmed after you book</span>
   <span class="hide-sm">Licensed doctors &amp; nurses</span>
   <a class="hide-sm" href="/prices/" style="color:inherit;text-decoration:none">USD pricing &middot; cards accepted</a>
 </div></div>
@@ -693,7 +693,7 @@ body{padding-bottom:76px}
   document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});
 })();
 </script>
-<script id="pd-conv-track">document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'',ev=/wa\.me|whatsapp\.com/i.test(h)?'whatsapp_click':(/^tel:/i.test(h)?'phone_click':null);if(!ev||typeof window.gtag!=='function')return;window.gtag('event',ev,{link_url:h,link_text:(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,80),page_path:location.pathname});window.gtag('event','generate_lead',{method:ev==='whatsapp_click'?'whatsapp':'phone'});},true);</script>
+<script id="pd-conv-track">document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'',ev=/wa\.me|whatsapp\.com/i.test(h)?'whatsapp_click':(/^tel:/i.test(h)?'phone_click':null);if(!ev||typeof window.gtag!=='function')return;window.gtag('event',ev,{link_url:h.split('?')[0],link_text:(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,80),page_path:location.pathname});window.gtag('event','generate_lead',{method:ev==='whatsapp_click'?'whatsapp':'phone'});},true);</script>
 <script src="/assets/sofia-brain.js" defer></script>
 <!-- PD AI Concierge — Frontend (HTML + CSS + JS in one HTML snippet for WPCode "HTML Snippet" type, auto-insert: Site Wide Footer) -->
 <style id="pdai-styles">

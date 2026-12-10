@@ -37,10 +37,12 @@
 window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}
 gtag("set","linker",{"domains":["pharmacydoctors.com","www.pharmacydoctors.com"]});
 gtag("js", new Date());
+// The payment session and the booking folio stay out of analytics.
+try{var pdUrl=new URL(location.href);pdUrl.searchParams.delete("sid");if(/^PD-/i.test(pdUrl.searchParams.get("ref")||""))pdUrl.searchParams.delete("ref");gtag("set",{page_location:pdUrl.href});}catch(e){}
 gtag("config", "GT-5NXQRS23");
 </script>
 
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Book IV Therapy, a Doctor or Pharmacy Delivery in Cabo","url":"https://www.pharmacydoctors.com/book/","potentialAction":{"@type":"ReserveAction","target":"https://www.pharmacydoctors.com/book/","result":{"@type":"Reservation","name":"Mobile IV therapy / house-call doctor"}}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I pay when I book?","acceptedAnswer":{"@type":"Answer","text":"Yes. IV drips and doctor visits are paid in full when you book, by secure card checkout (Stripe), with an optional tip. If we cannot attend you, we refund 100%. Video consultations, pharmacy, nursing, aesthetics and imaging are confirmed and quoted by our team, so nothing is charged online for them. You can also book on WhatsApp."}},{"@type":"Question","name":"How is my booking confirmed?","acceptedAnswer":{"@type":"Answer","text":"We receive your request instantly and confirm by WhatsApp or phone. You can also send it on WhatsApp at the end."}},{"@type":"Question","name":"Can I book for a group?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add one IV per person; with 6 or more at the same location the price drops automatically to $119 per person, tax included."}},{"@type":"Question","name":"Can I book before I arrive in Cabo?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can choose any date in the next 90 days — perfect for arrival day, weddings and bachelorette weekends."}},{"@type":"Question","name":"What time zone are the times in?","acceptedAnswer":{"@type":"Answer","text":"Cabo time (Mountain Time), the same as Denver and Phoenix."}}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Book IV Therapy, a Doctor or Pharmacy Delivery in Cabo","url":"https://www.pharmacydoctors.com/book/","potentialAction":{"@type":"ReserveAction","target":"https://www.pharmacydoctors.com/book/","result":{"@type":"Reservation","name":"Mobile IV therapy / house-call doctor"}}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do I pay when I book?","acceptedAnswer":{"@type":"Answer","text":"Yes. IV drips and doctor visits are paid in full when you book, by secure card checkout (Stripe), with an optional tip. If we cannot attend you, we refund 100%. Video consultations, pharmacy, nursing, aesthetics and imaging are confirmed and quoted by our team, so nothing is charged online for them. You can also book on WhatsApp."}},{"@type":"Question","name":"How is my booking confirmed?","acceptedAnswer":{"@type":"Answer","text":"We receive your request instantly and confirm by WhatsApp or phone. You can also send it on WhatsApp at the end."}},{"@type":"Question","name":"Can I book for a group?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add one IV per person; with 6 or more at the same location the price drops automatically to $119 per person, tax included."}},{"@type":"Question","name":"Can I book before I arrive in Cabo?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can choose any date in the next 90 days — perfect for arrival day, weddings and bachelorette weekends."}},{"@type":"Question","name":"What time zone are the times in?","acceptedAnswer":{"@type":"Answer","text":"All times are local time in Los Cabos, Mexico. The time you pick is your preference; our team confirms it by WhatsApp or phone."}}]}]}</script>
 
 <style>
 :root{--ink:#1c1917;--ink-2:#44403c;--muted:#78716c;--line:#e7e2da;--cream:#faf7f2;--cream-2:#f3ede4;--teal:#0f766e;--teal-d:#0b4f4a;--teal-l:#ccfbf1;--green:#16a34a;--green-l:#22c55e;--wa:#25d366;--r:22px;--serif:"Fraunces",Georgia,"Times New Roman",serif;--sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--shadow:0 18px 50px rgba(28,25,23,.12)}
@@ -332,7 +334,7 @@ body{padding-bottom:76px}
 
 <div class="topbar"><div class="wrap">
   <span class="live">Request care 24/7</span>
-  <span>Arrival time confirmed when you book</span>
+  <span>Arrival time confirmed after you book</span>
   <span class="hide-sm">Licensed doctors &amp; nurses</span>
   <a class="hide-sm" href="/prices/" style="color:inherit;text-decoration:none">USD pricing &middot; cards accepted</a>
 </div></div>
@@ -399,10 +401,10 @@ body{padding-bottom:76px}
 <main id="main">
 <div class="wrap crumbs"><a href="/">Home</a> &rsaquo; <span>Book online</span></div>
 <section class="sec" style="padding-top:28px"><div class="wrap">
-  <div class="sec-head" style="margin-bottom:26px"><span class="eyebrow">Book online &middot; 24/7 &middot; pay securely when you book</span>
+  <div class="sec-head bk-hero" style="margin-bottom:26px"><span class="eyebrow">Book online &middot; 24/7 &middot; pay securely when you book</span>
   <h1 style="font-size:clamp(2rem,4.2vw,3rem);margin:14px 0 10px">Book IV therapy, a doctor or pharmacy delivery in Cabo</h1>
-  <p>Pick your services, date and time. We get your request instantly and confirm on WhatsApp. Groups of 6+: <b>$119 per person, tax included</b>.</p></div>
-  <div id="bk-app" aria-live="polite"><noscript><p>Turn on JavaScript to book online, or message us on <a href="https://wa.me/526242261023?text=Hi%21%20I%27d%20like%20to%20book%20in%20Cabo.">WhatsApp</a>.</p></noscript></div>
+  <p>Pick your service and preferred time. Our team confirms the time by WhatsApp or phone. Groups of 6+: <b>$119 per person, tax included</b>.</p></div>
+  <div id="bk-app"><noscript><p>Turn on JavaScript to book online, or message us on <a href="https://wa.me/526242261023?text=Hi%21%20I%27d%20like%20to%20book%20in%20Cabo.">WhatsApp</a>.</p></noscript></div>
 </div></section>
 <section class="trust" aria-label="Why guests trust us">
   <ul>
@@ -424,7 +426,7 @@ body{padding-bottom:76px}
 <details><summary>How is my booking confirmed?</summary><p>We receive your request instantly and confirm by WhatsApp or phone. You can also send it on WhatsApp at the end.</p></details>
 <details><summary>Can I book for a group?</summary><p>Yes. Add one IV per person; with 6 or more at the same location the price drops automatically to $119 per person, tax included.</p></details>
 <details><summary>Can I book before I arrive in Cabo?</summary><p>Yes. You can choose any date in the next 90 days &mdash; perfect for arrival day, weddings and bachelorette weekends.</p></details>
-<details><summary>What time zone are the times in?</summary><p>Cabo time (Mountain Time), the same as Denver and Phoenix.</p></details></div></div></section>
+<details><summary>What time zone are the times in?</summary><p>All times are local time in Los Cabos, Mexico. The time you pick is your preference; our team confirms it by WhatsApp or phone.</p></details></div></div></section>
 </main>
 
 <footer class="ftr">
@@ -476,7 +478,7 @@ body{padding-bottom:76px}
 })();
 </script>
 <script src="/assets/booking.js" defer></script>
-<script id="pd-conv-track">document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'',ev=/wa\.me|whatsapp\.com/i.test(h)?'whatsapp_click':(/^tel:/i.test(h)?'phone_click':null);if(!ev||typeof window.gtag!=='function')return;window.gtag('event',ev,{link_url:h,link_text:(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,80),page_path:location.pathname});window.gtag('event','generate_lead',{method:ev==='whatsapp_click'?'whatsapp':'phone'});},true);</script>
+<script id="pd-conv-track">document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'',ev=/wa\.me|whatsapp\.com/i.test(h)?'whatsapp_click':(/^tel:/i.test(h)?'phone_click':null);if(!ev||typeof window.gtag!=='function')return;window.gtag('event',ev,{link_url:h.split('?')[0],link_text:(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,80),page_path:location.pathname});window.gtag('event','generate_lead',{method:ev==='whatsapp_click'?'whatsapp':'phone'});},true);</script>
 <script src="/assets/sofia-brain.js" defer></script>
 <!-- PD AI Concierge — Frontend (HTML + CSS + JS in one HTML snippet for WPCode "HTML Snippet" type, auto-insert: Site Wide Footer) -->
 <style id="pdai-styles">

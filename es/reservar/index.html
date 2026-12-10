@@ -37,6 +37,8 @@
 window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}
 gtag("set","linker",{"domains":["pharmacydoctors.com","www.pharmacydoctors.com"]});
 gtag("js", new Date());
+// The payment session and the booking folio stay out of analytics.
+try{var pdUrl=new URL(location.href);pdUrl.searchParams.delete("sid");if(/^PD-/i.test(pdUrl.searchParams.get("ref")||""))pdUrl.searchParams.delete("ref");gtag("set",{page_location:pdUrl.href});}catch(e){}
 gtag("config", "GT-5NXQRS23");
 </script>
 
@@ -332,7 +334,7 @@ body{padding-bottom:76px}
 
 <div class="topbar"><div class="wrap">
   <span class="live">Solicita atención 24/7</span>
-  <span>Hora de llegada confirmada al reservar</span>
+  <span>Hora de llegada confirmada después de reservar</span>
   <span class="hide-sm">Doctores y enfermeras con licencia</span>
   <a class="hide-sm" href="/prices/" style="color:inherit;text-decoration:none">Precios en USD &middot; aceptamos tarjetas</a>
 </div></div>
@@ -345,7 +347,7 @@ body{padding-bottom:76px}
   <ul class="nav" aria-label="Main">
     <li><button type="button" aria-haspopup="true">Sueroterapia <svg class="chev"><use href="#i-chev"/></svg></button>
       <div class="dd dd-wide"><a href="/rapid-hydration/"><span>Rapid Hydration<span>Hidratación</span></span><b>$159</b></a><a href="/hangover-rescue/"><span>Hangover Rescue<span>Después de una fiesta</span></span><b>$159</b></a><a href="/myers-cocktail/"><span>Myers Cocktail<span>Bienestar</span></span><b>$159</b></a><a href="/immunity-armor/"><span>Immunity Armor<span>Días de cansancio</span></span><b>$159</b></a><a href="/energy-b12/"><span>Energy &amp; B12<span>Días de viaje</span></span><b>$159</b></a><a href="/performance-recovery/"><span>Performance &amp; Recovery<span>Deporte y actividad</span></span><b>$159</b></a><a href="/beauty-glow/"><span>Beauty Glow<span>Piel y eventos</span></span><b>$159</b></a><a href="/es/reservar/?drip=nad-plus"><span>NAD+<span>Valoración previa</span></span><b>$279</b></a><a href="/es/sueros-para-grupos-cabo/"><span>Grupos de 6+<span>Villas, bodas, despedidas</span></span><b>$119</b></a>
-        <a class="dd-all" href="/es/sueroterapia-a-domicilio-cabo/">Comparar todos los sueros &rarr;</a><a class="dd-book" href="/es/reservar/">Reservar un suero &mdash; elige fecha y hora &rarr;</a>
+        <a class="dd-all" href="/es/sueroterapia-a-domicilio-cabo/">Comparar todos los sueros &rarr;</a><a class="dd-book" href="/es/reservar/?service=iv">Reservar un suero &mdash; elige fecha y hora &rarr;</a>
       </div></li>
     <li><button type="button" aria-haspopup="true">Doctores <svg class="chev"><use href="#i-chev"/></svg></button>
       <div class="dd">
@@ -401,10 +403,10 @@ body{padding-bottom:76px}
 <main id="main">
 <div class="wrap crumbs"><a href="/es/">Inicio</a> &rsaquo; <span>Reservar</span></div>
 <section class="sec" style="padding-top:28px"><div class="wrap">
-  <div class="sec-head" style="margin-bottom:26px"><span class="eyebrow">Reserva en línea &middot; todos los días &middot; pago seguro al reservar</span>
+  <div class="sec-head bk-hero" style="margin-bottom:26px"><span class="eyebrow">Reserva en línea &middot; todos los días &middot; pago seguro al reservar</span>
   <h1 style="font-size:clamp(2rem,4.2vw,3rem);margin:14px 0 10px">Reserva tu suero, doctor o farmacia en Los Cabos</h1>
-  <p>Elige tus servicios, fecha y hora. Recibimos tu solicitud al instante y te confirmamos por WhatsApp. Grupos de 6+: <b>$119 por persona, IVA incluido</b>.</p></div>
-  <div id="bk-app" aria-live="polite"><noscript><p>Activa JavaScript para reservar en línea, o escríbenos por <a href="https://wa.me/526242261023?text=Hola%2C%20quiero%20reservar%20en%20Cabo.">WhatsApp</a>.</p></noscript></div>
+  <p>Elige tu servicio y tu horario preferido. Nuestro equipo confirma la hora por WhatsApp o llamada. Grupos de 6+: <b>$119 por persona, IVA incluido</b>.</p></div>
+  <div id="bk-app"><noscript><p>Activa JavaScript para reservar en línea, o escríbenos por <a href="https://wa.me/526242261023?text=Hola%2C%20quiero%20reservar%20en%20Cabo.">WhatsApp</a>.</p></noscript></div>
 </div></section>
 <section class="trust" aria-label="Por qué confían en nosotros">
   <ul>
@@ -476,7 +478,7 @@ body{padding-bottom:76px}
 })();
 </script>
 <script src="/assets/booking.js" defer></script>
-<script id="pd-conv-track">document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'',ev=/wa\.me|whatsapp\.com/i.test(h)?'whatsapp_click':(/^tel:/i.test(h)?'phone_click':null);if(!ev||typeof window.gtag!=='function')return;window.gtag('event',ev,{link_url:h,link_text:(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,80),page_path:location.pathname});window.gtag('event','generate_lead',{method:ev==='whatsapp_click'?'whatsapp':'phone'});},true);</script>
+<script id="pd-conv-track">document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'',ev=/wa\.me|whatsapp\.com/i.test(h)?'whatsapp_click':(/^tel:/i.test(h)?'phone_click':null);if(!ev||typeof window.gtag!=='function')return;window.gtag('event',ev,{link_url:h.split('?')[0],link_text:(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,80),page_path:location.pathname});window.gtag('event','generate_lead',{method:ev==='whatsapp_click'?'whatsapp':'phone'});},true);</script>
 <script src="/assets/sofia-brain.js" defer></script>
 <!-- PD AI Concierge — Frontend (HTML + CSS + JS in one HTML snippet for WPCode "HTML Snippet" type, auto-insert: Site Wide Footer) -->
 <style id="pdai-styles">

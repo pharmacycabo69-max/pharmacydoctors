@@ -50,6 +50,56 @@ test('pay mode: test key on; live on (approved); no key off', () => {
   assert.equal(payMode({}), null);
 });
 
+test('retry: same folio and content = one email key and one checkout key; changed content = new keys', async () => {
+  const now = new Date('2026-12-09T18:00:00Z');
+  const body = { ...base, ref: 'PD-261209-ABCDEF', drips: { 'myers-cocktail': 1 }, tip: '0' };
+  const key = (c, i) => c.calls[i].init.headers['Idempotency-Key'];
+  const a = mock(), b = mock(), c = mock();
+  const ra = await submitBooking(body, TEST, { fetchImpl: a.f, now });
+  const rb = await submitBooking(body, TEST, { fetchImpl: b.f, now });
+  await submitBooking({ ...body, drips: { 'myers-cocktail': 2 } }, TEST, { fetchImpl: c.f, now });
+  assert.equal(ra.body.ref, 'PD-261209-ABCDEF');
+  assert.equal(rb.body.ref, ra.body.ref);
+  assert.equal(key(a, 0), key(b, 0));
+  assert.equal(key(a, 1), key(b, 1));
+  assert.ok(key(a, 1));
+  assert.notEqual(key(a, 0), key(c, 0));
+  assert.notEqual(key(a, 1), key(c, 1));
+  const old = await submitBooking({ ...body, ref: 'PD-250101-ABCDEF' }, TEST, { fetchImpl: mock().f, now });
+  assert.notEqual(old.body.ref, 'PD-250101-ABCDEF', 'stale folios are not accepted');
+  const junk = await submitBooking({ ...body, ref: '<x>' }, TEST, { fetchImpl: mock().f, now });
+  assert.match(junk.body.ref, REF);
+});
+
+test('group of five, six and seven; NAD+ does not count toward six', () => {
+  const cents = (drips, where = 'door') => priceCart({ where, drips }).totalCents;
+  assert.equal(cents({ 'myers-cocktail': 5 }), 5 * 15900);
+  assert.equal(cents({ 'myers-cocktail': 4, 'beauty-glow': 2 }), 6 * 11900, 'mixed drips count together');
+  assert.equal(cents({ 'myers-cocktail': 7 }), 7 * 11900);
+  assert.equal(cents({ 'myers-cocktail': 5, 'nad-plus': 1 }), 5 * 15900 + 27900);
+  assert.equal(cents({ 'myers-cocktail': 6 }, 'clinic'), 6 * 12900);
+});
+
+test('video only needs no address; pharmacy always does, and neither opens a checkout', async () => {
+  const v = mock();
+  const r = await submitBooking({ ...base, area: '', address: '', video: true }, TEST, { fetchImpl: v.f });
+  assert.deepEqual([r.status, r.body.url], [200, null]);
+  assert.match(JSON.parse(v.calls[0].init.body).text, /Videoconsulta \(en línea\)/);
+  assert.equal((await submitBooking({ ...base, where: 'clinic', area: '', address: '', pharmacy: true }, TEST, { fetchImpl: mock().f })).body.field, 'address');
+  const p = mock();
+  const rp = await submitBooking({ ...base, pharmacy: true, pharmacyList: 'sunscreen\nantacid' }, TEST, { fetchImpl: p.f });
+  assert.deepEqual([rp.status, rp.body.url, p.calls.length], [200, null, 1], 'one email, no checkout');
+  assert.match(JSON.parse(p.calls[0].init.body).text, /sunscreen\nantacid/);
+});
+
+test('the team email says the time is only a preference', async () => {
+  const m = mock();
+  await submitBooking({ ...base, drips: { 'myers-cocktail': 6 }, guests: 6 }, TEST, { fetchImpl: m.f });
+  const text = JSON.parse(m.calls[0].init.body).text;
+  assert.match(text, /SIN confirmar/);
+  assert.match(text, /Personas en el grupo: 6/);
+});
+
 test('folio format', () => assert.match(newRef(new Date('2026-12-07T00:00:00Z')), REF));
 
 test('booking: email first, then Stripe with only folio, type and amounts', async () => {
@@ -62,7 +112,7 @@ test('booking: email first, then Stripe with only folio, type and amounts', asyn
   const email = JSON.parse(calls[0].init.body);
   assert.match(email.text, /QA Test/);
   assert.match(email.subject, /Reserva con pago/);
-  const stripe = calls[1].init.body.toString();
+  const stripe = calls[1].init.body.toString().replaceAll(r.body.ref, 'REF'); // the folio is random and may contain QA or 555
   assert.ok(calls[1].url.includes('checkout/sessions'));
   assert.match(stripe, /unit_amount%5D=31800/);
   assert.match(stripe, /unit_amount%5D=4770/);

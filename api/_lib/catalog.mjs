@@ -137,6 +137,19 @@ export function newRef(now = new Date()) {
   return `PD-${d}-${Array.from(bytes, (b) => ALPHABET[b % 32]).join('')}`;
 }
 
+/**
+ * Folio of a booking. The browser may propose one (so a retry after a lost answer keeps the same folio); it is used only
+ * when it has the right format and is dated within two days. Otherwise a new one is made.
+ */
+export function bookingRef(proposed, now = new Date()) {
+  const p = typeof proposed === 'string' ? proposed : '';
+  if (REF.test(p)) {
+    const d = Date.parse(`20${p.slice(3, 5)}-${p.slice(5, 7)}-${p.slice(7, 9)}T12:00:00Z`);
+    if (Number.isFinite(d) && Math.abs(now.getTime() - d) < 2 * 864e5) return p;
+  }
+  return newRef(now);
+}
+
 export const SITE = 'https://www.pharmacydoctors.com';
 export const SITE_HOSTS = new Set(['www.pharmacydoctors.com', 'pharmacydoctors.com']);
 export const bookPath = (lang) => (lang === 'es' ? '/es/reservar/' : '/book/');

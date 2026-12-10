@@ -91,8 +91,8 @@
       return r;
     }
     if (has(m, /hour|open|close|24\/7|schedule|horario|abren|cierran|abierto/)) {
-      r.reply = t('We take requests 24/7 by WhatsApp or phone at ' + PHONE_TXT + ', and we confirm the arrival time when you book. Our clinic is open 9 AM–11 PM. Pharmacy delivery runs every day; late-night delivery (10 PM–7 AM) depends on availability.',
-                  'Atendemos solicitudes 24/7 por WhatsApp o llamada al ' + PHONE_TXT + ' y confirmamos la hora de llegada al reservar. La clínica abre de 9:00 a 23:00. La farmacia entrega todos los días; de 22:00 a 7:00 depende de disponibilidad.');
+      r.reply = t('We take requests 24/7 by WhatsApp or phone at ' + PHONE_TXT + ', and we confirm the arrival time after you book. Our clinic is open 9 AM–11 PM. Pharmacy delivery runs every day; late-night delivery (10 PM–7 AM) depends on availability.',
+                  'Atendemos solicitudes 24/7 por WhatsApp o llamada al ' + PHONE_TXT + ' y confirmamos la hora de llegada después de reservar. La clínica abre de 9:00 a 23:00. La farmacia entrega todos los días; de 22:00 a 7:00 depende de disponibilidad.');
       return r;
     }
     if (has(m, /pay|card|cash|insurance|invoice|receipt|pago|pagar|tarjeta|efectivo|seguro|factura|recibo/)) {
@@ -113,7 +113,7 @@
       return r;
     }
     if (has(m, /hangover|drunk|drink|party|tequila|resaca|cruda|cruda|cudas?/)) {
-      r.reply = t('Sorry you are feeling rough! Most guests choose Hangover Rescue. We confirm the arrival time when you book.', '¡Lo sentimos! La mayoría elige Hangover Rescue. Confirmamos la hora de llegada al reservar.');
+      r.reply = t('Sorry you are feeling rough! Most guests choose Hangover Rescue. We confirm the arrival time after you book.', '¡Lo sentimos! La mayoría elige Hangover Rescue. Confirmamos la hora de llegada después de reservar.');
       r.cards = [card('hangover'), card('hydration')]; r.quick_replies = chips(); return r;
     }
     if (has(m, /doctor|fever|pain|infection|injur|\bcuts?\b|wound|stomach|diarrh|vomit|\bears?\b|throat|rash|sick|m[eé]dic|fiebre|dolor|infecci|herida|est[oó]mago|diarrea|v[oó]mito|garganta|o[ií]do|enferm[oa]/)) {
