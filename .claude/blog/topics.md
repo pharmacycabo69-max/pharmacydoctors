@@ -25,7 +25,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 
 ## Costs, insurance & how-to
 - [x] How much does a doctor house call cost in Cabo? (2026) — 2026-12-10 /doctor-house-call-cost-cabo/
-- [ ] Does my US health insurance work in Cabo? Travel insurance explained
+- [x] Does my US health insurance work in Cabo? Travel insurance explained — 2026-12-11 /us-health-insurance-cabo/
 - [ ] How to get a prescription refilled in Cabo San Lucas
 - [ ] Mexican pharmacy names for common US medications (generic names guide)
 - [ ] Can I buy antibiotics in Cabo? Prescription rules for tourists
