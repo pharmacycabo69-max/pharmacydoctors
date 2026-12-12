@@ -207,22 +207,27 @@ test('webhook: payment, failure and refund email the team; other sites ignored',
   assert.equal(o.ok, false, 'email failure → 500 so Stripe retries');
 });
 
-test('regional areas: pharmacy and IV as requests, never charged, no doctor visits', async () => {
-  const emails = [];
-  const f = async (url, init) => { if (String(url).includes('/emails')) { emails.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: 'e1' }), { status: 200 }); } throw new Error('Stripe must not be called: ' + url); };
-  
-  const reg = { ref: 'PD-261211-REG001', lang: 'en', where: 'door', name: 'QA Test', phone: '+1 555 010 0000', email: 'qa@example.com', date: '2026-12-20', time: '10:00 AM', area: 'La Paz, Baja California Sur · price confirmed first', address: 'QA hotel', drips: {} };
-  const ok = await submitBooking({ ...reg, pharmacy: true, pharmacyList: 'sunscreen' }, TEST, { fetchImpl: f });
-  assert.equal(ok.status, 200);
-  assert.equal(ok.body.url, null, 'no checkout for a pharmacy quote');
+test('regional areas: pharmacy quoted by hand, IV at Los Cabos prices, La Ribera charged only after coverage', async () => {
+  const emails = []; let sessions = 0;
+  const f = async (url, init) => {
+    if (String(url).includes('/emails')) { emails.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: 'e1' }), { status: 200 }); }
+    if (String(url).includes('/v1/checkout/sessions')) { sessions++; return new Response(JSON.stringify({ id: 'cs_test_regional000001', url: 'https://checkout.stripe.com/c/pay/x' }), { status: 200 }); }
+    throw new Error('unexpected call: ' + url);
+  };
+  const reg = { lang: 'en', where: 'door', name: 'QA Test', phone: '+1 555 010 0000', email: 'qa@example.com', date: '2026-12-20', time: '10:00 AM', area: 'La Paz, Baja California Sur', address: 'QA hotel', drips: {}, tip: '0' };
+  const ph = await submitBooking({ ...reg, ref: 'PD-261211-REG001', pharmacy: true, pharmacyList: 'sunscreen' }, TEST, { fetchImpl: f });
+  assert.equal(ph.status, 200);
+  assert.equal(ph.body.url, null, 'no checkout for a pharmacy quote');
   assert.match(emails[0].text, /ZONA REGIONAL/);
-  assert.match(emails[0].text, /La Paz/);
   const iv = await submitBooking({ ...reg, ref: 'PD-261211-REG002', drips: { 'rapid-hydration': 2 } }, TEST, { fetchImpl: f });
   assert.equal(iv.status, 200);
-  assert.equal(iv.body.url, null, 'an IV in La Paz is a request: Stripe is never called');
-  assert.match(emails[1].text, /NO SE COBRÓ EN LÍNEA/);
-  assert.match(emails[1].text, /Rapid Hydration IV × 2/);
-  const no = await submitBooking({ ...reg, ref: 'PD-261211-REG003', doctor: true }, TEST, { fetchImpl: f });
-  assert.equal(no.status, 400);
-  assert.equal(emails.length, 2, 'a doctor house call in La Paz is refused before any email or charge');
+  assert.ok(iv.body.url, 'an IV in La Paz is paid like in Los Cabos');
+  assert.match(emails[1].text, /\$318\.00/);
+  const east = await submitBooking({ ...reg, ref: 'PD-261211-REG003', area: 'Costa Palmas / La Ribera / East Cape · coverage confirmed first', drips: { 'rapid-hydration': 1 } }, TEST, { fetchImpl: f });
+  assert.equal(east.body.url, null, 'La Ribera: nothing charged until coverage is confirmed');
+  assert.match(emails[2].text, /COBERTURA POR CONFIRMAR/);
+  assert.equal(sessions, 1);
+  const no = await submitBooking({ ...reg, ref: 'PD-261211-REG004', doctor: true }, TEST, { fetchImpl: f });
+  assert.equal(no.status, 400, 'no doctor house calls in regional areas');
+  assert.equal(emails.length, 3);
 });

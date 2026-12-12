@@ -33,11 +33,11 @@
   var DOCTOR = { door: 189, clinic: 99 };
   var VIDEO = 59;
   var AREAS = ['Cabo San Lucas (downtown / Medano / Marina)', 'Pedregal', 'Tourist Corridor (Cabo Real, Chileno, Palmilla)', 'San José del Cabo', 'Puerto Los Cabos / Costa Azul', t('My area isn’t listed (tell us below)', 'Mi zona no está en la lista (indícala abajo)'),
-    // Regional areas (owner, 2026-12-11): pharmacy delivery, IV therapy and video. Nothing is charged online there: the
-    // team confirms coverage and price first. No doctor house calls, nurse, X-ray or aesthetics.
-    t('La Paz, Baja California Sur · price confirmed first', 'La Paz, Baja California Sur · precio por confirmar'),
-    t('Four Seasons Resort Los Cabos at Costa Palmas · price confirmed first', 'Four Seasons Resort Los Cabos at Costa Palmas · precio por confirmar'),
-    t('Costa Palmas / La Ribera / East Cape · coverage and price confirmed first', 'Costa Palmas / La Ribera / Cabo del Este · cobertura y precio por confirmar')];
+    // Regional areas (owner, 2026-12-11): pharmacy delivery (manual quote), IV therapy at the Los Cabos prices and video.
+    // The last one is charged only after the team confirms coverage. No doctor house calls, nurse, X-ray or aesthetics.
+    'La Paz, Baja California Sur',
+    'Four Seasons Resort Los Cabos at Costa Palmas',
+    t('Costa Palmas / La Ribera / East Cape · coverage confirmed first', 'Costa Palmas / La Ribera / Cabo del Este · cobertura por confirmar')];
   var REGIONAL = [6, 7, 8];
   // Deep links from area pages (/book/?area=san-jose) pre-select the Area field; the guest can still change it.
   var AREA_SLUGS = { 'cabo-san-lucas': 0, 'pedregal': 1, 'corridor': 2, 'palmilla': 2, 'san-jose': 3, 'puerto-los-cabos': 4, 'costa-azul': 4, 'la-paz': 6, 'four-seasons-costa-palmas': 7, 'costa-palmas': 8, 'la-ribera': 8, 'east-cape': 8 };
@@ -68,7 +68,7 @@
     DRIPS.forEach(function (d) {
       var q = state.qty[d.id]; if (!q) return;
       var g = group && !d.noGroup, unit = g ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic);
-      out.push({ label: d.name + ' IV × ' + q, unit: unit, amount: unit * q, note: money(unit) + t(' each', ' c/u') + ' · ' + (d.review ? t('assessment first, not charged today', 'valoración primero, no se cobra hoy') : regionalArea() ? t('Los Cabos price; our team confirms the price for your area', 'precio de Los Cabos; nuestro equipo confirma el precio para tu zona') : g ? t('group rate, tax incl.', 'precio de grupo, IVA incl.') : t('tax incl.', 'IVA incl.')) });
+      out.push({ label: d.name + ' IV × ' + q, unit: unit, amount: unit * q, note: money(unit) + t(' each', ' c/u') + ' · ' + (d.review ? t('assessment first, not charged today', 'valoración primero, no se cobra hoy') : coverageFirst() ? t('tax incl. · charged after we confirm coverage', 'IVA incl. · se cobra al confirmar cobertura') : g ? t('group rate, tax incl.', 'precio de grupo, IVA incl.') : t('tax incl.', 'IVA incl.')) });
     });
     if (state.doctor) out.push({ label: t('Doctor visit', 'Consulta médica') + (state.where === 'door' ? t(' at your location', ' a domicilio') : t(' at the clinic', ' en la clínica')), unit: DOCTOR[state.where], amount: DOCTOR[state.where], note: t('tax incl.', 'IVA incl.') });
     if (state.video) out.push({ label: t('Video consultation', 'Videoconsulta'), unit: VIDEO, amount: VIDEO, note: t('tax incl.', 'IVA incl.') });
@@ -85,6 +85,7 @@
     ta.value = state.pharmacyList; ta.oninput = function () { state.pharmacyList = ta.value; }; main.appendChild(ta);
   }
   function areaSlug() { if (areaIdx === null) return 'unknown'; for (var k in AREA_SLUGS) if (AREA_SLUGS[k] === areaIdx) return k; return 'unknown'; }
+  function coverageFirst() { return form.area === AREAS[8]; }
   function regionalArea() { return REGIONAL.some(function (i) { return form.area === AREAS[i]; }); }
   // Regional areas are offered for pharmacy and IV orders, never with a doctor visit, nurse, X-ray or aesthetics.
   function regionalOk() { return !state.doctor && !state.nurse && !state.imaging && !hasAes(); }
@@ -104,7 +105,7 @@
   // Direct payment: IV drips and doctor visits (and video once enabled on the server) are paid 100 % when booking.
   function payOn() { return !!(PAY && PAY.mode); }
   function payTotal() {
-    if (!payOn() || regionalArea()) return 0;   // regional areas: the team confirms coverage and price before any charge
+    if (!payOn() || coverageFirst()) return 0;   // La Ribera / East Cape: the team confirms coverage before any charge
     var n = 0, group = isGroup();
     DRIPS.forEach(function (d) { var q = state.qty[d.id]; if (q && !d.review) n += q * ((group && !d.noGroup) ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic)); });
     if (state.doctor) n += DOCTOR[state.where];
@@ -249,7 +250,7 @@
   }
   function areaPill(main) {
     if (areaIdx === null || !(state.where === 'door' || state.pharmacy) || videoOnly()) return;
-    main.appendChild(el('p', { class: 'bk-area' }, '📍 ' + (pharmOnly() ? t('We deliver in ', 'Entregamos en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + (REGIONAL.indexOf(areaIdx) >= 0 ? t('delivery quoted for this area before you pay', 'el envío a esta zona se cotiza antes de pagar') : t('free delivery over $99 USD', 'envío gratis en pedidos de más de $99 USD')) : t('We come to you in ', 'Vamos a tu ubicación en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + (REGIONAL.indexOf(areaIdx) >= 0 ? t('our team confirms coverage and price before anything is charged', 'nuestro equipo confirma cobertura y precio antes de cobrar') : t('same prices, tax included', 'mismos precios, IVA incluido')))));
+    main.appendChild(el('p', { class: 'bk-area' }, '📍 ' + (pharmOnly() ? t('We deliver in ', 'Entregamos en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + (REGIONAL.indexOf(areaIdx) >= 0 ? t('delivery quoted for this area before you pay', 'el envío a esta zona se cotiza antes de pagar') : t('free delivery over $99 USD', 'envío gratis en pedidos de más de $99 USD')) : t('We come to you in ', 'Vamos a tu ubicación en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + (areaIdx === 8 ? t('same prices; we confirm coverage before anything is charged', 'mismos precios; confirmamos cobertura antes de cobrar') : t('same prices, tax included', 'mismos precios, IVA incluido')))));
   }
   function groupPanel(main) {
     var min = Math.max(1, totalIV()), box = el('div', { class: 'bk-group' });
