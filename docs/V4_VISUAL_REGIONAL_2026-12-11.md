@@ -21,3 +21,7 @@ Rama `visual-v4` (sobre `iv-catalog`, PR 14). Nada publicado en producción.
 - Home Doctor: sin cambios en esta pasada.
 - Bing Webmaster Tools: sin acceso. Vista previa de Vercel, Stripe en modo test, webhook y correo reales: sin probar.
 - Jet Lag Recovery, Total Wellness y Glutathione como productos propios: no existen en el catálogo; siguen como intención (Energy & B12) e ingrediente (Beauty Glow).
+
+## Actualización del dueño (2026-12-11)
+
+Videoconsultas, farmacia y sueros también en La Paz, La Ribera y Costa Palmas. Como no hay tarifas regionales aprobadas, los sueros en esas zonas entran como solicitud: no se cobra en línea y el equipo confirma cobertura y precio. Doctor a domicilio sigue sin ofrecerse ahí. Publicación a producción aprobada por el dueño.

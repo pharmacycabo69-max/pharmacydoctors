@@ -207,17 +207,22 @@ test('webhook: payment, failure and refund email the team; other sites ignored',
   assert.equal(o.ok, false, 'email failure → 500 so Stripe retries');
 });
 
-test('regional areas: pharmacy only, never charged, flagged for a manual quote', async () => {
+test('regional areas: pharmacy and IV as requests, never charged, no doctor visits', async () => {
   const emails = [];
   const f = async (url, init) => { if (String(url).includes('/emails')) { emails.push(JSON.parse(init.body)); return new Response(JSON.stringify({ id: 'e1' }), { status: 200 }); } throw new Error('Stripe must not be called: ' + url); };
   
-  const reg = { ref: 'PD-261211-REG001', lang: 'en', where: 'door', name: 'QA Test', phone: '+1 555 010 0000', email: 'qa@example.com', date: '2026-12-20', time: '10:00 AM', area: 'La Paz, Baja California Sur · pharmacy delivery', address: 'QA hotel', drips: {} };
+  const reg = { ref: 'PD-261211-REG001', lang: 'en', where: 'door', name: 'QA Test', phone: '+1 555 010 0000', email: 'qa@example.com', date: '2026-12-20', time: '10:00 AM', area: 'La Paz, Baja California Sur · price confirmed first', address: 'QA hotel', drips: {} };
   const ok = await submitBooking({ ...reg, pharmacy: true, pharmacyList: 'sunscreen' }, TEST, { fetchImpl: f });
   assert.equal(ok.status, 200);
   assert.equal(ok.body.url, null, 'no checkout for a pharmacy quote');
   assert.match(emails[0].text, /ZONA REGIONAL/);
   assert.match(emails[0].text, /La Paz/);
-  const no = await submitBooking({ ...reg, ref: 'PD-261211-REG002', drips: { 'rapid-hydration': 1 } }, TEST, { fetchImpl: f });
+  const iv = await submitBooking({ ...reg, ref: 'PD-261211-REG002', drips: { 'rapid-hydration': 2 } }, TEST, { fetchImpl: f });
+  assert.equal(iv.status, 200);
+  assert.equal(iv.body.url, null, 'an IV in La Paz is a request: Stripe is never called');
+  assert.match(emails[1].text, /NO SE COBRÓ EN LÍNEA/);
+  assert.match(emails[1].text, /Rapid Hydration IV × 2/);
+  const no = await submitBooking({ ...reg, ref: 'PD-261211-REG003', doctor: true }, TEST, { fetchImpl: f });
   assert.equal(no.status, 400);
-  assert.equal(emails.length, 1, 'an IV in La Paz is refused before any email or charge');
+  assert.equal(emails.length, 2, 'a doctor house call in La Paz is refused before any email or charge');
 });
