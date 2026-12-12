@@ -103,7 +103,7 @@ Aprobada por el dueño el 2026-12-10. Una sola solicitud por URL, en este orden,
 | 6 | /book/ | En Google, indexada | — | 6 dic 2026, 14:59 | Solicitada | 2026-12-10 |
 | 7 | /prices/ | En Google, indexada | — | 6 dic 2026, 14:59 | Solicitada | 2026-12-10 |
 | 8 | /san-jose-del-cabo/ | En Google, indexada | — | 7 dic 2026, 23:43 | Solicitada | 2026-12-10 |
-| 9 | /es/ | En Google, indexada | — | 6 dic 2026, 15:01 | Cuota superada; pendiente | 2026-12-10 |
+| 9 | /es/ | En Google, indexada | — | 6 dic 2026, 15:01 | Cuota superada el 2026-12-10 y el 2026-12-11; pendiente | 2026-12-11 |
 | 10 | /es/sueroterapia-a-domicilio-cabo/ | — | — | — | Pendiente | — |
 | 11 | /es/doctor-a-domicilio-cabo/ | — | — | — | Pendiente | — |
 | 12 | /sick-at-resort-cabo-hotel-doctor/ | — | — | — | Pendiente | — |
@@ -120,3 +120,5 @@ Aprobada por el dueño el 2026-12-10. Una sola solicitud por URL, en este orden,
 | 23 | /medical-concierge-palmilla-los-cabos/ | — | — | — | Pendiente | — |
 | 24 | /private-doctor-pharmacy-concierge-pedregal-cabo/ | — | — | — | Pendiente | — |
 | 25 | /yacht-doctor-iv-therapy-marina-cabo-san-lucas/ | — | — | — | Pendiente | — |
+
+Las URL 9 a 25 están programadas para el 2026-12-12 a las 8:00 (tarea `pd-indexacion-reservas-2`).
