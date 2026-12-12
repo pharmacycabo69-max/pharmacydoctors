@@ -95,15 +95,15 @@ Aprobada por el dueño el 2026-12-10. Una sola solicitud por URL, en este orden,
 
 | # | URL | Estado | Canónica de Google | Último rastreo | Resultado | Fecha |
 |---|---|---|---|---|---|---|
-| 1 | /iv-therapy-cabo/ | — | — | — | Pendiente | — |
-| 2 | /home-doctor-cabo-san-lucas/ | — | — | — | Pendiente | — |
-| 3 | /pharmacy-delivery-cabo-san-lucas/ | — | — | — | Pendiente | — |
-| 4 | /group-iv-therapy-cabo/ | — | — | — | Pendiente | — |
-| 5 | / | — | — | — | Pendiente | — |
-| 6 | /book/ | — | — | — | Pendiente | — |
-| 7 | /prices/ | — | — | — | Pendiente | — |
-| 8 | /san-jose-del-cabo/ | — | — | — | Pendiente | — |
-| 9 | /es/ | — | — | — | Pendiente | — |
+| 1 | /iv-therapy-cabo/ | En Google, indexada | — | 10 dic 2026, 1:26 | Solicitada | 2026-12-10 |
+| 2 | /home-doctor-cabo-san-lucas/ | En Google, indexada | — | 7 dic 2026, 23:45 | Solicitada (se envió dos veces por error de foco) | 2026-12-10 |
+| 3 | /pharmacy-delivery-cabo-san-lucas/ | En Google, indexada | — | 7 dic 2026, 6:08 | Solicitada | 2026-12-10 |
+| 4 | /group-iv-therapy-cabo/ | En Google, indexada | — | 6 dic 2026, 14:59 | Solicitada | 2026-12-10 |
+| 5 | / | En Google, indexada | — | 9 dic 2026, 10:02 | Solicitada | 2026-12-10 |
+| 6 | /book/ | En Google, indexada | — | 6 dic 2026, 14:59 | Solicitada | 2026-12-10 |
+| 7 | /prices/ | En Google, indexada | — | 6 dic 2026, 14:59 | Solicitada | 2026-12-10 |
+| 8 | /san-jose-del-cabo/ | En Google, indexada | — | 7 dic 2026, 23:43 | Solicitada | 2026-12-10 |
+| 9 | /es/ | En Google, indexada | — | 6 dic 2026, 15:01 | Cuota superada; pendiente | 2026-12-10 |
 | 10 | /es/sueroterapia-a-domicilio-cabo/ | — | — | — | Pendiente | — |
 | 11 | /es/doctor-a-domicilio-cabo/ | — | — | — | Pendiente | — |
 | 12 | /sick-at-resort-cabo-hotel-doctor/ | — | — | — | Pendiente | — |

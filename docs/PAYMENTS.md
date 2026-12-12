@@ -15,7 +15,7 @@ El botón principal es **Pagar**; WhatsApp siempre aparece como segunda opción 
 | Servicio | Precio (USD, IVA incl.) |
 |---|---|
 | Sueros IV a domicilio / en clínica | $159 / $129 |
-| NAD+ | $279 |
+| NAD+ | $279 — **no se cobra en línea**: valoración médica primero (dueño, 2026-12-10) |
 | Grupo de 6+ sueros a domicilio | $119 por persona (NAD+ fuera del grupo) |
 | Doctor a domicilio / en clínica | $189 / $99 |
 
