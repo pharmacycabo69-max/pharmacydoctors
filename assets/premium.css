@@ -501,3 +501,24 @@ body.iv-ui #pdai-bubble{display:none!important}
 .ivx .ivc{opacity:1!important;transform:none!important}
 .ivx .ivc .iv-btns .b1{line-height:1.15;padding:6px 8px}
 .cat-hero h1{max-width:20ch}
+
+/* ===== V4 (2026-12-11): square product photos, two cards per row down to 320 px, multi-select summary ===== */
+.ivx .ivc>.ivc-img{aspect-ratio:1/1}
+.fx-img{aspect-ratio:2/1}
+@media(min-width:900px){.fx-img{aspect-ratio:3/2}}
+@media(max-width:339px){.ivx .ivgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+@media(max-width:374px){.ivx .wrap{padding-left:12px;padding-right:12px}.ivx .ivgrid{gap:8px}.ivx .ivc>*{margin-left:9px;margin-right:9px}.ivx .ivc h3{margin:0 9px;font-size:.95rem}.ivx .ivc-line{font-size:.78rem}.ivx .ivc .iv-price b{font-size:1.15rem}.ivx .ivc .iv-btns .b1{font-size:.9rem}}
+.ivx .ivc h3,.ivx .ivc-line{overflow-wrap:anywhere}
+.iv-qty{display:none}
+.ivgrid.multi-on .iv-qty{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-top:10px;border:1.5px solid var(--navy);border-radius:12px;overflow:hidden}
+.ivgrid.multi-on .iv-btns .b1{display:none!important}
+.iv-qty button{appearance:none;min-height:44px;border:0;background:#fff;color:var(--navy);font:700 1.3rem/1 var(--sans);cursor:pointer}
+.iv-qty button:focus-visible{outline:3px solid var(--pd-green);outline-offset:-3px}
+.iv-qty output{text-align:center;font:700 1.05rem var(--sans);color:var(--navy)}
+.iv-count .iv-multi-t[aria-pressed="true"]{background:var(--pd-green);border-color:var(--pd-green);color:#fff}
+.iv-sum{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:99990;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 12px 30px rgba(15,23,42,.22)}
+.iv-sum[hidden]{display:none}
+.iv-sum span{flex:1;min-width:0;font:700 .86rem/1.35 var(--sans);color:var(--navy)}
+.iv-sum a{flex:none;display:flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;background:var(--navy);color:#fff;font:700 .95rem var(--sans);text-decoration:none}
+body.iv-sum-on #pdai-btn{bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
+@media(min-width:900px){.iv-sum{left:50%;right:auto;transform:translateX(-50%);width:560px}}

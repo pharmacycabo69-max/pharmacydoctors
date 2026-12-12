@@ -2,6 +2,13 @@ User-agent: *
 Allow: /
 Disallow: /wp-admin/
 Disallow: /partners/
+Disallow: /api/
 Allow: /wp-admin/admin-ajax.php
+
+# Search crawlers of AI assistants may read the public pages.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /partners/
+Disallow: /api/
 
 Sitemap: https://www.pharmacydoctors.com/sitemap.xml

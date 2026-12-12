@@ -32,10 +32,15 @@
   var GROUP_MIN = 6, GROUP_PRICE = 119;
   var DOCTOR = { door: 189, clinic: 99 };
   var VIDEO = 59;
-  var AREAS = ['Cabo San Lucas (downtown / Medano / Marina)', 'Pedregal', 'Tourist Corridor (Cabo Real, Chileno, Palmilla)', 'San José del Cabo', 'Puerto Los Cabos / Costa Azul', t('My area isn’t listed (tell us below)', 'Mi zona no está en la lista (indícala abajo)')];
+  var AREAS = ['Cabo San Lucas (downtown / Medano / Marina)', 'Pedregal', 'Tourist Corridor (Cabo Real, Chileno, Palmilla)', 'San José del Cabo', 'Puerto Los Cabos / Costa Azul', t('My area isn’t listed (tell us below)', 'Mi zona no está en la lista (indícala abajo)'),
+    // Regional areas: pharmacy delivery only, delivery quoted by the team (owner, 2026-12-11). No IV or doctor visits there.
+    t('La Paz, Baja California Sur · pharmacy delivery', 'La Paz, Baja California Sur · farmacia a domicilio'),
+    t('Four Seasons Resort Los Cabos at Costa Palmas · pharmacy delivery', 'Four Seasons Resort Los Cabos at Costa Palmas · farmacia a domicilio'),
+    t('Costa Palmas / La Ribera / East Cape · pharmacy delivery, coverage confirmed first', 'Costa Palmas / La Ribera / Cabo del Este · farmacia a domicilio, cobertura por confirmar')];
+  var REGIONAL = [6, 7, 8];
   // Deep links from area pages (/book/?area=san-jose) pre-select the Area field; the guest can still change it.
-  var AREA_SLUGS = { 'cabo-san-lucas': 0, 'pedregal': 1, 'corridor': 2, 'palmilla': 2, 'san-jose': 3, 'puerto-los-cabos': 4, 'costa-azul': 4 };
-  var AREA_NAMES = { 0: 'Cabo San Lucas', 1: 'Pedregal', 2: t('the Tourist Corridor', 'el Corredor Turístico'), 3: 'San José del Cabo', 4: 'Puerto Los Cabos / Costa Azul' };
+  var AREA_SLUGS = { 'cabo-san-lucas': 0, 'pedregal': 1, 'corridor': 2, 'palmilla': 2, 'san-jose': 3, 'puerto-los-cabos': 4, 'costa-azul': 4, 'la-paz': 6, 'four-seasons-costa-palmas': 7, 'costa-palmas': 8, 'la-ribera': 8, 'east-cape': 8 };
+  var AREA_NAMES = { 0: 'Cabo San Lucas', 1: 'Pedregal', 2: t('the Tourist Corridor', 'el Corredor Turístico'), 3: 'San José del Cabo', 4: 'Puerto Los Cabos / Costa Azul', 6: 'La Paz', 7: 'Four Seasons Resort Los Cabos at Costa Palmas', 8: 'Costa Palmas / La Ribera' };
   var areaIdx = null, started = false;
   // Where the guest came from: the booking opens on that service; everything else stays one tap away.
   var entryDrip = '', ENTRY = '';   // '', 'iv', 'group', 'doctor', 'video', 'pharmacy', 'imaging', 'nurse', 'aesthetic'
@@ -66,7 +71,7 @@
     });
     if (state.doctor) out.push({ label: t('Doctor visit', 'Consulta médica') + (state.where === 'door' ? t(' at your location', ' a domicilio') : t(' at the clinic', ' en la clínica')), unit: DOCTOR[state.where], amount: DOCTOR[state.where], note: t('tax incl.', 'IVA incl.') });
     if (state.video) out.push({ label: t('Video consultation', 'Videoconsulta'), unit: VIDEO, amount: VIDEO, note: t('tax incl.', 'IVA incl.') });
-    if (state.pharmacy) out.push({ label: t('Pharmacy delivery', 'Farmacia a domicilio'), unit: 0, amount: 0, note: t('our team sends you the price first · free delivery over $99', 'primero te enviamos el precio · envío gratis en pedidos de más de $99') });
+    if (state.pharmacy) out.push({ label: t('Pharmacy delivery', 'Farmacia a domicilio'), unit: 0, amount: 0, note: regionalArea() ? t('our team sends you the price and the delivery cost first', 'primero te enviamos el precio y el costo de envío') : t('our team sends you the price first · free delivery over $99', 'primero te enviamos el precio · envío gratis en pedidos de más de $99') });
     if (state.nurse) out.push({ label: t('Private nurse', 'Enfermera privada'), unit: 0, amount: 0, note: t('quoted on confirmation', 'se cotiza al confirmar') });
     AES.forEach(function (a) {
       if (state.aes[a.id]) out.push({ label: t('Aesthetic evaluation: ', 'Valoración estética: ') + a.name, unit: 0, amount: 0, note: t('evaluation first · listed price ', 'valoración primero · precio publicado ') + a.price + t(' (tax incl.)', ' (IVA incl.)') });
@@ -79,6 +84,9 @@
     ta.value = state.pharmacyList; ta.oninput = function () { state.pharmacyList = ta.value; }; main.appendChild(ta);
   }
   function areaSlug() { if (areaIdx === null) return 'unknown'; for (var k in AREA_SLUGS) if (AREA_SLUGS[k] === areaIdx) return k; return 'unknown'; }
+  function regionalArea() { return REGIONAL.some(function (i) { return form.area === AREAS[i]; }); }
+  // Regional areas are offered only for an order that is pharmacy alone; "not listed" stays last.
+  function areaOptions() { return AREAS.filter(function (a, i) { return REGIONAL.indexOf(i) < 0 || pharmOnly(); }).sort(function (a, b) { return (a === AREAS[5]) - (b === AREAS[5]); }); }
   function total() { return lines().reduce(function (s, l) { return s + l.amount; }, 0); }
   function hasAes() { return AES.some(function (a) { return state.aes[a.id]; }); }
   function videoOnly() { return state.video && !state.doctor && !state.pharmacy && !state.nurse && !state.imaging && !totalIV() && !hasAes(); }
@@ -239,7 +247,7 @@
   }
   function areaPill(main) {
     if (areaIdx === null || !(state.where === 'door' || state.pharmacy) || videoOnly()) return;
-    main.appendChild(el('p', { class: 'bk-area' }, '📍 ' + (pharmOnly() ? t('We deliver in ', 'Entregamos en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + t('free delivery over $99 USD', 'envío gratis en pedidos de más de $99 USD') : t('We come to you in ', 'Vamos a tu ubicación en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + t('same prices, tax included', 'mismos precios, IVA incluido'))));
+    main.appendChild(el('p', { class: 'bk-area' }, '📍 ' + (pharmOnly() ? t('We deliver in ', 'Entregamos en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + (REGIONAL.indexOf(areaIdx) >= 0 ? t('delivery quoted for this area before you pay', 'el envío a esta zona se cotiza antes de pagar') : t('free delivery over $99 USD', 'envío gratis en pedidos de más de $99 USD')) : t('We come to you in ', 'Vamos a tu ubicación en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + t('same prices, tax included', 'mismos precios, IVA incluido'))));
   }
   function groupPanel(main) {
     var min = Math.max(1, totalIV()), box = el('div', { class: 'bk-group' });
@@ -371,7 +379,8 @@
   function stepDate(main) {
     markStarted();
     main.appendChild(el('h2', {}, pharmOnly() ? t('When would you like it?', '¿Cuándo lo quieres?') : t('Choose your preferred time', 'Elige tu horario preferido')));
-    if (pharmOnly()) main.appendChild(el('p', { class: 'bk-sub' }, t('We answer 24/7 and deliver every day. Late-night delivery (10 PM–7 AM) depends on availability and may add a fee; we tell you before you confirm.', 'Respondemos 24/7 y entregamos todos los días. La entrega de noche (22:00–7:00) depende de disponibilidad y puede tener un cargo; te lo decimos antes de confirmar.')));
+    if (pharmOnly() && regionalArea()) main.appendChild(el('p', { class: 'bk-sub' }, t('This is your preferred time. Our team confirms whether and when we can deliver to your area before you pay.', 'Esta es tu hora preferida. Nuestro equipo confirma si podemos entregar en tu zona y a qué hora antes de que pagues.')));
+    else if (pharmOnly()) main.appendChild(el('p', { class: 'bk-sub' }, t('We answer 24/7 and deliver every day. Late-night delivery (10 PM–7 AM) depends on availability and may add a fee; we tell you before you confirm.', 'Respondemos 24/7 y entregamos todos los días. La entrega de noche (22:00–7:00) depende de disponibilidad y puede tener un cargo; te lo decimos antes de confirmar.')));
     main.appendChild(el('p', { class: 'bk-sub' }, t('All times are local time in Los Cabos, Mexico. This is your preferred time: our team confirms it by WhatsApp or phone after you send your ', 'Todos los horarios son hora local de Los Cabos. Es tu horario preferido: nuestro equipo lo confirma por WhatsApp o llamada después de que envíes tu ') + (pharmOnly() ? t('request.', 'solicitud.') : t('booking.', 'reserva.'))));
     var today = caboNow(); today.setHours(0, 0, 0, 0);
     var max = new Date(today); max.setDate(max.getDate() + 90);
@@ -445,7 +454,8 @@
     field('phone', t('Phone / WhatsApp (with country code)', 'Teléfono / WhatsApp (con lada)'), 'tel', '+1 555 123 4567', true);
     field('email', t('Email', 'Correo'), 'email', 'you@example.com', true);
     if (needsAddress()) {
-      field('area', t('Area', 'Zona'), '', '', true, AREAS);
+      if (regionalArea() && !pharmOnly()) { form.area = ''; areaIdx = null; }
+      field('area', t('Area', 'Zona'), '', '', true, areaOptions());
       field('address', pharmOnly() ? t('Delivery point: hotel & room, villa or home address, or marina & slip', 'Punto de entrega: hotel y habitación, dirección de villa o casa, o marina y muelle') : t('Hotel & room, villa address or yacht slip', 'Hotel y habitación, dirección de la villa o muelle del yate'), 'text', '', true);
       f.appendChild(el('p', { class: 'bk-fine bk-help' }, t('My hotel or villa isn’t listed? There is no list: type the name of any hotel, resort, villa or rental. If you do not know it yet, write “to be confirmed”.', '¿Tu hotel o villa no aparece? No hay lista: escribe el nombre de cualquier hotel, resort, villa o renta. Si aún no lo sabes, escribe “por confirmar”.')));
     }
@@ -486,7 +496,7 @@
     main.appendChild(el('h2', {}, pharmOnly() ? t('Review your quote request', 'Revisa tu solicitud de cotización') : payTotal() > 0 ? t('Review and pay', 'Revisa y paga') : t('Review and send', 'Revisa y envía')));
     var pre = el('div', { class: 'bk-review' }); pre.textContent = summaryText(); main.appendChild(pre);
     var paying = payTotal() > 0, unpaid = unpaidItems();
-    var assure = pharmOnly() ? '<li>' + t('Nothing is charged now. We confirm stock, the final price (products plus any delivery fee; free over $99 USD) and the delivery time by WhatsApp or phone before you pay.', 'No se cobra nada ahora. Confirmamos existencias, precio final (productos más el envío, si aplica; gratis en pedidos de más de $99 USD) y hora de entrega por WhatsApp o llamada antes de que pagues.') + '</li><li>' + t('Prescription medicines are only supplied with a valid prescription.', 'Los medicamentos con receta solo se entregan con receta válida.') + '</li><li>' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</li>' : '<li>' + (paying
+    var assure = pharmOnly() ? '<li>' + (regionalArea() ? t('Nothing is charged now. We confirm coverage, stock, the final price (products plus the delivery cost for your area) and the delivery time by WhatsApp or phone before you pay.', 'No se cobra nada ahora. Confirmamos cobertura, existencias, precio final (productos más el costo de envío a tu zona) y hora de entrega por WhatsApp o llamada antes de que pagues.') : t('Nothing is charged now. We confirm stock, the final price (products plus any delivery fee; free over $99 USD) and the delivery time by WhatsApp or phone before you pay.', 'No se cobra nada ahora. Confirmamos existencias, precio final (productos más el envío, si aplica; gratis en pedidos de más de $99 USD) y hora de entrega por WhatsApp o llamada antes de que pagues.')) + '</li><li>' + t('Prescription medicines are only supplied with a valid prescription.', 'Los medicamentos con receta solo se entregan con receta válida.') + '</li><li>' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</li>' : '<li>' + (paying
       ? t('You pay 100% of the services above now, by secure card checkout (Stripe). If we cannot attend you, we refund 100%.', 'Pagas ahora el 100 % de los servicios de arriba, con pago seguro con tarjeta (Stripe). Si no podemos atenderte, te reembolsamos el 100 %.')
       : t('Nothing is charged now. Our team confirms the time, the price and how to pay by WhatsApp or phone.', 'No se cobra nada ahora. Nuestro equipo confirma el horario, el precio y la forma de pago por WhatsApp o llamada.')) + '</li>'
       + (paying && unpaid.length ? '<li>' + t('Not charged now, our team quotes and confirms it: ', 'No se cobra ahora, nuestro equipo lo cotiza y confirma: ') + esc(unpaid.join(', ')) + '.</li>' : '')
@@ -669,6 +679,11 @@
     var s = q.get('service'), drip = q.get('drip'), qty = Math.max(1, Math.min(30, parseInt(q.get('qty') || '1', 10) || 1)), known = DRIPS.some(function (d) { return d.id === drip; });
     if (q.get('where') === 'clinic' || s === 'aesthetic') state.where = 'clinic';   // mobile X-ray is requested from where the guest is staying
     if (known) { state.qty[drip] = qty; entryDrip = drip; }
+    // Several drips chosen in the catalog: ?drips=rapid-hydration:2,beauty-glow:4
+    (q.get('drips') || '').split(',').forEach(function (p) {
+      var a = p.split(':'), n = Math.max(0, Math.min(30, parseInt(a[1], 10) || 0));
+      if (n && DRIPS.some(function (d) { return d.id === a[0]; })) { state.qty[a[0]] = n; known = true; }
+    });
     if (q.get('group')) { ENTRY = 'group'; state.guests = known ? qty : q.get('qty') ? qty : GROUP_MIN; }
     else if (known || s === 'iv') ENTRY = 'iv';
     else if (['doctor', 'video', 'pharmacy', 'imaging', 'nurse', 'aesthetic'].indexOf(s) >= 0) ENTRY = s;

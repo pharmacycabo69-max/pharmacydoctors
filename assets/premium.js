@@ -162,8 +162,38 @@
     };
     if(place) place.addEventListener('click',function(e){
       var b=e.target.closest&&e.target.closest('button'); if(!b) return;
-      setWhere(b.getAttribute('data-w')); save(); ev('iv_place',{where:where});
+      setWhere(b.getAttribute('data-w')); save(); ev('iv_place',{where:where}); if(typeof paint==='function') paint();
     });
+    // Several guests: a stepper on every card and one summary with the estimated total. The booking page and the
+    // server recompute it; NAD+ is listed apart because it is only requested (doctor's assessment first).
+    var multiB=sec.querySelector('.iv-multi-t'), sum=sec.querySelector('.iv-sum'), qty={}, multiOn=false;
+    var GP=+grid.getAttribute('data-gp')||119, GM=+grid.getAttribute('data-gm')||6;
+    var M=es?{iv:' suero',ivs:' sueros',grp:'precio de grupo aplicado',more:function(n){return 'agrega '+n+' más en hotel o villa y cada uno baja a $'+GP},nad:function(n){return 'NAD+ ×'+n+' aparte, con valoración médica (no se cobra al reservar)'},add:'Agregar un ',rem:'Quitar un ',g:'Cantidad de '}
+      :{iv:' IV',ivs:' IVs',grp:'group price applied',more:function(n){return 'add '+n+' more at a hotel or villa and each drops to $'+GP},nad:function(n){return 'NAD+ ×'+n+' apart, after the doctor’s assessment (not charged at booking)'},add:'Add one ',rem:'Remove one ',g:'Quantity of '};
+    var paint=function(){
+      if(!sum) return;
+      var n=0,elig=0,rev=0,usd=0,ids=[];
+      cards.forEach(function(c){var id=c.getAttribute('data-id'),q=qty[id]||0,o=c.querySelector('.iv-qty output'); if(o) o.textContent=q; if(!q) return; n+=q; ids.push(id+':'+q); if(c.hasAttribute('data-review')) rev+=q; else elig+=q});
+      var grp=where==='door'&&elig>=GM;
+      cards.forEach(function(c){var q=qty[c.getAttribute('data-id')]||0; if(q&&!c.hasAttribute('data-review')) usd+=q*(grp?GP:+c.getAttribute(where==='clinic'?'data-clinic':'data-door'))});
+      sum.hidden=!(multiOn&&n>0); document.body.classList.toggle('iv-sum-on',!sum.hidden);
+      var t=[]; if(elig) t.push(elig+(elig===1?M.iv:M.ivs)+' · $'+usd+' USD'); if(grp) t.push(M.grp); else if(where==='door'&&elig>=3&&elig<GM) t.push(M.more(GM-elig)); if(rev) t.push(M.nad(rev));
+      sum.querySelector('[data-sum]').textContent=t.join(' · ');
+      sum.querySelector('a').setAttribute('href',(es?'/es/reservar/':'/book/')+'?drips='+ids.join(',')+(where==='clinic'?'&where=clinic':''));
+    };
+    if(multiB&&sum){
+      cards.forEach(function(c){
+        var btns=c.querySelector('.iv-btns'), name=txt(c,'h3'); if(!btns) return;
+        var d=document.createElement('div'); d.className='iv-qty'; d.setAttribute('role','group'); d.setAttribute('aria-label',M.g+name);
+        d.innerHTML='<button type="button" data-q="-1" aria-label="'+M.rem+esc(name)+'">&minus;</button><output>0</output><button type="button" data-q="1" aria-label="'+M.add+esc(name)+'">+</button>';
+        btns.parentNode.insertBefore(d,btns);
+        d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button'); if(!b) return; var id=c.getAttribute('data-id'); qty[id]=Math.max(0,Math.min(30,(qty[id]||0)+(+b.getAttribute('data-q')))); paint()});
+      });
+      multiB.addEventListener('click',function(){
+        multiOn=multiB.getAttribute('aria-pressed')!=='true'; multiB.setAttribute('aria-pressed',String(multiOn)); grid.classList.toggle('multi-on',multiOn);
+        if(!multiOn) qty={}; paint(); ev('iv_multi',{on:multiOn?1:0});
+      });
+    }
     var init=null, need=null;
     try{init=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch(e){}
     try{need=new URLSearchParams(location.search).get('need')}catch(e){}

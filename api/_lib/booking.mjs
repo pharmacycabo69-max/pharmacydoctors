@@ -55,10 +55,15 @@ export function parseBooking(raw) {
   booking.videoOnly = booking.video && !booking.cart.doctor && !Object.values(booking.cart.drips).some((q) => Number(q) > 0) && !booking.pharmacy && !booking.nurse && !booking.imaging && !booking.aesthetics.length;
   if (((where === 'door' && !booking.videoOnly) || booking.pharmacy) && (!booking.area || !booking.address)) return { ok: false, error: 'address required', field: 'address' };
   if (!booking.date || !booking.time) return { ok: false, error: 'date and time required', field: 'date' };
+  // La Paz, Costa Palmas and the East Cape are pharmacy delivery only, quoted by the team (owner, 2026-12-11).
+  booking.regional = REGIONAL_AREA.test(booking.area);
+  if (booking.regional && (priced.lines.length || priced.review.length || booking.video || booking.nurse || booking.imaging || booking.aesthetics.length || booking.cart.doctor)) return { ok: false, error: 'pharmacy delivery only in this area', field: 'area' };
   const requested = priced.review.length || booking.video || booking.pharmacy || booking.nurse || booking.aesthetics.length || booking.imaging;
   if (!priced.lines.length && !requested) return { ok: false, error: 'choose a service', field: 'items' };
   return { ok: true, booking, priced };
 }
+
+export const REGIONAL_AREA = /La Paz|Costa Palmas|La Ribera|East Cape|Cabo del Este/i;
 
 /** The team email: everything the team needs to attend the booking. Goes only to the team, never to Stripe. */
 export function teamEmail(ref, bk, priced, charging, tipC) {
@@ -86,6 +91,7 @@ export function teamEmail(ref, bk, priced, charging, tipC) {
     `Folio: ${ref}`,
     `Dónde: ${bk.videoOnly ? 'Videoconsulta (en línea)' : bk.where === 'door' ? `${bk.area} — ${bk.address}` : 'Clínica del centro'}`,
     ...(bk.pharmacy && bk.where === 'clinic' ? [`Entrega de farmacia: ${bk.area} — ${bk.address}`] : []),
+    ...(bk.regional ? ['ZONA REGIONAL: confirmar cobertura y cotizar el envío a mano. No aplica el envío gratis ni los tiempos de Los Cabos.'] : []),
     `Horario preferido (hora de Cabo, SIN confirmar): ${bk.date} · ${bk.time}`,
     ...(bk.guests ? [`Personas en el grupo: ${bk.guests}`] : []),
     '',
