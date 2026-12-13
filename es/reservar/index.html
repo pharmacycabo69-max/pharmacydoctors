@@ -307,7 +307,6 @@ body{padding-bottom:76px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 <link rel="stylesheet" href="/assets/pages.css">
-<link rel="stylesheet" href="/assets/booking.css">
 <link rel="stylesheet" href="/assets/premium.css">
 <script src="/assets/premium.js" defer></script>
 <link rel="stylesheet" href="/assets/v5.css">
@@ -354,34 +353,28 @@ body{padding-bottom:76px}
 </div>
 <!--/pd5:header-->
 
-<main id="main">
-<div class="wrap crumbs"><a href="/es/">Inicio</a> &rsaquo; <span>Reservar</span></div>
-<section class="sec" style="padding-top:28px"><div class="wrap">
-  <div class="sec-head bk-hero" style="margin-bottom:26px"><span class="eyebrow">Reserva en línea &middot; todos los días &middot; pago seguro al reservar</span>
-  <h1 style="font-size:clamp(2rem,4.2vw,3rem);margin:14px 0 10px">Reserva tu suero, doctor o farmacia en Los Cabos</h1>
-  <p>Elige tu servicio y tu horario preferido. Nuestro equipo confirma la hora por WhatsApp o llamada. Grupos de 6+: <b>$119 por persona, IVA incluido</b>.</p></div>
-  <div id="bk-app"><noscript><p>Activa JavaScript para reservar en línea, o escríbenos por <a href="https://wa.me/526242261023?text=Hola%2C%20quiero%20reservar%20en%20Cabo.">WhatsApp</a>.</p></noscript></div>
+<main id="main" data-service="booking">
+<div class="w5 crumbs"><a href="/es/">Inicio</a> &rsaquo; <span>Reservar</span></div>
+<section class="s5 bk5-page" aria-labelledby="bk-h" style="padding-top:18px"><div class="w5">
+  <h1 id="bk-h" class="bk5-h1">Reserva tu visita</h1>
+  <p class="bk5-lead">Sueroterapia, doctor o farmacia a domicilio en Los Cabos, en un formulario corto. Confirmamos tu horario por teléfono o WhatsApp.</p>
+  <div id="bk-app"><noscript><p>Activa JavaScript para reservar en línea, o escríbenos por <a href="https://wa.me/526242261023">WhatsApp</a>.</p></noscript></div>
 </div></section>
-<section class="trust" aria-label="Por qué confían en nosotros">
-  <ul>
-    <li><svg><use href="#i-shield"/></svg><span>Doctores con cédula<span>Cédula profesional en cada perfil</span></span></li>
-    <li><svg><use href="#i-nurse"/></svg><span>Enfermeras y doctores con cédula<span>Equipo bilingüe</span></span></li>
-    <li><svg><use href="#i-drop"/></svg><span>Material estéril de un solo uso<span>Sueros sellados de grado médico</span></span></li>
-    <li><svg><use href="#i-chat"/></svg><span>24/7 por WhatsApp<span>Español o inglés</span></span></li>
-    <li><svg><use href="#i-card"/></svg><span>Precios en USD<span>Aceptamos tarjetas</span></span></li>
+<section class="s5 s5-alt" aria-label="Por qué confían en nosotros"><div class="w5">
+  <ul class="trust5">
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span><b>Con cédula en México</b>Doctores con cédula profesional verificable</span></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/></svg><span><b>Español e inglés</b>Por WhatsApp, por teléfono y en persona</span></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg><span><b>USD, IVA incluido</b>Pago seguro con Stripe; nunca vemos tu tarjeta</span></li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1018 0 9 9 0 00-18 0z"/><path d="M9 12l2 2 4-4"/></svg><span><b>Reembolso del 100 %</b>Si no podemos atenderte</span></li>
   </ul>
-</section>
-<section class="sec" aria-labelledby="rv-h"><div class="wrap">
-  <div class="sec-head"><span class="eyebrow">Lo que dicen nuestros pacientes</span><h2 id="rv-h">La confianza de visitantes en todo Los Cabos</h2><div class="rv-score"><b>&#9733;&#9733;&#9733;&#9733;&#9733;</b>4.9 de calificación promedio</div></div>
-  <div class="reviews"><figure class="rv"><div class="rv-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><blockquote>&ldquo;Saved my Cabo trip. I crawled out of bed for the wedding photos thinking I was done, the nurse showed up in 40 minutes, and by lunch I was back at the pool.&rdquo;</blockquote><figcaption><span class="rv-av" aria-hidden="true">MB</span><span class="rv-who">Mike B. &middot; Hangover Rescue IV<span>Dallas, TX &middot; Stayed at The Cape</span><span class="rv-ver">Paciente verificado</span></span></figcaption></figure>
-<figure class="rv"><div class="rv-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><blockquote>&ldquo;My husband was hit by a bug 24 hours before our flight. Nurse came at 10pm, IV done by 11. He flew home symptom-free. Genuine save.&rdquo;</blockquote><figcaption><span class="rv-av" aria-hidden="true">JR</span><span class="rv-who">Jennifer R. &middot; Immunity Armor IV<span>Seattle, WA &middot; Stayed at Montage Los Cabos</span><span class="rv-ver">Paciente verificado</span></span></figcaption></figure>
-<figure class="rv"><div class="rv-stars" aria-label="5 out of 5 stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><blockquote>&ldquo;Bride and four bridesmaids did the drip the morning before the wedding. The photographer literally asked what we were using. Worth every dollar.&rdquo;</blockquote><figcaption><span class="rv-av" aria-hidden="true">OC</span><span class="rv-who">Olivia C. &middot; Beauty Glow IV<span>Austin, TX &middot; Married at Flora Farms</span><span class="rv-ver">Paciente verificado</span></span></figcaption></figure></div>
-  <div class="rv-photos"><p class="rv-ph-h">Fotos reales de nuestras visitas en Los Cabos</p><div class="rv-ph-row"><figure><img src="/wp-content/uploads/real-iv/real-iv-terrace-villa.jpg" alt="Terraza de villa con vista al mar &ndash; Pharmacy &amp; Doctors Los Cabos" width="765" height="1020" loading="lazy"><figcaption>Terraza de villa con vista al mar</figcaption></figure><figure><img src="/wp-content/uploads/real-iv/real-iv-poolside.jpg" alt="Junto a la alberca, con enfermera &ndash; Pharmacy &amp; Doctors Los Cabos" width="765" height="1020" loading="lazy"><figcaption>Junto a la alberca, con enfermera</figcaption></figure><figure><img src="/wp-content/uploads/real-iv/real-iv-living-room.jpg" alt="Sesión de grupo en una casa &ndash; Pharmacy &amp; Doctors Los Cabos" width="765" height="1020" loading="lazy"><figcaption>Sesión de grupo en una casa</figcaption></figure><figure><img src="/wp-content/uploads/real-iv/real-iv-sterile-set.jpg" alt="Material estéril de un solo uso &ndash; Pharmacy &amp; Doctors Los Cabos" width="765" height="1020" loading="lazy"><figcaption>Material estéril de un solo uso</figcaption></figure></div></div>
 </div></section>
-<section class="sec faq-sec" aria-labelledby="faq-h"><div class="wrap"><div class="sec-head"><span class="eyebrow">Preguntas frecuentes</span><h2 id="faq-h">Reservas: preguntas frecuentes</h2></div><div class="faq"><details><summary>¿Tengo que pagar al reservar?</summary><p>Sí. Los sueros y las consultas médicas se pagan completos al reservar, con pago seguro con tarjeta (Stripe) y propina opcional. Si no podemos atenderte, te reembolsamos el 100 %. La videoconsulta, la farmacia, la enfermería, la estética y los estudios de imagen los confirma y cotiza nuestro equipo, por eso no se cobran en línea. También puedes reservar por WhatsApp.</p></details>
+<section class="s5" aria-labelledby="faq-h"><div class="w5">
+  <h2 id="faq-h">Reservas: preguntas frecuentes</h2>
+  <div class="faq5"><details><summary>¿Tengo que pagar al reservar?</summary><p>Sí. Los sueros y las consultas médicas se pagan completos al reservar, con pago seguro con tarjeta (Stripe) y propina opcional. Si no podemos atenderte, te reembolsamos el 100 %. La videoconsulta, la farmacia, la enfermería, la estética y los estudios de imagen los confirma y cotiza nuestro equipo, por eso no se cobran en línea. También puedes reservar por WhatsApp.</p></details>
 <details><summary>¿Cómo confirman mi reserva?</summary><p>Recibimos tu solicitud al instante y te confirmamos por WhatsApp o llamada. También puedes enviarla por WhatsApp al terminar.</p></details>
 <details><summary>¿Puedo reservar para un grupo?</summary><p>Sí. Agrega un suero por persona; con 6 o más en la misma ubicación, el precio baja automáticamente a $119 por persona, IVA incluido.</p></details>
-<details><summary>¿Puedo reservar antes de llegar a Los Cabos?</summary><p>Sí, puedes elegir cualquier fecha de los próximos 90 días.</p></details></div></div></section>
+<details><summary>¿Puedo reservar antes de llegar a Los Cabos?</summary><p>Sí, puedes elegir cualquier fecha de los próximos 90 días.</p></details></div>
+</div></section>
 </main>
 
 <!--pd5:footer-->
