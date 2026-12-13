@@ -125,7 +125,10 @@ const FONT = '<link href="https://fonts.googleapis.com/css2?family=Public+Sans:w
 
 export function applyChrome(s, url) {
   const L = /<html lang="es/i.test(s) ? 'es' : 'en';
-  const langHref = ((/data-lang-switch[^>]*href="([^"]+)"/.exec(s) || /href="([^"]+)"[^>]*data-lang-switch/.exec(s)) || [])[1] || (L === 'es' ? '/' : '/es/');
+  // The other language's URL: the page's own hreflang alternate first (it is the source of truth for SEO),
+  // then an older switch link, then that language's home.
+  const altRe = new RegExp(`<link rel="alternate" hreflang="${L === 'es' ? 'en' : 'es'}" href="https://www\\.pharmacydoctors\\.com([^"]*)"`);
+  const langHref = (altRe.exec(s) || /class="h5-lang" href="([^"]+)"/.exec(s) || /data-lang-switch[^>]*href="([^"]+)"/.exec(s) || [])[1] || (L === 'es' ? '/' : '/es/');
   const cur = url;
   const block = (name, html) => `<!--pd5:${name}-->\n${html}\n<!--/pd5:${name}-->`;
   const swap = (name, html, legacy) => {
