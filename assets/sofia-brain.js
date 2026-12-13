@@ -1,168 +1,241 @@
-/* Sofia concierge — client-side replies (no backend needed), English + Spanish.
-   Routes visitors to the right service with real prices and a WhatsApp / phone handoff.
-   It never gives medical advice; anything clinical goes to the team. */
-(function () {
-  var WA = '526242261023';
-  var PHONE = '+526242261023';
-  var PHONE_TXT = '+52 624 226 1023';
-  var ADDRESS = 'Francisco I. Madero, Centro, 23450 Cabo San Lucas, B.C.S';
+/* Sofia, PharmacyDoctors' virtual concierge: replies in the browser (no backend), English and Spanish. V5 (2026-12-13).
+   - Language: the page decides. Free text switches only when it is clearly the other language; words both
+     languages share (doctor, hotel, Los Cabos, IV, NAD+, Botox) never switch it.
+   - Intents are checked in a fixed priority order (emergency first, then a specific service before a generic
+     price question), with word boundaries, so "medication" is pharmacy and never a doctor visit.
+   - Every reply is short and carries actions with stable ids that the chat turns into buttons:
+       open_booking {service, where, drip} · open_iv_catalog · open_group_catalog · open_aesthetic_catalog
+       open_whatsapp {topic, treatment} · call · open_link {href} · menu
+   - It never diagnoses, prescribes, doses, confirms stock or arrival times, or confirms insurance coverage.
+   - Nothing typed here is sent anywhere: not to analytics, not into links.
+   Tests: tests/sofia-brain.test.mjs */
+(function (root) {
+  'use strict';
+  var WA = '526242261023', PHONE = '+526242261023', PHONE_TXT = '+52 624 226 1023';
   var MAPS = 'https://www.google.com/maps/search/?api=1&query=Francisco+I.+Madero%2C+Centro%2C+23450+Cabo+San+Lucas%2C+B.C.S.';
-  function wa(text) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); }
+  // Prices in USD, tax included: the same figures as /prices/, assets/booking.js and api/_lib/catalog.mjs.
+  var P = { doctor: 189, clinic: 99, video: 59, iv: 159, ivClinic: 129, group: 119, groupMin: 6, nad: 279, freeDelivery: 99,
+    lips: 600, botox: 550, botoxSmall: 170, rejuv: 300, pn: 350, cosmelan: 1500 };
 
-  var DRIPS = {
-    hydration: { title: 'Rapid Hydration IV', url: '/rapid-hydration/', clinic: '$129', mobile: '$159', color: '#0ea5e9',
-      en: 'Fluids and electrolytes for sun, heat, travel or a long day out.', es: 'Líquidos y electrolitos para sol, calor, viaje o un día largo.' },
-    hangover: { title: 'Hangover Rescue IV', url: '/hangover-rescue/', clinic: '$129', mobile: '$159', color: '#f59e0b',
-      en: 'Rehydration, vitamins and anti-nausea support so you can enjoy the rest of your trip.', es: 'Rehidratación, vitaminas y apoyo contra náusea para disfrutar el resto del viaje.' },
-    myers: { title: 'Myers Cocktail IV', url: '/myers-cocktail/', clinic: '$129', mobile: '$159', color: '#22c55e',
-      en: 'The classic wellness drip: hydration plus a vitamin and mineral blend.', es: 'El suero clásico de bienestar: hidratación con vitaminas y minerales.' },
-    immunity: { title: 'Immunity Armor IV', url: '/immunity-armor/', clinic: '$129', mobile: '$159', color: '#14b8a6',
-      en: 'High-dose vitamin C, zinc and antioxidants.', es: 'Vitamina C en dosis alta, zinc y antioxidantes.' },
-    energy: { title: 'Energy & B12 IV', url: '/energy-b12/', clinic: '$129', mobile: '$159', color: '#a855f7',
-      en: 'A B-complex recharge for jet lag and low energy.', es: 'Complejo B para jet lag y poca energía.' },
-    performance: { title: 'Performance & Recovery IV', url: '/performance-recovery/', clinic: '$129', mobile: '$159', color: '#ef4444',
-      en: 'Rehydrate and recover after golf, fishing, training or a big day.', es: 'Recuperación después de golf, pesca, entrenamiento o un día intenso.' },
-    beauty: { title: 'Beauty Glow IV', url: '/beauty-glow/', clinic: '$129', mobile: '$159', color: '#ec4899',
-      en: 'Hydration with antioxidants for skin and glow.', es: 'Hidratación con antioxidantes para la piel.' }
+  // Prepared WhatsApp messages (never the visitor's own words).
+  var MSG = {
+    pharmacy: ['Hi PharmacyDoctors! I need pharmacy delivery in Los Cabos. Could you please confirm availability, the total including delivery, and the estimated delivery time?',
+      '¡Hola, PharmacyDoctors! Necesito una entrega de farmacia en Los Cabos. ¿Me podrían confirmar disponibilidad, precio total con envío y tiempo estimado de entrega?'],
+    lips: ["Hi PharmacyDoctors! I'm interested in lip fillers. Could you please confirm pricing and availability for an in-person evaluation in Cabo San Lucas?",
+      '¡Hola, PharmacyDoctors! Me interesa el relleno de labios. ¿Me podrían confirmar precio y disponibilidad para una valoración presencial en Cabo San Lucas?'],
+    botox: ["Hi PharmacyDoctors! I'm interested in Botox treatment. Could you please send me information about pricing and available appointments?",
+      '¡Hola, PharmacyDoctors! Me interesa el tratamiento con bótox. ¿Me podrían enviar información sobre precios y citas disponibles?'],
+    rejuvenation: ["Hi PharmacyDoctors! I'm interested in facial rejuvenation treatments. Could you please provide more information and appointment availability?",
+      '¡Hola, PharmacyDoctors! Me interesan los tratamientos de rejuvenecimiento facial. ¿Me podrían dar más información y disponibilidad de citas?'],
+    brightening: ["Hi PharmacyDoctors! I'm interested in your skin brightening treatments. Could you please confirm pricing and availability for an evaluation?",
+      '¡Hola, PharmacyDoctors! Me interesan sus tratamientos de aclaramiento facial. ¿Me podrían confirmar precio y disponibilidad para una valoración?'],
+    aesthetic: ["Hi PharmacyDoctors! I'm interested in aesthetic medicine but I'm not sure which treatment is right for me. Could you help me choose and tell me about availability for an evaluation?",
+      '¡Hola, PharmacyDoctors! Me interesa la medicina estética, pero no sé qué tratamiento es para mí. ¿Me ayudan a elegir y me dicen la disponibilidad para una valoración?'],
+    doctor: ["Hi PharmacyDoctors! I'd like a doctor visit at my hotel in Los Cabos.", '¡Hola, PharmacyDoctors! Quiero una visita del doctor en mi hotel en Los Cabos.'],
+    group: ["Hi PharmacyDoctors! I'd like to book IV therapy for a group in Los Cabos.", '¡Hola, PharmacyDoctors! Quiero reservar sueros para un grupo en Los Cabos.'],
+    team: ['Hi PharmacyDoctors! I have a question.', '¡Hola, PharmacyDoctors! Tengo una pregunta.'],
+    urgent: ['Hi PharmacyDoctors! I need urgent help in Los Cabos.', '¡Hola, PharmacyDoctors! Necesito ayuda urgente en Los Cabos.']
   };
+  function waUrl(topic, lang) { var m = MSG[topic] || MSG.team; return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(m[lang === 'es' ? 1 : 0]); }
 
-  var L = 'en';
-  function t(en, es) { return L === 'es' ? es : en; }
-  function card(key) {
-    var d = DRIPS[key];
-    return { title: d.title, url: d.url, short: d[L], tier_color: d.color,
-      price_clinic: d.clinic + ' tax incl.', price_mobile: d.mobile + ' tax incl.',
-      wa_prefill: wa(t("Hi! I'd like to book a ", 'Hola, quiero reservar un ') + d.title + t(' in Cabo.', ' en Cabo.')) };
+  // ---------- text ----------
+  function clean(s) {
+    // No control characters; accents folded for matching (ñ kept as n).
+    return String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 500);
   }
-  function info(title, url, short, color, prefill, pm, pc) {
-    var c = { title: title, url: url, short: short, tier_color: color || '#0f766e', wa_prefill: wa(prefill) };
-    if (pm) c.price_mobile = pm; if (pc) c.price_clinic = pc; return c;
+  // Words that belong to one language only. Shared words (doctor, hotel, IV, NAD, botox, los cabos, clinic/clinica…) are in neither.
+  var ES_ONLY = /\b(hola|buen[oa]s|necesito|necesitamos|quiero|queremos|quisiera|cuanto|cuanta|cuesta|cuestan|precios?|sueros?|sueroterapia|farmacia|medicinas?|medicamentos?|medic[oa]s?|doctora|telefono|numero|llamar|direccion|ubicacion|donde|horario|abren|cierran|grupo|despedida|boda|resaca|cruda|gracias|favor|enfermera|fiebre|dolor|estomago|somos|personas?|tengo|estoy|estamos|hablar|alguien|aqui|manana|hoy|un|una|unos|para|con|que|mi|mis|nos|ustedes|seis|siete|ocho|nueve|diez|labios|relleno|estetica|aclaramiento|manchas|cotizacion|entrega|domicilio|receta|seguro|aceptan|pago|pagar|tarjeta|efectivo|cancelar|reembolso|cubren|llegan|cerca|ayuda|urgente|clinica|videoconsulta|tambien|como|cual|esta|estan)\b/g;
+  var EN_ONLY = /\b(hi|hello|hey|need|needs|want|would|like|my|the|how|much|what|where|when|is|are|do|does|can|could|you|your|we|i|me|to|at|for|of|and|with|please|price|prices|cost|delivered|delivery|deliver|medication|medications|medicine|medicines|pharmacy|people|guests|group|talk|speak|person|someone|human|accept|insurance|card|pay|cancel|refund|open|hours|thanks|thank|lip|lips|fillers?|skin|brightening|rejuvenation|aesthetic|treatment|six|seven|eight|nine|ten|help|urgent|near|clinic|video|call|phone|number|address|located)\b/g;
+  function count(re, s) { var m = s.match(re); return m ? m.length : 0; }
+  function detectLang(msg, current) {
+    current = current === 'es' ? 'es' : 'en';
+    var raw = String(msg || ''), s = clean(raw);
+    var es = count(ES_ONLY, s) + (/[¿¡ñ]/i.test(raw) ? 2 : /[áéíóú]/i.test(raw) ? 1 : 0), en = count(EN_ONLY, s);
+    if (es > en) return 'es';
+    if (en > es) return 'en';
+    return current;                       // ambiguous: keep the language in use
   }
-  function chips() { return L === 'es'
-    ? ['💧 Suero de hidratación', '🤕 Cruda / resaca', '🩺 Doctor al hotel', '💊 Farmacia a domicilio', '👥 Precio para grupos', '📞 Teléfono']
-    : ['💧 Hydration IV', '🤕 Hangover help', '🩺 Doctor to my hotel', '💊 Pharmacy delivery', '👥 Group rates', '📞 Phone number']; }
 
-  var ES_WORDS = /\b(hola|buen[oa]s|necesito|quiero|quisiera|cu[aá]nto|cuesta|precio|precios|suero|sueros|farmacia|medicina|medicamento|doctora?|m[eé]dico|tel[eé]fono|n[uú]mero|llamar|direcci[oó]n|ubicaci[oó]n|d[oó]nde|horario|abren|grupo|despedida|boda|resaca|cruda|gracias|por favor|enfermera|ni[ñn]o|fiebre|dolor|est[oó]mago|hotel en|yate|reservar|antes de llegar)\b/;
-  function has(m, re) { return re.test(m); }
-
-  window.pdSofiaReply = function (msg) {
-    var m = String(msg || '').toLowerCase();
-    L = (has(m, ES_WORDS) || has(m, /\b(que|para|una|con|los|las|del|por|tengo|somos|estoy|estamos|personas|mi|mis|nos|ustedes|aqu[ií]|ma[ñn]ana|hoy)\b/) || /[ñáéíóú¿¡]/.test(m)) ? 'es' : 'en';
-    var r = { ok: true, reply: '', cards: [], escalate: false, phone: PHONE, whatsapp: wa(t('Hi! I need help in Cabo.', 'Hola, necesito ayuda en Cabo.')), quick_replies: [] };
-
-    if (has(m, /chest pain|can'?t breathe|cannot breathe|not breathing|unconscious|seizure|stroke|heavy bleeding|overdose|dolor de pecho|no puede respirar|no respira|inconsciente|convulsi|sangrado|sobredosis|emergenc/)) {
-      r.reply = t('If this is a life-threatening emergency, call 911 right now. For urgent care at your hotel or villa, call or WhatsApp us at ' + PHONE_TXT + ' and we will dispatch a doctor.',
-                  'Si es una emergencia que pone en riesgo la vida, llama al 911 ahora mismo. Para atención urgente en tu hotel o villa, llámanos o escríbenos por WhatsApp al ' + PHONE_TXT + ' y enviamos un doctor.');
-      r.escalate = true; r.whatsapp = wa(t('URGENT: I need a doctor now in Cabo. My location is: ', 'URGENTE: necesito un doctor ahora en Cabo. Mi ubicación es: '));
-      return r;
-    }
-    if (has(m, /phone|number|call you|call me|contact|whats ?app|tel[eé]fono|n[uú]mero|celular|contacto|llamar|marcar/)) {
-      r.reply = t('Our number for calls and WhatsApp is ' + PHONE_TXT + ' — we answer 24/7 in English and Spanish.',
-                  'Nuestro número para llamadas y WhatsApp es ' + PHONE_TXT + ' — atendemos 24/7 en español e inglés.');
-      r.escalate = true; return r;
-    }
-    if (has(m, /email|e-mail|correo|mail/)) {
-      r.reply = t('We answer by WhatsApp only: ' + PHONE_TXT + ' (24/7).', 'Atendemos solo por WhatsApp: ' + PHONE_TXT + ' (24/7).');
-      r.escalate = true; return r;
-    }
-    if (has(m, /human|person|real person|agent|nurse now|talk to|speak to|hablar con|persona real|asesor|agente/)) {
-      r.reply = t('Of course. Our bilingual team answers 24/7 at ' + PHONE_TXT + ' by WhatsApp or phone. Send your location and what you need.',
-                  'Claro. Nuestro equipo bilingüe atiende 24/7 al ' + PHONE_TXT + ' por WhatsApp o llamada. Envía tu ubicación y lo que necesitas.');
-      r.escalate = true; return r;
-    }
-    if (has(m, /group|bachelor|bachelorette|wedding|bride|party of|friends|team|corporate|retreat|grupo|despedida|boda|novia|amigos|evento|varias personas/)) {
-      r.reply = t('Group rate: for groups of 6 or more people, IV drips are $119 USD per person, tax included, at your villa, hotel or yacht. Perfect for bachelor/bachelorette parties, weddings and villa groups. Book ahead so we send enough nurses.',
-                  'Precio de grupo: para grupos de 6 personas o más, el suero cuesta $119 USD por persona, IVA incluido, en tu villa, hotel o yate. Ideal para despedidas, bodas y grupos en villa. Reserva con anticipación para enviar suficientes enfermeras.');
-      r.cards = [info(t('Group IV therapy', 'Sueros para grupos'), '/group-iv-therapy-cabo/', t('6+ people · $119 USD per person, tax included · nurses come to you', '6+ personas · $119 USD por persona, IVA incluido · las enfermeras van a ti'), '#be185d',
-        t("Hi! I'd like to book IVs for a group in Cabo. We are __ people on (date): ", 'Hola, quiero reservar sueros para un grupo en Cabo. Somos __ personas el día: '), '$119 / person (tax incl.)')];
-      return r;
-    }
-    if (has(m, /before (we|i) (arrive|land|get)|book ahead|in advance|advance booking|pre-?book|arriv|flight|landing|from the us|antes de llegar|reservar antes|con anticipaci[oó]n|llegamos|vuelo/)) {
-      r.reply = t('Yes — you can book before you land. Message us with your arrival date, where you are staying and what you need, and we will confirm the time. You can also book online: IV drips and doctor visits are paid when you book, with a 100% refund if we cannot attend you.',
-                  'Sí, puedes reservar antes de llegar. Escríbenos con tu fecha de llegada, dónde te hospedas y qué necesitas, y te confirmamos el horario. También puedes reservar en línea: los sueros y las consultas médicas se pagan al reservar, con reembolso del 100 % si no podemos atenderte.');
-      r.cards = [info(t('Book before you arrive', 'Reserva antes de llegar'), '/book-before-you-arrive/', t('Plan your IV, doctor or pharmacy order from home', 'Planea tu suero, doctor o farmacia desde casa'), '#0369a1',
-        t("Hi! We arrive in Cabo on (date) and would like to book: ", 'Hola, llegamos a Cabo el (fecha) y queremos reservar: '))];
-      return r;
-    }
-    if (has(m, /address|location|where are you|clinic|directions|map|located|direcci[oó]n|ubicaci[oó]n|d[oó]nde est[aá]n|cl[ií]nica|mapa|c[oó]mo llego/)) {
-      r.reply = t('Our clinic is at ' + ADDRESS + '. Clinic hours are 9 AM–11 PM. We also come to you anywhere in Los Cabos.',
-                  'Nuestra clínica está en ' + ADDRESS + '. Horario de clínica 9:00–23:00. También vamos a donde estés en Los Cabos.');
-      r.cards = [info(t('Directions to the clinic', 'Cómo llegar a la clínica'), MAPS, ADDRESS, '#0f766e', t("Hi! I'd like to visit your clinic.", 'Hola, quiero ir a su clínica.'))];
-      return r;
-    }
-    if (has(m, /hour|open|close|24\/7|schedule|horario|abren|cierran|abierto/)) {
-      r.reply = t('We take requests 24/7 by WhatsApp or phone at ' + PHONE_TXT + ', and we confirm the arrival time after you book. Our clinic is open 9 AM–11 PM. Pharmacy delivery runs every day; late-night delivery (10 PM–7 AM) depends on availability.',
-                  'Atendemos solicitudes 24/7 por WhatsApp o llamada al ' + PHONE_TXT + ' y confirmamos la hora de llegada después de reservar. La clínica abre de 9:00 a 23:00. La farmacia entrega todos los días; de 22:00 a 7:00 depende de disponibilidad.');
-      return r;
-    }
-    if (has(m, /pay|card|cash|insurance|invoice|receipt|pago|pagar|tarjeta|efectivo|seguro|factura|recibo/)) {
-      r.reply = t('Prices are in USD (pesos also accepted) and we take cards. You get an itemized invoice you can submit to your travel insurance. IV drips and doctor visits booked online are paid when you book, with a 100% refund if we cannot attend you; pharmacy orders are priced and confirmed before you pay.',
-                  'Los precios son en USD (también aceptamos pesos) y tarjetas. Te damos factura detallada para tu seguro de viaje. Los sueros y las consultas médicas que reservas en línea se pagan al reservar, con reembolso del 100 % si no podemos atenderte; los pedidos de farmacia se cotizan y confirman antes de que pagues.');
-      return r;
-    }
-    if (has(m, /price|cost|how much|rates?|cu[aá]nto|precio|cuesta|tarifa/)) {
-      r.reply = t('All prices include tax. IV drips: $159 USD at your villa, hotel or yacht, or $129 at our clinic. NAD+ IV: $279. Groups of 6+: $119 per person. Doctor visit: $189 at your place, $99 at the clinic, or $59 by video.',
-                  'Todos los precios incluyen IVA. Sueros: $159 USD en tu villa, hotel o yate, o $129 en la clínica. NAD+: $279. Grupos de 6+: $119 por persona. Doctor: $189 a domicilio, $99 en la clínica o $59 por videoconsulta.');
-      r.cards = [card('hydration'), card('hangover'), card('myers')];
-      r.quick_replies = L === 'es' ? ['Ver todos los sueros', '👥 Precio para grupos', '📞 Teléfono'] : ['See all IV drips', '👥 Group rates', '📞 Phone number'];
-      return r;
-    }
-    if (has(m, /all iv|all drips|menu|see all|todos los sueros|men[uú]/)) {
-      r.reply = t('Here is the full IV menu. Every drip is given by a licensed nurse with a sterile, single-use set.', 'Este es el menú completo. Cada suero lo aplica una enfermera certificada con material estéril de un solo uso.');
-      r.cards = ['hydration', 'hangover', 'myers', 'immunity', 'energy', 'performance', 'beauty'].map(card);
-      return r;
-    }
-    if (has(m, /hangover|drunk|drink|party|tequila|resaca|cruda|cruda|cudas?/)) {
-      r.reply = t('Sorry you are feeling rough! Most guests choose Hangover Rescue. We confirm the arrival time after you book.', '¡Lo sentimos! La mayoría elige Hangover Rescue. Confirmamos la hora de llegada después de reservar.');
-      r.cards = [card('hangover'), card('hydration')]; r.quick_replies = chips(); return r;
-    }
-    if (has(m, /doctor|fever|pain|infection|injur|\bcuts?\b|wound|stomach|diarrh|vomit|\bears?\b|throat|rash|sick|m[eé]dic|fiebre|dolor|infecci|herida|est[oó]mago|diarrea|v[oó]mito|garganta|o[ií]do|enferm[oa]/)) {
-      r.reply = t('An English-speaking doctor can come to your hotel, villa or yacht for $189 USD per visit (tax included), see you at our clinic for $99 USD, or by video for $59 USD. Send your location and a short description and we will confirm timing.',
-                  'Un doctor puede ir a tu hotel, villa o yate por $189 USD la visita (IVA incluido), atenderte en la clínica por $99 USD o por videoconsulta por $59 USD. Envía tu ubicación y una breve descripción y te confirmamos el horario.');
-      r.cards = [info(t('House-call doctor', 'Doctor a domicilio'), '/home-doctor-cabo-san-lucas/', t('24/7 at your hotel, villa, Airbnb or yacht', '24/7 en tu hotel, villa, Airbnb o yate'), '#0f766e',
-        t('Hi! I need a doctor at my location in Cabo. Symptoms: ', 'Hola, necesito un doctor en mi ubicación en Cabo. Síntomas: '), '$189 USD', '$99 USD')];
-      r.escalate = true; r.whatsapp = wa(t('Hi! I need a doctor at my location in Cabo.', 'Hola, necesito un doctor en Cabo.')); return r;
-    }
-    if (has(m, /pharmac|medic|prescri|deliver|pill|farmacia|medicina|receta|entrega|pastilla/)) {
-      r.reply = t('We deliver medications and pharmacy essentials to your hotel, villa or yacht, same day when available; we confirm the delivery time with your order. Free delivery on orders over $99 USD. Send a photo of your prescription or the product name.',
-                  'Llevamos medicamentos y productos de farmacia a tu hotel, villa o yate, el mismo día según disponibilidad; confirmamos la hora de entrega con tu pedido. Envío gratis en pedidos de más de $99 USD. Manda foto de la receta o el nombre del producto.');
-      r.cards = [info(t('Pharmacy delivery', 'Farmacia a domicilio'), '/pharmacy-delivery-cabo-san-lucas/', t('Free delivery over $99 · every day', 'Envío gratis desde $99 · todos los días'), '#16a34a',
-        t('Hi! I need pharmacy delivery in Cabo. I need: ', 'Hola, necesito farmacia a domicilio en Cabo. Necesito: '))];
-      return r;
-    }
-    if (has(m, /senior|elder|geriatric|grandm|grandp|\bmom\b|\bdad\b|parent|abuel|adulto mayor|mam[aá]|pap[aá]/)) {
-      r.reply = t('We offer unhurried home visits for seniors living in or visiting Los Cabos: $189 USD per doctor visit at home, tax included.', 'Ofrecemos visitas a domicilio para adultos mayores en Los Cabos: $189 USD por visita del doctor, IVA incluido.');
-      r.cards = [info(t('Senior & geriatric care', 'Atención geriátrica'), '/senior-doctor-cabo/', t('Doctor visits at home for seniors', 'Visitas médicas a domicilio'), '#0f766e',
-        t('Hi! I need geriatric care for a family member in Cabo.', 'Hola, necesito atención geriátrica para un familiar en Cabo.'))];
-      return r;
-    }
-    if (has(m, /nurse|enfermer/)) {
-      r.reply = t('A registered nurse can visit your villa or hotel — single visits or multi-day care plans. We quote on WhatsApp.', 'Una enfermera puede ir a tu villa u hotel — visitas únicas o planes de varios días. Cotizamos por WhatsApp.');
-      r.cards = [info(t('Private nurse care', 'Enfermera privada'), '/private-nurse-care-villa-cabo/', t('Licensed nurses at your villa or hotel', 'Enfermeras certificadas en tu villa u hotel'), '#0ea5e9', t('Hi! I need a private nurse in Cabo.', 'Hola, necesito una enfermera en Cabo.'))];
-      return r;
-    }
-    if (has(m, /yacht|boat|marina|barco|yate|lancha/)) {
-      r.reply = t('Yes, we come on board at the Marina in Cabo San Lucas — IVs, doctor visits and pharmacy provisioning.', 'Sí, subimos a tu yate en la Marina de Cabo San Lucas — sueros, doctor y farmacia.');
-      r.cards = [info(t('Yacht doctor & IV', 'Doctor y sueros en yate'), '/yacht-doctor-iv-therapy-marina-cabo-san-lucas/', 'Marina Cabo San Lucas', '#0369a1', t("Hi! I'd like an IV on our yacht at the Marina.", 'Hola, queremos un suero en nuestro yate en la Marina.'))];
-      return r;
-    }
-    if (has(m, /san jos|sjd|puerto los cabos|corridor|corredor|palmilla|pedregal|chileno|east cape/)) {
-      r.reply = t('Yes — we cover all of Los Cabos: Cabo San Lucas, the Tourist Corridor (Palmilla, Chileno, Cabo Real), San José del Cabo and Puerto Los Cabos. Send your location for an arrival time.',
-                  'Sí, cubrimos todo Los Cabos: Cabo San Lucas, el Corredor Turístico (Palmilla, Chileno, Cabo Real), San José del Cabo y Puerto Los Cabos. Envía tu ubicación para darte tiempo de llegada.');
-      r.cards = [info('San José del Cabo', '/san-jose-del-cabo/', t('IV therapy, doctors and pharmacy delivery', 'Sueros, doctor y farmacia a domicilio'), '#0f766e', t("Hi! I'm in San José del Cabo and need: ", 'Hola, estoy en San José del Cabo y necesito: '))];
-      return r;
-    }
-    if (has(m, /flu|cold|immun|vitamin c|gripe|resfriado|defensas/)) { r.reply = t('Immunity Armor is our go-to for a run-down immune system. If you have a fever, a doctor visit may be better — just ask.', 'Immunity Armor es ideal para las defensas. Si tienes fiebre, quizá conviene una visita del doctor.'); r.cards = [card('immunity')]; return r; }
-    if (has(m, /energy|b12|jet ?lag|tired|fatigue|cansad|energ[ií]a/)) { r.reply = t('Energy & B12 is popular after long flights. Rapid Hydration helps too.', 'Energy & B12 es muy pedido después de vuelos largos. Rapid Hydration también ayuda.'); r.cards = [card('energy'), card('hydration')]; return r; }
-    if (has(m, /skin|beauty|glow|glutathione|piel|belleza/)) { r.reply = t('Beauty Glow combines hydration with antioxidants.', 'Beauty Glow combina hidratación con antioxidantes.'); r.cards = [card('beauty')]; return r; }
-    if (has(m, /golf|fish|sport|workout|train|recover|muscle|\brun\b|deporte|pesca|m[uú]sculo/)) { r.reply = t('Performance & Recovery is made for active days.', 'Performance & Recovery es para días activos.'); r.cards = [card('performance')]; return r; }
-    if (has(m, /hydrat|dehydrat|\bsun\b|heat|thirst|\biv\b|drip|suero|hidrata|deshidrat|calor/)) { r.reply = t('Rapid Hydration is our fastest rehydration drip. Myers Cocktail adds a vitamin blend.', 'Rapid Hydration es nuestro suero de hidratación más rápido. Myers Cocktail agrega vitaminas.'); r.cards = [card('hydration'), card('myers')]; return r; }
-    if (has(m, /myers|wellness|vitamin|vitamina|bienestar/)) { r.reply = t('The Myers Cocktail is our classic wellness drip.', 'El Myers Cocktail es nuestro suero clásico de bienestar.'); r.cards = [card('myers')]; return r; }
-    if (has(m, /thank|gracias/)) { r.reply = t('You are welcome! We are here 24/7 at ' + PHONE_TXT + '.', '¡Con gusto! Estamos 24/7 al ' + PHONE_TXT + '.'); return r; }
-    if (has(m, /^(hi|hello|hey|hola|buen)/)) { r.reply = t('Hi! What can I help you with today?', '¡Hola! ¿En qué te puedo ayudar?'); r.quick_replies = chips(); return r; }
-
-    r.reply = t('I can help you book an IV drip, a doctor, a nurse or pharmacy delivery. For anything else, our team answers 24/7 at ' + PHONE_TXT + ' (WhatsApp or call).',
-                'Te puedo ayudar a reservar un suero, un doctor, una enfermera o farmacia a domicilio. Para cualquier otra cosa, nuestro equipo atiende 24/7 al ' + PHONE_TXT + ' (WhatsApp o llamada).');
-    r.quick_replies = chips(); r.escalate = true; return r;
+  // ---------- intents, in priority order ----------
+  var AES_T = [['lips', /\b(lips?|lip ?fillers?|labios?|relleno de labios|rellenos?)\b/], ['botox', /\b(botox|botulin\w*|toxina|wrinkles?|arrugas?|frown lines?)\b/],
+    ['brightening', /\b(cosmelan|skin brightening|brighten\w*|aclaramiento|aclarar|manchas?|melasma|dark spots?|pigment\w*)\b/], ['rejuvenation', /\b(rejuven\w*|polynucleotides?|polinucleotidos?|radiesse|sculptra|collagen|colageno)\b/]];
+  var DRIP = [['hangover-rescue', /\b(hangover|resaca|cruda|crudo)\b/], ['energy-b12', /\b(b12|jet ?lag|energy|energia|cansad[oa]|tired)\b/], ['immunity-armor', /\b(immun\w*|inmun\w*|defensas)\b/],
+    ['beauty-glow', /\b(beauty glow|glow|glutathione|glutation)\b/], ['performance-recovery', /\b(performance|recovery|golf|workout|recuperacion)\b/], ['myers-cocktail', /\bmyers\b/], ['rapid-hydration', /\b(rapid hydration|dehydrat\w*|deshidrat\w*)\b/]];
+  var NUM = '(\\d+|six|seven|eight|nine|ten|eleven|twelve|several|seis|siete|ocho|nueve|diez|once|doce|varias|varios)';
+  var R = {
+    emergency: /\b(chest pain|can'?t breathe|cannot breathe|not breathing|unconscious|seizure|stroke|heavy bleeding|bleeding a lot|overdose|suicid\w*|anaphyla\w*|dolor de pecho|no puedo respirar|no puede respirar|no respira|inconsciente|convulsi\w*|derrame|sangrado abundante|sangra mucho|sobredosis|emergenc\w*|911)\b/,
+    human: /\b(talk|speak|chat) (to|with) (a |an |someone|somebody|a real|real|your|the)|\b(human|real person|live agent|an agent|agente|asesor\w*|operador\w*)\b|hablar con (una |un |alguien|el |la )|\b(persona real|una persona)\b/,
+    aesthetic: /\b(aesthetic\w*|esthetic\w*|estetic\w*|cosmetic\w*|cosmetica|fillers?|relleno\w*|lips?|labios?|botox|botulin\w*|cosmelan|brighten\w*|aclaramiento|manchas?|melasma|rejuven\w*|polynucleotides?|polinucleotidos?|wrinkles?|arrugas?)\b/,
+    nad: /\bnad\b|nad\+/,
+    group: /\b(group|groups|grupo|grupos|bachelor\w*|bachelorette|wedding|weddings|boda|bodas|despedida|party of|friends|amigos|amigas|retreat|corporate)\b/.source,
+    pharmacy: /\b(pharmac\w*|farmacia\w*|medications?|medicines?|medicamentos?|medicinas?|meds|prescriptions?|receta\w*|pills?|pastillas?|tablets?|refill|drugstore|deliver\w*|entrega\w*)\b/,
+    video: /\b(video|videoconsult\w*|videollamada|telemedicine|telemedicina|online (consult\w*|doctor)|virtual (visit|consult\w*))\b/,
+    nurse: /\b(nurse|enfermer[oa]s?|wound care|curaciones?|injections?|inyecciones?)\b/,
+    imaging: /\b(x-?rays?|rayos ?x|radiograf\w*|imaging)\b/,
+    insurance: /\b(insurance|insured|seguro|seguros|aseguradora|claim|reclamo|blue cross|cigna|aetna|geoblue|allianz)\b/,
+    cancel: /\b(cancel\w*|refund\w*|reembols\w*|reschedul\w*|reprogram\w*)\b/,
+    payment: /\b(pay|paying|payment|card|cards|credit|debit|cash|stripe|pago|pagar|pagos|tarjeta|tarjetas|efectivo|pesos|factura|invoice|receipt|recibo)\b/,
+    location: /\b(where (is|are) (your|the) (clinic|office)|clinic (address|location)|address|located|directions|map|direccion|ubicacion|ubicados|como llego|donde (esta|estan|queda)|mapa)\b/,
+    hours: /\b(hours|open|opening|close|closing|schedule|24\/7|horario|horarios|abren|abierto|cierran)\b/,
+    coverage: /\b(cover|coverage|serve|come to|cabo san lucas|san jose|sjd|corridor|corredor|palmilla|pedregal|chileno|cabo real|puerto los cabos|costa azul|la paz|costa palmas|east cape|la ribera|todos santos|cobertura|cubren|llegan a|van a|yacht|yate|boat|barco|marina)\b/,
+    iv: /\b(iv|ivs|drips?|suero\w*|sueroterapia|infusion\w*|hydrat\w*|hidrata\w*|dehydrat\w*|deshidrat\w*|hangover|resaca|cruda|myers|vitamin\w*|vitamina\w*|b12|immun\w*|glow|recovery|jet ?lag)\b/,
+    doctor: /\b(doctors?|doctora?s?|docs?|physicians?|medic[oa]s?|house ?calls?|home visits?|consulta|consultation|sick|ill|fever|fiebre|pain|dolor|vomit\w*|diarrh\w*|diarrea|infection\w*|infeccion\w*|rash|sarpullido|cough|tos|flu|gripe|enferm[oa]s?|injur\w*|herida\w*|stomach|estomago|ear|oido|throat|garganta|urgent care)\b/,
+    price: /\b(price|prices|pricing|cost|costs|how much|rates?|fee|fees|precio|precios|cuanto|cuesta|cuestan|tarifa\w*|costo)\b/,
+    phone: /\b(phone|number|whats ?app|call you|telefono|numero|celular|whatsapp|contact\w*|contacto)\b/,
+    thanks: /\b(thanks|thank you|thx|gracias)\b/,
+    greet: /^(hi|hello|hey|hola|buen[oa]s|good (morning|afternoon|evening))\b/
   };
-})();
+  var GROUP_RE = new RegExp(R.group + '|\\b' + NUM + '\\s+(people|persons|guests|friends|of us|adults|personas|huespedes|amig[oa]s|adultos)\\b');
+  function treatment(s) { for (var i = 0; i < AES_T.length; i++) if (AES_T[i][1].test(s)) return AES_T[i][0]; return ''; }
+  function drip(s) { for (var i = 0; i < DRIP.length; i++) if (DRIP[i][1].test(s)) return DRIP[i][0]; return ''; }
+
+  function classify(msg) {
+    var s = clean(msg);
+    if (!s) return { intent: 'menu' };
+    if (R.emergency.test(s)) return { intent: 'emergency' };
+    if (R.human.test(s)) return { intent: 'human' };
+    if (R.aesthetic.test(s) && !/\bglow\b/.test(s)) return { intent: 'aesthetic', treatment: treatment(s) };
+    if (R.nad.test(s)) return { intent: 'nad' };
+    if (GROUP_RE.test(s)) return { intent: 'group' };
+    // A doctor visit with a price question is the doctor's price, not the general list.
+    var doc = R.doctor.test(s), iv = R.iv.test(s);
+    if (R.video.test(s)) return { intent: 'video' };
+    // Pharmacy words win unless it is about IVs, or a doctor is asked for without anything to deliver.
+    if (R.pharmacy.test(s) && !iv && (!doc || /\b(deliver\w*|pharmac\w*|farmacia\w*|entrega\w*|refill)\b/.test(s))) return { intent: 'pharmacy' };
+    if (R.insurance.test(s)) return { intent: 'insurance' };
+    if (R.cancel.test(s)) return { intent: 'cancel' };
+    if (R.location.test(s)) return { intent: 'location' };
+    if (R.nurse.test(s)) return { intent: 'nurse' };
+    if (R.imaging.test(s)) return { intent: 'imaging' };
+    if (iv) return { intent: 'iv', drip: drip(s) };
+    if (doc) return { intent: 'doctor', clinic: /\b(clinic|clinica|walk-?in|en la clinica)\b/.test(s) };
+    if (R.payment.test(s)) return { intent: 'payment' };
+    if (R.hours.test(s)) return { intent: 'hours' };
+    if (R.coverage.test(s)) return { intent: 'coverage' };
+    if (R.price.test(s)) return { intent: 'price' };
+    if (R.phone.test(s)) return { intent: 'human' };
+    if (R.thanks.test(s)) return { intent: 'thanks' };
+    if (R.greet.test(s)) return { intent: 'greet' };
+    return { intent: 'unknown' };
+  }
+
+  // ---------- replies (A–P) ----------
+  var DRIP_NAMES = { 'rapid-hydration': 'Rapid Hydration', 'hangover-rescue': 'Hangover Rescue', 'myers-cocktail': 'Myers Cocktail', 'immunity-armor': 'Immunity Armor', 'energy-b12': 'Energy & B12', 'performance-recovery': 'Performance & Recovery', 'beauty-glow': 'Beauty Glow' };
+  function reply(msg, opts) {
+    opts = opts || {};
+    var L = opts.quick ? (opts.lang === 'es' ? 'es' : 'en') : detectLang(msg, opts.lang);
+    function t(en, es) { return L === 'es' ? es : en; }
+    var c = classify(msg), r = { intent: c.intent, lang: L, reply: '', actions: [] };
+    function act(o) { r.actions.push(o); }
+    var WA_TEAM = { action: 'open_whatsapp', topic: 'team', href: waUrl('team', L), label: t('WhatsApp our team', 'WhatsApp al equipo') };
+    var CALL = { action: 'call', href: 'tel:' + PHONE, label: t('Call now', 'Llamar ahora') };
+    switch (c.intent) {
+      case 'emergency':   // O. No booking or payment buttons here.
+        r.reply = t('If this is a life-threatening emergency, call 911 now. For urgent care that is not life-threatening, call our team.', 'Si es una emergencia que pone en riesgo la vida, llama al 911 ahora. Para atención urgente que no pone en riesgo la vida, llama a nuestro equipo.');
+        act({ action: 'call', href: 'tel:911', label: t('Call 911', 'Llamar al 911'), primary: true }); act({ action: 'call', href: 'tel:' + PHONE, label: t('Call our team', 'Llamar al equipo') });
+        break;
+      case 'human':       // N.
+        r.reply = t('Of course. Our bilingual team answers by phone and WhatsApp at ' + PHONE_TXT + '.', 'Claro. Nuestro equipo bilingüe atiende por teléfono y WhatsApp al ' + PHONE_TXT + '.');
+        CALL.primary = true; act(CALL); act(WA_TEAM);
+        break;
+      case 'aesthetic': { // E.
+        var tr = c.treatment;
+        var A = {
+          lips: t('Lip fillers have a reference price of $' + P.lips + ' USD.', 'El relleno de labios tiene un precio de referencia de $' + P.lips + ' USD.'),
+          botox: t('Botox for the upper face has a reference price of $' + P.botox + ' USD; smaller areas start at $' + P.botoxSmall + '.', 'El bótox del tercio superior tiene un precio de referencia de $' + P.botox + ' USD; las zonas pequeñas, desde $' + P.botoxSmall + '.'),
+          rejuvenation: t('Facial rejuvenation starts at $' + P.rejuv + ' USD (polynucleotides $' + P.pn + ').', 'El rejuvenecimiento facial va desde $' + P.rejuv + ' USD (polinucleótidos $' + P.pn + ').'),
+          brightening: t('Skin brightening with Cosmelan has a reference price of $' + P.cosmelan.toLocaleString('en-US') + ' USD.', 'El aclaramiento con Cosmelan tiene un precio de referencia de $' + P.cosmelan.toLocaleString('en-US') + ' USD.')
+        };
+        var eval0 = t(' Dr. Rosibel Núñez Rojo evaluates you in person first and confirms the final price.', ' La Dra. Rosibel Núñez Rojo te valora en persona primero y confirma el precio final.');
+        r.reply = tr ? A[tr] + eval0 : t('We offer lip fillers, Botox, facial rejuvenation and skin brightening, always after an in-person evaluation with Dr. Rosibel Núñez Rojo.', 'Ofrecemos relleno de labios, bótox, rejuvenecimiento facial y aclaramiento, siempre tras una valoración presencial con la Dra. Rosibel Núñez Rojo.');
+        r.treatment = tr || '';
+        act({ action: 'open_whatsapp', topic: tr || 'aesthetic', treatment: tr || 'help', href: waUrl(tr || 'aesthetic', L), label: t('Ask on WhatsApp', 'Preguntar por WhatsApp'), primary: true });
+        act({ action: 'open_aesthetic_catalog', label: t('See treatments', 'Ver tratamientos') });
+        break; }
+      case 'nad':         // B (NAD+).
+        r.reply = t('NAD+ IV is $' + P.nad + ' USD. It needs a doctor’s assessment first, so it is not charged when you book; our team confirms it with you.', 'El suero NAD+ cuesta $' + P.nad + ' USD. Requiere una valoración médica previa, así que no se cobra al reservar; nuestro equipo lo confirma contigo.');
+        act({ action: 'open_booking', service: 'iv', drip: 'nad-plus', where: 'door', label: t('Request NAD+', 'Solicitar NAD+'), primary: true }); act({ action: 'open_iv_catalog', label: t('See all IVs', 'Ver todos los sueros') });
+        break;
+      case 'group':       // F.
+        r.reply = t('For ' + P.groupMin + ' or more IVs at one address, each IV is $' + P.group + ' USD, tax included. Guests can mix drips; NAD+ is not part of the group rate.', 'Con ' + P.groupMin + ' sueros o más en un mismo domicilio, cada suero cuesta $' + P.group + ' USD, IVA incluido. Pueden combinarlos; el NAD+ no entra en el precio de grupo.');
+        act({ action: 'open_group_catalog', label: t('Choose group IVs', 'Elegir sueros para el grupo'), primary: true }); act({ action: 'open_whatsapp', topic: 'group', href: waUrl('group', L), label: t('Ask on WhatsApp', 'Preguntar por WhatsApp') });
+        break;
+      case 'video':       // G.
+        r.reply = t('A video consultation with one of our doctors is $' + P.video + ' USD. Choose a time and our team confirms it by WhatsApp.', 'Una videoconsulta con uno de nuestros doctores cuesta $' + P.video + ' USD. Elige un horario y el equipo te lo confirma por WhatsApp.');
+        act({ action: 'open_booking', service: 'video', label: t('Book a video visit', 'Reservar videoconsulta'), primary: true });
+        break;
+      case 'pharmacy':    // D.
+        r.reply = t('We can help arrange pharmacy delivery to your hotel or villa. Our team will confirm availability, the total and delivery time before payment. Free delivery on orders over $' + P.freeDelivery + ' USD.', 'Podemos llevar tu pedido de farmacia a tu hotel o villa. El equipo confirma disponibilidad, el total y el tiempo de entrega antes del pago. Envío gratis en pedidos de más de $' + P.freeDelivery + ' USD.');
+        act({ action: 'open_whatsapp', topic: 'pharmacy', href: waUrl('pharmacy', L), label: t('Request on WhatsApp', 'Pedir por WhatsApp'), primary: true });
+        act({ action: 'open_booking', service: 'pharmacy', form: true, label: t('Send a list online', 'Enviar una lista en línea') });
+        break;
+      case 'insurance':   // K.
+        r.reply = t('We accept international travel and medical insurance from the US and Canada, subject to verifying your policy and coverage. You receive an itemized invoice in English for your claim.', 'Aceptamos seguros internacionales de viaje y gastos médicos de EE. UU. y Canadá, sujetos a verificar tu póliza y cobertura. Te damos una factura detallada en inglés para tu reclamo.');
+        act({ action: 'open_link', href: '/travel-insurance-doctor-cabo/', label: t('How insurance works', 'Cómo funcionan los seguros'), primary: true }); act(WA_TEAM);
+        break;
+      case 'cancel':      // M.
+        r.reply = t('If we cannot attend you, we refund 100%. For changes or cancellations, see our refund policy or message our team.', 'Si no podemos atenderte, te reembolsamos el 100 %. Para cambios o cancelaciones, consulta nuestra política o escribe al equipo.');
+        act({ action: 'open_link', href: '/refund-policy/', label: t('Refund policy', 'Política de reembolso'), primary: true }); act(WA_TEAM);
+        break;
+      case 'location':    // H.
+        r.reply = t('Our clinic is at Francisco I. Madero, Centro, Cabo San Lucas, open 9 AM–11 PM. A clinic visit is $' + P.clinic + ' USD.', 'Nuestra clínica está en Francisco I. Madero, Centro, Cabo San Lucas, abierta de 9:00 a 23:00. La consulta en clínica cuesta $' + P.clinic + ' USD.');
+        act({ action: 'open_link', href: MAPS, external: true, label: t('Directions', 'Cómo llegar'), primary: true }); act({ action: 'open_booking', service: 'doctor', where: 'clinic', label: t('Book a clinic visit', 'Reservar en clínica') });
+        break;
+      case 'nurse':
+        r.reply = t('A private nurse can visit your villa or hotel for wound care, injections or monitoring. We send you a quote first; nothing is charged online.', 'Una enfermera privada puede ir a tu villa u hotel para curaciones, inyecciones o monitoreo. Primero te enviamos una cotización; no se cobra nada en línea.');
+        act({ action: 'open_booking', service: 'nurse', label: t('Request a nurse', 'Solicitar enfermera'), primary: true });
+        break;
+      case 'imaging':
+        r.reply = t('We offer portable X-rays at your location when feasible. We send you a quote first; nothing is charged online.', 'Ofrecemos rayos X portátiles en tu ubicación cuando es posible. Primero te enviamos una cotización; no se cobra nada en línea.');
+        act({ action: 'open_booking', service: 'imaging', label: t('Request an X-ray quote', 'Cotizar rayos X'), primary: true });
+        break;
+      case 'iv': {        // B.
+        var d = c.drip;
+        r.reply = d ? t(DRIP_NAMES[d] + ' is $' + P.iv + ' USD at your hotel or villa, or $' + P.ivClinic + ' at our clinic. Our nurse confirms it suits you before starting.', DRIP_NAMES[d] + ' cuesta $' + P.iv + ' USD en tu hotel o villa, o $' + P.ivClinic + ' en la clínica. La enfermera confirma que es adecuado para ti antes de empezar.')
+          : t('Our mobile IV treatments start at $' + P.iv + ' USD at your hotel or villa. You can explore the available IV options and choose your preferred time.', 'Nuestros sueros a domicilio empiezan en $' + P.iv + ' USD en tu hotel o villa. Puedes ver las opciones disponibles y elegir tu horario.');
+        if (d) act({ action: 'open_booking', service: 'iv', drip: d, where: 'door', label: t('Book ', 'Reservar ') + DRIP_NAMES[d], primary: true });
+        act({ action: 'open_iv_catalog', label: t('Choose an IV', 'Elegir suero'), primary: !d }); act({ action: 'open_group_catalog', label: t('Group IV Therapy', 'Sueros para grupos') });
+        break; }
+      case 'doctor':      // A.
+        r.reply = c.clinic ? t('A doctor visit at our downtown clinic is $' + P.clinic + ' USD, tax included (open 9 AM–11 PM).', 'La consulta en nuestra clínica del centro cuesta $' + P.clinic + ' USD, IVA incluido (abierta de 9:00 a 23:00).')
+          : t('An English-speaking doctor can visit your hotel or villa for $' + P.doctor + ' USD, tax included. You can request the next available visit or choose a preferred time.', 'Un doctor puede ir a tu hotel o villa por $' + P.doctor + ' USD, IVA incluido. Puedes pedir la primera disponibilidad o elegir un horario.');
+        act({ action: 'open_booking', service: 'doctor', where: c.clinic ? 'clinic' : 'door', label: t('Book Now', 'Reservar'), primary: true });
+        act({ action: 'open_whatsapp', topic: 'doctor', href: waUrl('doctor', L), label: t('Ask on WhatsApp', 'Preguntar por WhatsApp') });
+        break;
+      case 'payment':     // L.
+        r.reply = t('Prices are in USD, tax included, and we take cards. Doctor visits and IV drips booked online are paid when you book through secure Stripe checkout; pharmacy orders are quoted before you pay.', 'Los precios son en USD, IVA incluido, y aceptamos tarjetas. Las consultas y los sueros que reservas en línea se pagan al reservar con pago seguro de Stripe; los pedidos de farmacia se cotizan antes de pagar.');
+        act({ action: 'menu', label: t('Book a service', 'Reservar un servicio'), primary: true }); act(WA_TEAM);
+        break;
+      case 'hours':       // I.
+        r.reply = t('Our clinic is open 9 AM–11 PM. You can send a request any time by WhatsApp or phone, and our team confirms the visit time with you.', 'La clínica abre de 9:00 a 23:00. Puedes enviar una solicitud a cualquier hora por WhatsApp o teléfono y el equipo te confirma el horario.');
+        act(WA_TEAM); act(CALL);
+        break;
+      case 'coverage':    // J.
+        r.reply = t('We come to hotels, villas and yachts across Los Cabos: Cabo San Lucas, Pedregal, the Tourist Corridor, Palmilla, San José del Cabo and Puerto Los Cabos. In La Paz and Costa Palmas we offer IV therapy, pharmacy delivery and video consultations on request.', 'Vamos a hoteles, villas y yates en todo Los Cabos: Cabo San Lucas, Pedregal, el Corredor Turístico, Palmilla, San José del Cabo y Puerto Los Cabos. En La Paz y Costa Palmas ofrecemos sueros, farmacia a domicilio y videoconsultas bajo solicitud.');
+        act({ action: 'menu', label: t('Book a service', 'Reservar un servicio'), primary: true }); act(WA_TEAM);
+        break;
+      case 'price':       // C.
+        r.reply = t('All prices in USD, tax included: doctor at your hotel $' + P.doctor + ', at the clinic $' + P.clinic + ', by video $' + P.video + '. IV drips $' + P.iv + ' at your hotel or $' + P.ivClinic + ' at the clinic; $' + P.group + ' each for ' + P.groupMin + '+ at one address. Pharmacy orders are quoted first.',
+          'Todos los precios en USD, IVA incluido: doctor en tu hotel $' + P.doctor + ', en la clínica $' + P.clinic + ', por video $' + P.video + '. Sueros $' + P.iv + ' en tu hotel o $' + P.ivClinic + ' en la clínica; $' + P.group + ' c/u con ' + P.groupMin + '+ en un domicilio. La farmacia se cotiza primero.');
+        act({ action: 'menu', label: t('Book a service', 'Reservar un servicio'), primary: true }); act({ action: 'open_link', href: '/prices/', label: t('All prices', 'Todos los precios') });
+        break;
+      case 'thanks':
+        r.reply = t('You’re welcome! Anything else I can help with?', '¡Con gusto! ¿Te ayudo con algo más?');
+        act({ action: 'menu', label: t('Back to menu', 'Volver al menú') });
+        break;
+      case 'greet': case 'menu':
+        r.reply = t('Hi! How can I help you today?', '¡Hola! ¿Cómo puedo ayudarte hoy?');
+        act({ action: 'menu', label: t('Show options', 'Ver opciones'), primary: true });
+        break;
+      default:            // P.
+        r.reply = t('I’m not sure I understood. I can help you book a doctor, IV therapy, pharmacy delivery or aesthetic treatments — or our team can help you directly.', 'No estoy segura de haber entendido. Puedo ayudarte a reservar un doctor, sueros, farmacia a domicilio o tratamientos estéticos, o nuestro equipo puede ayudarte directamente.');
+        act({ action: 'menu', label: t('Back to menu', 'Volver al menú'), primary: true }); act(WA_TEAM);
+    }
+    return r;
+  }
+
+  var api = { reply: reply, classify: classify, detectLang: detectLang, waUrl: waUrl, PRICES: P, MSG: MSG };
+  root.pdSofiaBrain = api;
+  // Older callers: pdSofiaReply(text) answers in the page's language.
+  root.pdSofiaReply = function (msg) { var l = root.document ? ((root.document.documentElement.lang || '').toLowerCase().indexOf('es') === 0 ? 'es' : 'en') : 'en'; return reply(msg, { lang: l }); };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -149,12 +149,24 @@ export function preloadFor(c) {
   if (c.plain) return `<link rel="preload" as="image" href="${c.plain[0]}" fetchpriority="high">`;
   return `<link rel="preload" as="image" type="image/avif" imagesrcset="${c.img.sizes.map((w) => `${c.img.base}-${w}.avif ${w}w`).join(', ')}" imagesizes="(min-width:1024px) 600px, 100vw" fetchpriority="high">`;
 }
+// Pharmacy: the main button opens WhatsApp with a prepared message (never anything the visitor typed); the form stays as the second option.
+const WA_PHARMACY = {
+  en: 'Hi PharmacyDoctors! I need pharmacy delivery in Los Cabos. Could you please confirm availability, the total including delivery, and the estimated delivery time?',
+  es: '¡Hola, PharmacyDoctors! Necesito una entrega de farmacia en Los Cabos. ¿Me podrían confirmar disponibilidad, precio total con envío y tiempo estimado de entrega?',
+};
+const waPharmacy = (lang) => 'https://wa.me/526242261023?text=' + encodeURIComponent(WA_PHARMACY[lang === 'es' ? 'es' : 'en']).replace(/'/g, '%27');
+const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-wa"/></svg>';
+function go(c, es) {
+  if (c.book.service === 'pharmacy') return `<div class="sp5-gos"><a class="b5 b5-block b5-lg sp5-go" href="${waPharmacy(c.lang)}" target="_blank" rel="noopener" data-ev="pharmacy_whatsapp_click" data-src="pharmacy_page">${WA_SVG}${es ? 'Cotizar por WhatsApp' : 'Get a quote on WhatsApp'}</a>
+    <a class="b5 b5-out b5-block sp5-go" href="#${c.book.id}" data-ev="select_service" data-svc="pharmacy">${es ? 'Enviar una lista en línea' : 'Send a list online'} <span aria-hidden="true">&darr;</span></a></div>`;
+  return `<a class="b5 b5-block b5-lg sp5-go" href="#${c.book.id}" data-ev="open_booking" data-svc="${c.book.service}">${es ? 'Reservar' : 'Book now'} <span aria-hidden="true">&darr;</span></a>`;
+}
 function cards(c) {
   const q = c.area ? '&amp;area=' + c.area : '';
   return `<ul class="svc5 pick5">
       <li><a href="/book/?service=doctor${q}" data-ev="select_service" data-svc="doctor"><b>Hotel doctor</b><span>English-speaking doctor at your hotel, villa or yacht</span><em>$189</em></a></li>
       <li><a href="/book/?service=iv${q}" data-ev="select_service" data-svc="iv"><b>IV therapy</b><span>Choose your drip; 6 or more at one address $119 each</span><em>From $159</em></a></li>
-      <li><a href="/book/?service=pharmacy${q}" data-ev="select_service" data-svc="pharmacy"><b>Pharmacy delivery</b><span>We confirm stock and price before you pay</span><em>Quote</em></a></li>
+      <li><a href="${waPharmacy('en')}" target="_blank" rel="noopener" data-ev="pharmacy_whatsapp_click" data-src="area_page"><b>Pharmacy delivery</b><span>We confirm stock and price before you pay</span><em>Quote</em></a></li>
     </ul>`;
 }
 export function top(c) {
@@ -166,7 +178,7 @@ export function top(c) {
     <p class="lead5">${c.sub}</p>
     ${c.price ? `<p class="price5"><b>${c.price[0]}${/^\$\d/.test(c.price[0]) ? '<small>USD</small>' : ''}</b><span>${c.price[1]}</span></p>` : ''}
     ${c.ticks ? `<ul class="ticks5">${c.ticks.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
-    ${c.cards ? cards(c) : `<a class="b5 b5-block b5-lg sp5-go" href="#${c.book.id}" data-ev="open_booking" data-svc="${c.book.service}">${c.book.service === 'pharmacy' ? (es ? 'Pedir cotización' : 'Request a quote') : (es ? 'Reservar' : 'Book now')} <span aria-hidden="true">&darr;</span></a>`}
+    ${c.cards ? cards(c) : go(c, es)}
   </div>
 </div></div></section>`;
   if (c.cards) return `<!--pd5:top-->\n${head}\n<!--/pd5:top-->`;

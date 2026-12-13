@@ -1,6 +1,10 @@
-/* PharmacyDoctors.com booking, V4 "Book your visit": one short form before Stripe (service -> details -> payment).
-   Mount: <div id="bk-app" data-service="doctor|iv|pharmacy|video|nurse|imaging|aesthetic" [data-drip] [data-where]>.
+/* PharmacyDoctors.com booking, V5 (2026-12-13): two short steps before Stripe — 1. your visit (service and time),
+   2. your details and payment. Doctor and IV visits use both steps; quotes (pharmacy, nurse, X-ray, aesthetics) stay one step.
+   Mount on a page: <div id="bk-app" data-service="doctor|iv|pharmacy|video|nurse|imaging|aesthetic" [data-drip] [data-where]>.
+   Mount anywhere else: window.pdBooking.mount(el, {service, drip, drips, where, qty, area, treatment, modal, onStep, onScreen})
+   — the global booking sheet (assets/book-engine.js) uses this, so there is one booking system, not two.
    URL parameters (older links keep working): service, drip, qty, drips=id:n,id:n, group, where, area, treatment.
+   Nothing is preselected: an IV booking with no drip chosen asks for one.
    The server (api/_lib/booking.mjs + catalog.mjs) recomputes every amount; prices here only mirror it for display.
    Analytics never receive names, contact details, addresses, symptoms, medicines or anything typed in the form.
    The 4-step wizard it replaces is kept as assets/booking-v3-legacy.js for rollback. */
@@ -27,10 +31,10 @@
   var GROUP_MIN = 6, GROUP_PRICE = 119;
   var DOCTOR = { door: 189, clinic: 99 }, VIDEO = 59;
   var AES = [
-    { id: 'lips', name: t('Lip fillers', 'Relleno de labios'), price: '$600' },
-    { id: 'botox', name: t('Botox', 'Bótox'), price: t('from $170', 'desde $170') },
-    { id: 'rejuvenation', name: t('Facial rejuvenation', 'Rejuvenecimiento facial'), price: t('from $300', 'desde $300') },
-    { id: 'brightening', name: t('Skin brightening (Cosmelan)', 'Aclaramiento facial (Cosmelan)'), price: '$1,500' }
+    { id: 'lips', name: t('Lip fillers', 'Relleno de labios'), price: t('ref. $600', 'ref. $600') },
+    { id: 'botox', name: t('Botox', 'Bótox'), price: t('ref. upper face $550 · small areas from $170', 'ref. tercio superior $550 · zonas pequeñas desde $170') },
+    { id: 'rejuvenation', name: t('Facial rejuvenation', 'Rejuvenecimiento facial'), price: t('ref. from $300', 'ref. desde $300') },
+    { id: 'brightening', name: t('Skin brightening (Cosmelan)', 'Aclaramiento facial (Cosmelan)'), price: t('ref. $1,500', 'ref. $1,500') }
   ];
   // Deep links from area pages (/book/?area=san-jose). Sent as the area; the server also infers it from the address.
   var AREAS = {
@@ -45,15 +49,19 @@
   var COVERAGE_FIRST = /la ribera|east cape|cabo del este|los barriles/i;
   var REGIONAL = /\bla paz\b|costa palmas|la ribera|east cape|cabo del este|los barriles/i;
 
+  // ---------- one booking form (a page can hold one, the booking sheet another) ----------
+  function mount(rootEl, init) {
+  var MODAL = !!(init && init.modal);
   // ---------- state ----------
   var S = {
     svc: '',              // iv | doctor | pharmacy | nurse | imaging | aesthetic   ('video' is doctor with mode video)
     mode: 'door',         // doctor: door | clinic | video
     where: 'door',        // iv: door | clinic
-    qty: {}, aes: 'lips',
+    qty: {}, aes: '',      // aesthetics: nothing chosen until the guest picks a treatment
     areaSlug: '',
     when: 'next', day: 'today', other: '', slot: '',
-    tip: 15, tipOther: '', agree: false
+    tip: 0, tipOpen: false, tipOther: '', agree: false,
+    step: 1, moreIv: false, groupIntent: false
   };
   DRIPS.forEach(function (d) { S.qty[d.id] = 0; });
   var F = { address: '', items: '', name: '', cc: ES ? '+52' : '+1', phone: '', email: '', notes: '' };
@@ -65,7 +73,7 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function el(tag, attrs, html) { var e = document.createElement(tag); for (var k in attrs || {}) { if (attrs[k] == null || attrs[k] === false) continue; if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k] === true ? '' : attrs[k]); } if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function money(n) { n = Math.round(n * 100) / 100; return '$' + (n % 1 ? n.toFixed(2) : String(n)); }
+  function money(n) { n = Math.round(n * 100) / 100; return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
   function emit(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data || {}); }
   function store(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -118,6 +126,9 @@
   function atClinic() { return (S.svc === 'iv' && S.where === 'clinic') || (S.svc === 'doctor' && S.mode === 'clinic') || S.svc === 'aesthetic'; }
   function isVideo() { return S.svc === 'doctor' && S.mode === 'video'; }
   function isPharm() { return S.svc === 'pharmacy'; }
+  // Visits with a time and a price take two steps; quotes stay on one.
+  function stepped() { return S.svc === 'doctor' || S.svc === 'iv'; }
+  function onStep(n) { return !stepped() || S.step === n; }
   function needsAddress() { return !atClinic() && !isVideo(); }
   function coverageFirst() { return needsAddress() && (COVERAGE_FIRST.test(F.address) || COVERAGE_FIRST.test(AREAS[S.areaSlug] || '')); }
   // Charged now: IV drips (not NAD+) and doctor visits; video only when the server says so. Never pharmacy or quotes.
@@ -150,7 +161,7 @@
     if (S.svc === 'pharmacy') return t('Pharmacy delivery quote', 'Cotización de farmacia a domicilio');
     if (S.svc === 'nurse') return t('Private nurse', 'Enfermera privada');
     if (S.svc === 'imaging') return t('Portable X-ray quote', 'Cotización de rayos X portátiles');
-    if (S.svc === 'aesthetic') { var a = AES.filter(function (x) { return x.id === S.aes; })[0] || AES[0]; return t('Aesthetic evaluation: ', 'Valoración estética: ') + a.name; }
+    if (S.svc === 'aesthetic') { var a = AES.filter(function (x) { return x.id === S.aes; })[0]; return a ? t('Aesthetic evaluation: ', 'Valoración estética: ') + a.name : t('Aesthetic evaluation', 'Valoración estética'); }
     return t('Choose a service', 'Elige un servicio');
   }
   function placeText() {
@@ -167,10 +178,12 @@
   }
   function priceText() {
     var now = payTotal(), list = listTotal();
+    if (S.svc === 'iv' && !ivCount()) return t('Choose your IV', 'Elige tu suero');
     if (S.svc === 'iv' && S.qty['nad-plus'] && S.qty['nad-plus'] === ivCount()) return money(279 * ivCount()) + ' · ' + t('assessment first', 'valoración primero');
     if (now) return money(now) + ' USD';
     if (list) return money(list) + ' USD';
-    if (S.svc === 'aesthetic') { var a = AES.filter(function (x) { return x.id === S.aes; })[0]; return a ? a.price : ''; }
+    // Aesthetics: a reference price, never the cost of the evaluation; the doctor confirms the final price in person.
+    if (S.svc === 'aesthetic') { var a = AES.filter(function (x) { return x.id === S.aes; })[0]; return a ? a.price + t(' · final price at your evaluation', ' · precio final en tu valoración') : t('Evaluation first', 'Valoración primero'); }
     return t('Quote first', 'Cotización primero');
   }
   function thumb() {
@@ -206,7 +219,7 @@
   }
 
   // ---------- DOM ----------
-  var root, form, card, editBox, payBox, btn, btnLabel, statusEl;
+  var root, form, card, editBox, ivBox, stepHead, payBox, btn, btnLabel, statusEl;
   function field(key, label, input, hint, opt) {
     var li = el('li', { class: 'bk5-f', 'data-f': key });
     li.appendChild(el('label', { class: 'bk5-l', for: 'bk-' + key }, esc(label) + (opt ? ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>' : '')));
@@ -226,9 +239,14 @@
     root.innerHTML = '';
     root.classList.add('bk5-root');
     form = el('form', { class: 'bk5', novalidate: true, 'aria-label': t('Book your visit', 'Reserva tu visita') });
+    // Step heading: the booking sheet shows its own, a page shows this one.
+    stepHead = el('div', { class: 'bk5-stephead', hidden: MODAL || null });
+    stepHead.innerHTML = '<button type="button" class="bk5-back" hidden><span aria-hidden="true">&larr;</span> ' + t('Back', 'Atrás') + '</button><p class="bk5-kick"></p><h2 class="bk5-st" tabindex="-1"></h2>';
+    $('.bk5-back', stepHead).onclick = function () { goStep(1); };
     card = el('div', { class: 'bk5-card' });
     editBox = el('div', { class: 'bk5-edit', id: 'bk5-edit', hidden: true });
-    form.appendChild(card); form.appendChild(editBox);
+    ivBox = el('div', { class: 'bk5-ivbox', hidden: true });
+    form.appendChild(stepHead); form.appendChild(card); form.appendChild(editBox); form.appendChild(ivBox);
 
     var ol = el('ol', { class: 'bk5-fields' });
     ol.appendChild(field('address', t('Hotel or address', 'Hotel o dirección'),
@@ -244,8 +262,8 @@
     form.appendChild(ol);
 
     var notes = el('details', { class: 'bk5-notes' });
-    notes.appendChild(el('summary', {}, t('Add a note for our team', 'Agregar una nota para el equipo') + ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>'));
-    var ni = textInput('notes', 'textarea', 'off', { 'aria-label': t('Note for our team', 'Nota para el equipo') });
+    notes.appendChild(el('summary', {}, t('Room number or a note', 'Habitación o una nota') + ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>'));
+    var ni = textInput('notes', 'textarea', 'off', { 'aria-label': t('Room number or a note for our team', 'Habitación o nota para el equipo') });
     notes.appendChild(ni);
     if (F.notes) notes.open = true;
     form.appendChild(notes);
@@ -256,6 +274,7 @@
     form.appendChild(hp);
     btn = el('button', { type: 'submit', class: 'b5 b5-block b5-lg bk5-go' });
     form.appendChild(btn);
+    form.appendChild(el('p', { class: 'bk5-fine' }));
     statusEl = el('p', { class: 'bk5-status', role: 'status', 'aria-live': 'polite' });
     form.appendChild(statusEl);
     var alt = el('p', { class: 'bk5-alt' }, t('Prefer to talk first? ', '¿Prefieres hablar antes? '));
@@ -280,7 +299,7 @@
       var lab = el('label', { class: 'bk5-opt5' });
       var r = el('input', { type: 'radio', name: 'when', value: o[0] });
       r.checked = S.when === o[0];
-      r.onchange = function () { S.when = o[0]; markStarted('when'); clearErr('when'); paintWhen(); };
+      r.onchange = function () { S.when = o[0]; markStarted('when'); clearErr('when'); paintWhen(); if (o[0] === 'next') emit('select_date', { service: svcKey(), when: 'next' }); };
       lab.appendChild(r); lab.appendChild(el('span', { class: 'bk5-opt5-t' }));
       opts.appendChild(lab);
     });
@@ -303,7 +322,7 @@
     var slotWrap = el('div', { class: 'bk5-slot' });
     slotWrap.appendChild(el('label', { for: 'bk-slot', class: 'bk5-sl' }, t('Preferred time', 'Hora preferida')));
     var sel = el('select', { id: 'bk-slot', class: 'in5' });
-    sel.onchange = function () { S.slot = sel.value; clearErr('when'); paintCard(); };
+    sel.onchange = function () { S.slot = sel.value; clearErr('when'); paintCard(); if (S.slot) emit('select_date', { service: svcKey(), when: 'pick', day: S.day }); };
     slotWrap.appendChild(sel); pick.appendChild(slotWrap);
     pick.appendChild(el('p', { class: 'bk5-hint bk5-tz' }));
     fs.appendChild(pick);
@@ -338,7 +357,29 @@
   }
 
   // ---------- painting ----------
-  function paintAll() { paintCard(); paintEdit(); paintFields(); paintWhen(); paintPay(); var wl = $('.bk5-walist', form), alt = $('.bk5-alt', form); if (wl) wl.hidden = !isPharm(); if (alt) alt.hidden = isPharm(); }
+  function paintAll() { paintStepHead(); paintCard(); paintEdit(); paintIv(); paintFields(); paintWhen(); paintPay(); var wl = $('.bk5-walist', form), alt = $('.bk5-alt', form); if (wl) wl.hidden = !isPharm(); if (alt) alt.hidden = isPharm(); }
+  function stepInfo() {
+    if (!stepped()) return { n: 0, of: 0, kicker: t('Request · nothing charged now', 'Solicitud · sin cobro ahora'), title: title() };
+    if (S.step === 1) return { n: 1, of: 2, kicker: t('1 of 2 · Your visit', '1 de 2 · Tu visita'), title: S.svc === 'iv' ? t('Your IV visit', 'Tu visita de sueroterapia') : t('When works for you?', '¿Cuándo te viene bien?') };
+    return { n: 2, of: 2, kicker: t('2 of 2 · Your details', '2 de 2 · Tus datos'), title: payTotal() ? t('Your details and payment', 'Tus datos y pago') : t('Your details', 'Tus datos') };
+  }
+  function paintStepHead() {
+    var i = stepInfo();
+    stepHead.hidden = MODAL || !i.n;
+    $('.bk5-kick', stepHead).textContent = i.kicker; $('.bk5-st', stepHead).textContent = i.title;
+    $('.bk5-back', stepHead).hidden = S.step !== 2;
+  }
+  function goStep(n, quiet) {
+    if (!stepped()) n = 1;
+    var moved = S.step !== n;
+    S.step = n; editOpen = false;
+    statusEl.textContent = '';
+    paintAll();
+    if (moved) emit('booking_step', { service: svcKey(), step: n });
+    if (init && init.onStep) init.onStep(n, stepInfo());
+    if (quiet || MODAL) return;   // the sheet moves focus to its own heading
+    var h = $('.bk5-st', stepHead); stepHead.scrollIntoView({ block: 'start' }); if (h) h.focus({ preventScroll: true });
+  }
   function paintCard() {
     var people = peopleText();
     card.innerHTML = '<div class="bk5-th">' + thumb() + '</div><div class="bk5-ct"><b>' + esc(title()) + '</b>'
@@ -346,6 +387,12 @@
       + (people ? '<span>' + ICON.user + esc(people) + '</span>' : '')
       + (S.svc ? '<span class="bk5-pr">' + esc(priceText()) + (payTotal() || listTotal() ? ' <small>' + t('tax incl.', 'IVA incl.') + '</small>' : '') + '</span>' : '')
       + (S.when === 'pick' && S.slot ? '<span class="bk5-wh">' + esc(whenLabel()) + '</span>' : '') + '</div>';
+    if (stepped() && S.step === 2) {
+      var c = el('button', { type: 'button', class: 'bk5-editbtn' }, t('Change', 'Cambiar'));
+      c.setAttribute('aria-label', t('Change your visit: ', 'Cambiar tu visita: ') + title());
+      c.onclick = function () { goStep(1); };
+      card.appendChild(c); return;
+    }
     var b = el('button', { type: 'button', class: 'bk5-editbtn', 'aria-expanded': String(editOpen), 'aria-controls': 'bk5-edit' }, editOpen ? t('Done', 'Listo') : t('Edit', 'Editar'));
     b.setAttribute('aria-label', (editOpen ? t('Close editing: ', 'Cerrar edición: ') : t('Edit service: ', 'Editar servicio: ')) + title());
     b.onclick = function () { setEdit(!editOpen); };
@@ -383,8 +430,9 @@
       ['imaging', t('Portable X-ray', 'Rayos X portátiles'), '', t('Quote', 'Cotización')],
       ['aesthetic', t('Aesthetic medicine', 'Medicina estética'), t('Evaluation at our clinic', 'Valoración en nuestra clínica'), t('from $170', 'desde $170')]
     ], S.svc, function (v) {
-      S.svc = v;
-      if (v === 'iv' && !ivCount()) S.qty['rapid-hydration'] = 1;
+      // No drip is chosen for the guest: picking IV therapy shows the drips to choose from.
+      S.svc = v; S.step = 1;
+      if (v === 'iv' && !ivCount()) { editOpen = false; S.moreIv = true; }
       changed();
     }));
     if (S.svc === 'doctor') {
@@ -394,13 +442,29 @@
         ['video', t('Video consultation', 'Videoconsulta'), t('From anywhere', 'Desde donde estés'), '$59']
       ], S.mode, function (v) { S.mode = v; changed(); }));
     }
+    if (S.svc === 'aesthetic') {
+      editBox.appendChild(radioGroup('aes', t('Treatment', 'Tratamiento'), AES.map(function (a) { return [a.id, a.name, '', a.price]; }), S.aes, function (v) { S.aes = v; changed(); }));
+    }
+    var done = el('button', { type: 'button', class: 'b5 b5-out bk5-done' }, t('Done', 'Listo'));
+    done.onclick = function () { setEdit(false); };
+    if (S.svc) editBox.appendChild(done);
+    if (keep) { var same = $$('input,button', editBox).filter(function (x) { return (x.name || '') + '|' + (x.value || x.getAttribute('data-k') || '') === keep; })[0]; if (same) same.focus(); }
+  }
+  // IV visit (step 1): where, the drips chosen with [−] n [+], mixed drips and the group rate, with a live total.
+  function paintIv() {
+    var on = S.svc === 'iv' && onStep(1);
+    ivBox.hidden = !on;
+    if (!on) { ivBox.innerHTML = ''; return; }
+    var keep = document.activeElement && ivBox.contains(document.activeElement) ? (document.activeElement.name || '') + '|' + (document.activeElement.value || document.activeElement.getAttribute('data-k') || '') : '';
+    ivBox.innerHTML = '';
     if (S.svc === 'iv') {
-      editBox.appendChild(radioGroup('where', t('Where', 'Dónde'), [
+      ivBox.appendChild(radioGroup('where', t('Where', 'Dónde'), [
         ['door', t('Hotel or villa', 'Hotel o villa'), t('6 or more IVs at one address: $119 each', '6 sueros o más en un domicilio: $119 c/u'), '$159'],
         ['clinic', t('Our clinic', 'Nuestra clínica'), t('Downtown Cabo San Lucas', 'Centro de Cabo San Lucas'), '$129']
       ], S.where, function (v) { S.where = v; changed(); }));
-      var fs = el('fieldset', { class: 'bk5-rg bk5-drips' }); fs.appendChild(el('legend', {}, t('IV drips · one per guest', 'Sueros · uno por persona')));
-      DRIPS.forEach(function (d) {
+      var all = S.moreIv || !ivCount();
+      var fs = el('fieldset', { class: 'bk5-rg bk5-drips' }); fs.appendChild(el('legend', {}, all ? t('Choose IV drips · one per guest', 'Elige los sueros · uno por persona') : t('Your IV drips · one per guest', 'Tus sueros · uno por persona')));
+      DRIPS.filter(function (d) { return all || S.qty[d.id] > 0; }).forEach(function (d) {
         var row = el('div', { class: 'bk5-drip' + (S.qty[d.id] ? ' on' : '') });
         row.innerHTML = '<img src="/assets/iv/' + d.id + '-thumb.webp" alt="" width="44" height="44" loading="lazy"><span><b>' + esc(d.name) + '</b><small>' + (d.review ? t('$279 · doctor’s assessment first, not charged now', '$279 · valoración médica primero, no se cobra ahora') : money(dripUnit(d)) + (isGroup() && !d.noGroup ? t(' group rate', ' precio de grupo') : '')) + '</small></span>';
         var q = el('div', { class: 'stp5' });
@@ -413,29 +477,41 @@
         plus.onclick = function () { S.qty[d.id] = Math.min(30, S.qty[d.id] + 1); changed(); };
         q.appendChild(minus); q.appendChild(n); q.appendChild(plus); row.appendChild(q); fs.appendChild(row);
       });
-      editBox.appendChild(fs);
+      ivBox.appendChild(fs);
+      if (!all) {
+        var more = el('button', { type: 'button', class: 'lk5 bk5-more', 'data-k': 'more' }, t('+ Add a different IV (mix drips)', '+ Agregar otro suero (combinar)'));
+        more.onclick = function () { S.moreIv = true; paintIv(); var f = $('.bk5-drips button:not([disabled])', ivBox); if (f) f.focus(); };
+        ivBox.appendChild(more);
+      }
       var left = GROUP_MIN - groupCount();
-      if (S.where === 'door' && left > 0 && groupCount() > 0) editBox.appendChild(el('p', { class: 'note5' }, t('Add ' + left + ' more at the same address and every IV is $119. You can mix drips; NAD+ does not count.', 'Agrega ' + left + ' más en el mismo domicilio y cada suero cuesta $119. Puedes combinarlos; el NAD+ no cuenta.')));
-      if (isGroup()) editBox.appendChild(el('p', { class: 'note5 ok' }, t('Group rate applied: $119 per IV, tax included.', 'Precio de grupo aplicado: $119 por suero, IVA incluido.')));
-      if (S.where === 'clinic' && groupCount() >= GROUP_MIN) editBox.appendChild(el('p', { class: 'note5' }, t('The $119 group rate is for visits at your hotel or villa. At the clinic each IV is $129.', 'El precio de grupo de $119 es a domicilio. En la clínica cada suero cuesta $129.')));
+      if (S.where === 'door' && left > 0 && groupCount() > 0) ivBox.appendChild(el('p', { class: 'note5' }, t('Add ' + left + ' more at the same address and every IV is $119. You can mix drips; NAD+ does not count.', 'Agrega ' + left + ' más en el mismo domicilio y cada suero cuesta $119. Puedes combinarlos; el NAD+ no cuenta.')));
+      if (isGroup()) ivBox.appendChild(el('p', { class: 'note5 ok' }, t('Group rate applied: $119 per IV, tax included.', 'Precio de grupo aplicado: $119 por suero, IVA incluido.')));
+      if (S.where === 'clinic' && groupCount() >= GROUP_MIN) ivBox.appendChild(el('p', { class: 'note5' }, t('The $119 group rate is for visits at your hotel or villa. At the clinic each IV is $129.', 'El precio de grupo de $119 es a domicilio. En la clínica cada suero cuesta $129.')));
+      if (S.groupIntent && S.where === 'door' && !groupCount()) ivBox.appendChild(el('p', { class: 'note5' }, t('Group rate: 6 or more IVs at one address are $119 each, tax included. You can mix drips; NAD+ does not count.', 'Precio de grupo: 6 sueros o más en un mismo domicilio cuestan $119 c/u, IVA incluido. Puedes combinarlos; el NAD+ no cuenta.')));
+      var n = ivCount(), amt = stepAmount();
+      if (n) ivBox.appendChild(el('p', { class: 'bk5-ivtot', 'aria-live': 'polite' }, '<span>' + n + ' ' + (n === 1 ? t('guest', 'persona') : t('guests', 'personas')) + (S.qty['nad-plus'] ? '<small>' + t('NAD+ is confirmed after an assessment, not charged now', 'El NAD+ se confirma tras una valoración y no se cobra ahora') + '</small>' : '') + '</span><b>' + (amt ? money(amt) + ' USD' : t('Assessment first', 'Valoración primero')) + '</b>'));
     }
-    if (S.svc === 'aesthetic') {
-      editBox.appendChild(radioGroup('aes', t('Treatment', 'Tratamiento'), AES.map(function (a) { return [a.id, a.name, '', a.price]; }), S.aes, function (v) { S.aes = v; changed(); }));
-    }
-    var done = el('button', { type: 'button', class: 'b5 b5-out bk5-done' }, t('Done', 'Listo'));
-    done.onclick = function () { setEdit(false); };
-    if (S.svc) editBox.appendChild(done);
-    if (keep) { var same = $$('input,button', editBox).filter(function (x) { return (x.name || '') + '|' + (x.value || x.getAttribute('data-k') || '') === keep; })[0]; if (same) same.focus(); }
+    if (keep) { var same = $$('input,button', ivBox).filter(function (x) { return (x.name || '') + '|' + (x.value || x.getAttribute('data-k') || '') === keep; })[0]; if (same) same.focus(); }
+  }
+  // The visit price shown in step 1 (tax included, no tip; NAD+ is not charged when booking).
+  function stepAmount() {
+    if (S.svc === 'iv') { var n = 0; DRIPS.forEach(function (d) { if (S.qty[d.id] && !d.review) n += S.qty[d.id] * dripUnit(d); }); return n; }
+    return listTotal();
   }
   function changed() { markStarted('edit'); paintAll(); }
   function show(key, on) { var li = $('[data-f="' + key + '"]', form); if (li) li.hidden = !on; }
   function paintFields() {
-    show('address', needsAddress());
+    // Step 1: the visit (service and time). Step 2: where, who and payment. Quotes show everything at once.
+    show('address', needsAddress() && onStep(2));
     show('items', isPharm());
     // Pharmacy quote: hotel or address, the list and a phone. No date, no email needed.
-    show('when', !isPharm());
+    show('when', !isPharm() && onStep(1));
     if (isPharm()) S.when = 'next';
-    show('email', !isPharm() || !!F.email);
+    show('name', onStep(2));
+    show('phone', onStep(2));
+    show('email', (!isPharm() || !!F.email) && onStep(2));
+    var nt = $('.bk5-notes', form); if (nt) nt.hidden = !onStep(2);
+    payBox.hidden = !onStep(2);
     var pharm = isPharm();
     $('[data-f="name"] .bk5-l', form).innerHTML = esc(t('Full name', 'Nombre completo')) + (pharm ? ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>' : '');
     $('[data-f="email"] .bk5-l', form).innerHTML = esc(t('Email', 'Correo electrónico')) + (pharm ? ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>' : '');
@@ -486,8 +562,14 @@
     if (needsAddress() && REGIONAL.test(F.address) && (S.svc === 'doctor' || S.svc === 'nurse' || S.svc === 'imaging')) notes.push(t('In La Paz and Costa Palmas we offer IV therapy, pharmacy delivery and video consultations only.', 'En La Paz y Costa Palmas solo ofrecemos sueroterapia, farmacia a domicilio y videoconsultas.'));
     if (isPharm()) notes.push(t('Nothing is charged now. Free delivery on orders over $99 USD in Los Cabos; we confirm stock, price and delivery time first.', 'No se cobra nada ahora. Envío gratis en pedidos de más de $99 USD en Los Cabos; primero confirmamos existencias, precio y hora de entrega.'));
     if (now) {
-      var tips = el('fieldset', { class: 'bk5-tips' });
-      tips.appendChild(el('legend', {}, t('Tip for the care team', 'Propina para el equipo') + ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>'));
+      // Tip: none by default, percentages optional (owner approved 2026-12-13). Folded until the guest opens it or has chosen one.
+      var tipOpen = S.tipOpen || (S.tip !== 0 && S.tip !== '0');
+      var tgl = el('button', { type: 'button', class: 'bk5-tipadd', 'aria-expanded': String(tipOpen), 'aria-controls': 'bk-tips' }, (tip ? t('Tip for the care team', 'Propina para el equipo') + ' · ' + money(tip) : t('Tip for the care team (optional)', 'Propina para el equipo (opcional)')) + ' <span aria-hidden="true">' + (tipOpen ? '&minus;' : '+') + '</span>');
+      tgl.onclick = function () { S.tipOpen = !tipOpen; paintPay(); var b = $('.bk5-tipadd', form); if (b) b.focus(); };
+      payBox.appendChild(tgl);
+      var tips = el('fieldset', { class: 'bk5-tips', id: 'bk-tips' });
+      tips.hidden = !tipOpen;
+      tips.appendChild(el('legend', { class: 'sr5' }, t('Tip for the care team', 'Propina para el equipo')));
       var row = el('div', { class: 'bk5-tiprow' });
       TIP_PCTS.concat(['other']).forEach(function (v) {
         var lab = el('label', { class: 'chip5' + (String(S.tip) === String(v) ? ' on' : '') });
@@ -525,6 +607,14 @@
     var s = $('.bk5-sum', payBox); if (s) s.innerHTML = t('Services', 'Servicios') + ' ' + money(now) + (tip ? ' + ' + t('tip', 'propina') + ' ' + money(tip) : '') + ' = <b>' + money(sum) + ' USD</b>';
     if (busy) return;
     if (!S.svc) { btn.innerHTML = t('Choose a service', 'Elige un servicio'); btn.disabled = false; return; }
+    var fine0 = $('.bk5-fine', form);
+    if (stepped() && S.step === 1) {
+      var amt = stepAmount();
+      btn.innerHTML = S.svc === 'iv' && !ivCount() ? '<span>' + t('Choose an IV to continue', 'Elige un suero para continuar') + '</span>'
+        : '<span>' + t('Continue', 'Continuar') + (amt ? ' · ' + money(amt) + ' USD' : '') + '</span><span class="ar5" aria-hidden="true">&rarr;</span>';
+      if (fine0) fine0.textContent = amt ? t('Tax included · Nothing is charged in this step', 'IVA incluido · En este paso no se cobra nada') : t('Nothing is charged in this step', 'En este paso no se cobra nada');
+      return;
+    }
     if (now) btn.innerHTML = ICON.lock + '<span>' + t('Continue to payment', 'Continuar al pago') + ' · ' + money(sum) + ' USD</span>';
     else btn.innerHTML = '<span>' + (isPharm() ? t('Request a quote', 'Solicitar cotización') : S.svc === 'nurse' || S.svc === 'imaging' ? t('Request a quote', 'Solicitar cotización') : t('Send booking request', 'Enviar solicitud de reserva')) + '</span>';
     var fine = $('.bk5-fine', form); if (!fine) { fine = el('p', { class: 'bk5-fine' }); btn.parentNode.insertBefore(fine, btn.nextSibling); }
@@ -555,6 +645,8 @@
     return bad;
   }
   function showErrors(bad) {
+    // An error on the other step brings that step back first.
+    if (bad.length && stepped()) { var need = bad[0][0] === 'when' ? 1 : 2; if (S.step !== need) goStep(need, true); }
     ['address', 'items', 'when', 'name', 'phone', 'email', 'agree'].forEach(clearErr);
     bad.forEach(function (b) { setErr(b[0], b[1]); });
     if (!bad.length) return;
@@ -587,6 +679,19 @@
   function submit() {
     if (busy) return;
     if (!S.svc) { setEdit(true); return; }
+    if (S.svc === 'aesthetic' && !S.aes) { setEdit(true); statusEl.textContent = t('Choose a treatment.', 'Elige un tratamiento.'); return; }
+    if (S.svc === 'iv' && !ivCount()) {
+      if (S.step !== 1) goStep(1, true);
+      statusEl.textContent = t('Choose at least one IV drip.', 'Elige al menos un suero.');
+      var fd = $('.bk5-drips button:not([disabled])', ivBox); if (fd) fd.focus();
+      return;
+    }
+    // Step 1 checks only the visit, then moves to the guest's details.
+    if (stepped() && S.step === 1) {
+      var b1 = validate().filter(function (x) { return x[0] === 'when'; });
+      if (b1.length) { showErrors(b1); return; }
+      markStarted('when'); goStep(2); return;
+    }
     var bad = validate();
     if (bad.length) { showErrors(bad); emit('booking_error', { service: svcKey(), field: bad[0][0] }); return; }
     ['address', 'items', 'when', 'name', 'phone', 'email', 'agree'].forEach(clearErr);
@@ -620,7 +725,7 @@
         if (j.field) {
           var map = { date: 'when', time: 'when', area: 'address', items: isPharm() ? 'items' : 'edit', guests: 'edit' };
           var k = map[j.field] || j.field;
-          if (k === 'edit') { setEdit(true); statusEl.textContent = t('Please check your selection.', 'Revisa tu selección.'); return; }
+          if (k === 'edit') { if (stepped()) goStep(1, true); if (S.svc !== 'iv') setEdit(true); statusEl.textContent = t('Please check your selection.', 'Revisa tu selección.'); return; }
           var msg = k === 'address' && /area/i.test(j.error || '') ? t('This service is not available in that area. Choose IV therapy, pharmacy or a video consultation, or message us.', 'Este servicio no está disponible en esa zona. Elige sueroterapia, farmacia o videoconsulta, o escríbenos.')
             : k === 'when' ? t('That time is no longer available. Choose a later time or Next available.', 'Esa hora ya no está disponible. Elige una hora más tarde o Primera disponibilidad.')
             : t('Please check this field.', 'Revisa este campo.');
@@ -653,10 +758,10 @@
     return '<dl class="bk5-dl">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>';
   }
   function screen(html) {
-    document.body.classList.add('bk-page');
+    if (!MODAL) document.body.classList.add('bk-page');
     root.innerHTML = '<div class="bk5-done">' + html + '</div>';
     var h = $('h2', root); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
-    root.scrollIntoView({ block: 'start' });
+    if (MODAL) { if (init.onScreen) init.onScreen(); } else root.scrollIntoView({ block: 'start' });
   }
   function actions(waText) {
     var row = el('div', { class: 'bk5-acts' });
@@ -752,11 +857,18 @@
 
   // ---------- boot ----------
   function boot() {
-    root = document.getElementById('bk-app'); if (!root) return;
+    root = rootEl;
     // The booking page hides Sofia and the floating bars; inside a service page site.js hides them while the form is on screen.
-    if (!root.hasAttribute('data-embed')) document.body.classList.add('bk-page');
+    if (!MODAL && !root.hasAttribute('data-embed')) document.body.classList.add('bk-page');
     entryPath();
-    var q = new URLSearchParams(location.search), ds = root.dataset || {};
+    // The booking sheet passes its choice in `init`; a page form reads the address bar and its data- attributes.
+    var q = MODAL ? new URLSearchParams() : new URLSearchParams(location.search), ds = MODAL ? init : (root.dataset || {});
+    if (MODAL) {
+      var dr = init.drips;
+      if (dr && typeof dr === 'object') dr = Object.keys(dr).map(function (k) { return k + ':' + dr[k]; }).join(',');
+      if (dr) q.set('drips', dr);
+      if (init.group) q.set('group', '1');
+    } else if (ds.drips && !q.get('drips')) q.set('drips', ds.drips);
     // Payments on/off, who charges and the policy come from the server; until then the form works as a request.
     fetch('/api/pay-config/').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
       payKnown = true;
@@ -775,8 +887,9 @@
       if (n && DRIPS.some(function (d) { return d.id === a[0]; })) { S.qty[a[0]] = n; known = true; }
     });
     var where = q.get('where') || ds.where || '';
-    if (q.get('group') || svc === 'group') { svc = 'iv'; if (!known) { S.qty['rapid-hydration'] = Math.max(GROUP_MIN, qty); } }
-    if (known || svc === 'iv' || svc === 'nad') { S.svc = 'iv'; if (svc === 'nad') S.qty['nad-plus'] = Math.max(1, S.qty['nad-plus']); if (!ivCount()) S.qty['rapid-hydration'] = 1; S.where = where === 'clinic' ? 'clinic' : 'door'; }
+    // Groups: the guests choose their drips (mixing is fine); nothing is chosen for them.
+    if (q.get('group') || svc === 'group' || svc === 'iv_group') { svc = 'iv'; S.groupIntent = true; where = 'door'; }
+    if (known || svc === 'iv' || svc === 'nad') { S.svc = 'iv'; if (svc === 'nad') S.qty['nad-plus'] = Math.max(1, S.qty['nad-plus']); if (!ivCount()) S.moreIv = true; S.where = where === 'clinic' ? 'clinic' : 'door'; }
     else if (svc === 'doctor' || svc === 'clinic') { S.svc = 'doctor'; S.mode = (where === 'clinic' || svc === 'clinic') ? 'clinic' : 'door'; }
     else if (svc === 'video') { S.svc = 'doctor'; S.mode = 'video'; }
     else if (['pharmacy', 'nurse', 'imaging', 'aesthetic'].indexOf(svc) >= 0) S.svc = svc;
@@ -792,9 +905,24 @@
       root.parentNode.insertBefore(note, root);
     }
     build();
-    if (!S.svc) setEdit(true, false);
-    emit('booking_open', { service: svcKey(), drips: dripIds(), entry: entryPath() });
+    if (!S.svc || (S.svc === 'aesthetic' && !S.aes)) setEdit(true, false);
+    if (init && init.onStep) init.onStep(S.step, stepInfo());
+    // The sheet reports booking_open itself (with where it was opened from).
+    if (!MODAL) emit('booking_open', { service: svcKey(), drips: dripIds(), entry: entryPath() });
     window.addEventListener('pageshow', function (e) { if (e.persisted && busy) { busy = false; btn.disabled = false; btn.removeAttribute('aria-busy'); paintTotal(); } });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  boot();
+  return {
+    // Browser or sheet "back": step 2 returns to step 1; anything else is the sheet's to handle.
+    back: function () { if (stepped() && S.step === 2 && form && root.contains(form)) { goStep(1); return true; } return false; },
+    step: function () { return stepped() ? S.step : 0; },
+    service: function () { return svcKey(); },
+    started: function () { return started && !submitted; },
+    abandon: function () { if (started && !submitted) emit('booking_abandon', { service: svcKey(), last_field: lastField || 'none', step: S.step }); started = false; }
+  };
+  }
+
+  window.pdBooking = { mount: mount };
+  function auto() { var r = document.getElementById('bk-app'); if (r && !r.__pd) { r.__pd = 1; mount(r, null); } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto); else auto();
 })();
