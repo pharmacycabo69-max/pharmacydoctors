@@ -69,4 +69,35 @@
     var a = e.target.closest && e.target.closest('[data-ev]'); if (!a) return;
     ev(a.getAttribute('data-ev'), { service: a.getAttribute('data-svc') || '', drip: a.getAttribute('data-drip') || '', where: a.getAttribute('data-where') || '', page_path: location.pathname });
   });
+  // ---------- IV catalog: Hotel or villa / Clinic / Groups 6+ and filters, without reloading ----------
+  var seg = d.querySelector('.seg5[data-cat]');
+  if (seg) {
+    var ES = (d.documentElement.lang || '').indexOf('es') === 0;
+    var L = ES ? { door: 'USD · hotel o villa', clinic: 'USD · en la clínica', group: 'USD por persona · 6+', nad: 'USD · no entra en el precio de grupo', n: function (k) { return k + (k === 1 ? ' suero' : ' sueros'); } }
+      : { door: 'USD · hotel or villa', clinic: 'USD · at the clinic', group: 'USD per person · 6+', nad: 'USD · not in the group rate', n: function (k) { return k + (k === 1 ? ' IV drip' : ' IV drips'); } };
+    var cards = [].slice.call(d.querySelectorAll('.ivc5[data-id]')), count = d.querySelector('[data-count]');
+    var setW = function (w) {
+      [].forEach.call(seg.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-w') === w)); });
+      [].forEach.call(d.querySelectorAll('.seg5-note'), function (n) { n.hidden = n.getAttribute('data-note') !== w; });
+      cards.forEach(function (c) {
+        var p = c.querySelector('.pr'), nad = p.hasAttribute('data-nad'), price = p.getAttribute('data-' + w);
+        p.querySelector('b').textContent = '$' + price;
+        p.querySelector('small').textContent = nad && w === 'group' ? L.nad : L[w];
+        var a = c.querySelector('a.b5'), u = a.getAttribute('href').split('?')[0], id = c.getAttribute('data-id');
+        a.setAttribute('href', u + '?drip=' + id + (w === 'clinic' ? '&where=clinic' : w === 'group' && !nad ? '&where=door&qty=6' : '&where=door'));
+        a.setAttribute('data-where', w);
+      });
+      ev('iv_location', { where: w, page_path: location.pathname });
+    };
+    seg.addEventListener('click', function (e) { var b = e.target.closest('button[data-w]'); if (b) setW(b.getAttribute('data-w')); });
+    var flt = d.querySelector('.flt5');
+    if (flt) flt.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-f]'); if (!b) return;
+      var f = b.getAttribute('data-f'), n = 0;
+      [].forEach.call(flt.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      cards.forEach(function (c) { var on = f === 'all' || (' ' + c.getAttribute('data-goal') + ' ').indexOf(' ' + f + ' ') >= 0; c.hidden = !on; if (on) n++; });
+      if (count) count.textContent = L.n(n);
+      ev('iv_filter', { filter: f, page_path: location.pathname });
+    });
+  }
 })();
