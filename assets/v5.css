@@ -317,7 +317,6 @@ body.bk-page .sofia5{display:none!important}
 .loc5{display:grid;gap:10px;margin:8px 0 14px;border:0;padding:0}
 .loc5 legend{font:800 1.2rem var(--f5);margin-bottom:8px;padding:0}
 .loc5 label{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 18px;border:1px solid var(--line5);border-radius:12px;cursor:pointer;font-weight:700;font-size:1.1rem}
-.loc5 label b{margin-left:auto;font-weight:700}
 .loc5 input{width:26px;height:26px;accent-color:var(--green);margin:0}
 .loc5 label:has(input:checked){background:var(--mint);border-color:var(--mint-2)}
 .qty5{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
@@ -498,3 +497,18 @@ body.bk-page .sofia5{display:none!important}
 .ivkeep5 h3{font-size:1.05rem;margin:0 0 4px}
 .ivkeep5 p{margin:0}
 .ivkeep5 a{color:var(--green);font-weight:700}
+/* IV page top (scripts/v5-ivdetail.mjs) */
+.fx5{padding-top:10px}
+.fx5 h1 span{display:block;font-size:.5em;font-weight:600!important;color:var(--text-2);margin-top:6px;letter-spacing:0}
+.loc5{margin:0 0 14px}
+.loc5 legend{font:800 1.05rem var(--f5);margin-bottom:8px}
+.tot5{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 14px;font-size:1.05rem}
+.tot5 b{font:800 1.6rem var(--f5);color:var(--green)}
+.tot5 small{color:var(--muted5)}
+.facts5{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0;border:1px solid var(--line5);border-radius:var(--r5s)}
+.facts5 li{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:12px 14px;font-size:.98rem}
+.facts5 li+li{border-top:1px solid var(--line5)}
+.facts5 b{font-weight:700}
+.facts5 span{color:var(--text-2)}
+[data-group-note][hidden]{display:none}
+.bk5-ro{text-align:left}

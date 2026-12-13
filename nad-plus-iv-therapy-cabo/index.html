@@ -382,31 +382,33 @@ body{padding-bottom:76px}
 </div>
 <!--/pd5:header-->
 
-<main id="main">
-<section class="fx" aria-labelledby="iv-h" data-id="nad-plus" data-door="279" data-clinic="279"><div class="wrap">
-  <a class="fx-back" href="/iv-therapy-cabo/"><span aria-hidden="true">&larr;</span> All IVs</a>
-  <div class="fx-grid">
-    <figure class="fx-img"><picture><source type="image/webp" srcset="/assets/iv/nad-plus-iv-pharmacydoctors-wide.webp"><img src="/assets/iv/nad-plus-iv-pharmacydoctors-wide.jpg" alt="NAD+ IV bag on a stand beside a PharmacyDoctors sign, on a Los Cabos terrace (illustrative image)" width="1200" height="594" fetchpriority="high" decoding="async"></picture></figure>
-    <div class="fx-body">
+<main id="main" data-service="iv_nad-plus">
+<!--pd5:fx-->
+<section class="s5 fx5" data-no-bar aria-labelledby="iv-h" data-id="nad-plus" data-door="279" data-clinic="279" data-nad><div class="w5">
+  <a class="back5" href="/iv-therapy-cabo/">All IV drips</a>
+  <div class="sp5-top">
+    <figure class="sp5-img"><picture><source type="image/webp" srcset="/assets/iv/nad-plus-iv-pharmacydoctors-wide.webp"><img src="/assets/iv/nad-plus-iv-pharmacydoctors-wide.jpg" alt="NAD+ IV bag on a stand beside a PharmacyDoctors sign, on a Los Cabos terrace (illustrative image)" width="1200" height="594" fetchpriority="high" decoding="async"></picture></figure>
+    <div class="sp5-head">
       <h1 id="iv-h">NAD+ IV in Los Cabos <span>By request, after a doctor&rsquo;s assessment</span></h1>
-      <p class="fx-lead">NAD+ infusion, scheduled only after our doctor reviews your health. Nothing is charged when you send the request.</p>
-      <div class="iv-place" role="group" aria-label="Where do you want your IV?"><button type="button" data-w="door" aria-pressed="true">Hotel or villa</button><button type="button" data-w="clinic" aria-pressed="false">At the clinic</button></div>
-      <p class="fx-price"><b>$279</b> USD <span>tax included &middot; charged only after the doctor&rsquo;s assessment</span></p>
-      <a class="fx-book" href="/book/?drip=nad-plus" data-track="hero_book">Request an assessment</a>
-      <p class="fx-help">It has no group price. <a href="https://wa.me/526242261023?text=Hi!%20I%20have%20a%20question%20about%20the%20NAD%2B%20IV%20in%20Cabo." target="_blank" rel="noopener">Ask on WhatsApp</a> &middot; <a href="#inside">What&rsquo;s included</a></p>
+      <p class="lead5">NAD+ infusion, scheduled only after our doctor reviews your health. Nothing is charged when you send the request.</p>
+      <fieldset class="bk5-rg loc5"><legend>Where would you like it?</legend>
+        <label class="bk5-ro on"><input type="radio" name="fx-where" value="door" checked><span><b>Hotel, villa or yacht</b><small>A licensed nurse comes to you</small></span><em>$279</em></label>
+        <label class="bk5-ro"><input type="radio" name="fx-where" value="clinic"><span><b>Our downtown clinic</b><small>Cabo San Lucas, 9 AM&ndash;11 PM</small></span><em>$279</em></label>
+      </fieldset>
+      <div class="qty5"><span id="fx-g">Guests</span><div class="stp5" role="group" aria-labelledby="fx-g"><button type="button" data-step="-1" aria-label="One guest fewer" disabled>&minus;</button><output aria-live="polite">1</output><button type="button" data-step="1" aria-label="One guest more">+</button></div></div>
+      <p class="note5">NAD+ is $279 per session, tax included. Our doctor reviews your health first, so <b>nothing is charged when you book</b>. It does not count toward the group rate.</p>
+      <p class="tot5"><span>Total</span> <b data-total>$279 USD</b> <small>tax included</small></p>
+      <a class="b5 b5-block b5-lg" data-book href="/book/?drip=nad-plus&amp;where=door&amp;qty=1" data-ev="select_service" data-svc="iv" data-drip="nad-plus">Request NAD+ IV</a>
+      <ul class="facts5">
+        <li><b>Duration</b><span>Set by the doctor after your assessment</span></li>
+        <li><b>Health check</b><span>A doctor reviews your health before it is confirmed</span></li>
+        <li><b>Coverage</b><span>Cabo San Lucas, Pedregal, the Tourist Corridor, Palmilla, San Jos&eacute; del Cabo and Puerto Los Cabos</span></li>
+      </ul>
     </div>
   </div>
   <p class="med-sup">&#9877; IV protocols supervised by <b>Dr. Kevin González Adame</b>, Medical Director &middot; Cédula Profesional 14796516 &middot; <a href="/home-doctor-cabo-san-lucas/#team-h">Meet our doctors</a></p>
 </div></section>
-<section class="trust" aria-label="Why guests trust us">
-  <ul>
-    <li><svg><use href="#i-shield"/></svg><span>Licensed doctors<span>Cédula Profesional on every profile</span></span></li>
-    <li><svg><use href="#i-nurse"/></svg><span>Licensed nurses &amp; doctors<span>English-speaking team</span></span></li>
-    <li><svg><use href="#i-drop"/></svg><span>Sterile, single-use sets<span>Sealed medical-grade drips</span></span></li>
-    <li><svg><use href="#i-chat"/></svg><span>24/7 on WhatsApp<span>English or Spanish</span></span></li>
-    <li><svg><use href="#i-card"/></svg><span>USD pricing<span>Cards accepted</span></span></li>
-  </ul>
-</section>
+<!--/pd5:fx-->
 <section class="sec" id="inside" aria-labelledby="inside-h"><div class="wrap">
   <div class="sec-head"><span class="eyebrow">What&rsquo;s included</span><h2 id="inside-h">What you are requesting</h2></div>
   <div class="cards3"><div class="card"><h3>NAD+</h3><p>The dose is set by our doctor after reviewing your health.</p></div>
@@ -447,7 +449,6 @@ body{padding-bottom:76px}
 </div></footer>
 <!--/pd5:footer-->
 
-<div class="fx-bar" hidden><span><b>NAD+ IV</b><small data-fx-price>$279 USD</small></span><a href="/book/?drip=nad-plus" data-track="sticky_book_drip">Request</a></div>
 
 <script id="pd-conv-track">document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'',ev=/wa\.me|whatsapp\.com/i.test(h)?'whatsapp_click':(/^tel:/i.test(h)?'phone_click':null);if(!ev||typeof window.gtag!=='function')return;window.gtag('event',ev,{link_url:h.split('?')[0],link_text:(a.getAttribute('aria-label')||a.textContent||'').trim().slice(0,80),page_path:location.pathname});window.gtag('event','generate_lead',{method:ev==='whatsapp_click'?'whatsapp':'phone'});},true);</script>
 <script src="/assets/sofia-brain.js" defer></script>

@@ -100,4 +100,26 @@
       ev('iv_filter', { filter: f, page_path: location.pathname });
     });
   }
+  // ---------- IV page: where + guests -> total and the Book link (the form opens with the same choice) ----------
+  var fx = d.querySelector('.fx5[data-id]');
+  if (fx) {
+    var fxN = 1, fxW = 'door', nadFx = fx.hasAttribute('data-nad');
+    var fxPaint = function () {
+      var unit = +fx.getAttribute('data-' + fxW), group = !nadFx && fxW === 'door' && fxN >= 6;
+      if (group) unit = 119;
+      fx.querySelector('output').textContent = fxN;
+      fx.querySelector('[data-step="-1"]').disabled = fxN <= 1;
+      fx.querySelector('[data-step="1"]').disabled = fxN >= 30;
+      fx.querySelector('[data-total]').textContent = '$' + (unit * fxN) + ' USD';
+      fx.querySelector('.tot5 small').textContent = group ? 'tax included · $119 each, group rate' : fxN > 1 ? 'tax included · $' + unit + ' each' : 'tax included';
+      [].forEach.call(fx.querySelectorAll('.loc5 .bk5-ro'), function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
+      var gn = fx.querySelector('[data-group-note]'); if (gn) gn.hidden = fxW !== 'door';
+      var a = fx.querySelector('[data-book]');
+      a.setAttribute('href', a.getAttribute('href').split('?')[0] + '?drip=' + fx.getAttribute('data-id') + '&where=' + fxW + '&qty=' + fxN);
+      a.setAttribute('data-where', fxW);
+    };
+    fx.addEventListener('change', function (e) { if (e.target.name === 'fx-where') { fxW = e.target.value; fxPaint(); } });
+    fx.addEventListener('click', function (e) { var b = e.target.closest('[data-step]'); if (!b) return; fxN = Math.max(1, Math.min(30, fxN + +b.getAttribute('data-step'))); fxPaint(); });
+    fxPaint();
+  }
 })();
