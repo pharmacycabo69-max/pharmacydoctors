@@ -1,10 +1,9 @@
 # V5 — Motor de reserva, móvil, Sofía y conversión · PharmacyDoctors.com
 
 Rama `v5-booking-engine` (desde `main` 207e3d8). **No está fusionada ni publicada en producción.**
-La propina sin preselección va aparte, en la rama `v5-tip-zero` (un commit encima de la V5), para revisión comercial.
+Incluye la propina opcional para el equipo (aprobada el 13 de diciembre de 2026).
 
 - Vista previa (protegida por Vercel): `https://pharmacydoctors-git-v5-booking-engine-cabo-pharmacy.vercel.app/`
-- Vista previa de la propina: `https://pharmacydoctors-git-v5-tip-zero-cabo-pharmacy.vercel.app/`
 - En los Preview no hay clave de Stripe de prueba (`/api/pay-config` → `mode: null`): allí doctor e IV se envían como **solicitud**, sin cobro. El pago se probó en local con Stripe y Resend simulados.
 - Capturas móviles reales (390 × 844, táctil): `screens/`.
 
@@ -18,7 +17,8 @@ La propina sin preselección va aparte, en la rama `v5-tip-zero` (un commit enci
 | `e11df5c` | Farmacia: el botón principal abre WhatsApp con el mensaje preparado |
 | `0c4c478` | Analítica: `select_date` |
 | `979335a` | Rendimiento: el cerebro de Sofía se carga después de la página |
-| `faa6e4a` (rama `v5-tip-zero`) | Propina 0 % por defecto, plegada en «Add a tip (optional)» |
+| `a0f7894` | Objetivos táctiles y primera pintura más rápida del formulario |
+| `58c4f2d`, `1b67633` | Propina opcional para el equipo, sin preselección |
 
 ## Informe (los 21 puntos)
 

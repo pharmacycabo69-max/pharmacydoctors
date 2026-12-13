@@ -1,6 +1,6 @@
 # Informe V5 — Motor de reserva, móvil, Sofía, conversión
 
-Fecha: 13 de diciembre de 2026. Rama `v5-booking-engine` (desde `main` 207e3d8). La propina va aparte, en la rama `v5-tip-zero`.
+Fecha: 13 de diciembre de 2026. Rama `v5-booking-engine` (desde `main` 207e3d8). Incluye la propina opcional, aprobada por el dueño el 13 de diciembre de 2026.
 **Nada de esto está publicado en producción.** Solo hay vistas previa (Preview) de Vercel.
 
 ## 1. Problemas encontrados
@@ -47,7 +47,7 @@ Todos los anteriores, además de:
 | 89 páginas HTML | Regeneradas por los scripts: cabecera, barra y scripts |
 | `tests/sofia-brain.test.mjs` (nuevo) | 41 pruebas de intención e idioma |
 
-Rama `v5-tip-zero`: `assets/booking.js`, `api/_lib/catalog.mjs` y `assets/v5.css`.
+Propina: `assets/booking.js`, `api/_lib/catalog.mjs`, `assets/v5.css` y los textos de 3 páginas.
 
 **No se tocó** `api/` en la V5, ni `vercel.json`, `sitemap.xml` ni `robots.txt`.
 
@@ -198,7 +198,7 @@ Inventario de las 89 páginas antes (main 207e3d8) y después:
 - **Anchos 320, 375, 390, 393, 414, 430, 768, 1024, 1366 y 1440** en portada EN/ES, doctor, IV, farmacia, la hoja (selector, doctor, IV, estética) y Sofía: sin desborde horizontal.
   - Los objetivos táctiles de la hoja y de Sofía miden ≥ 40 px.
   - Se agrandaron el logo, la hamburguesa, los enlaces sueltos, las migas, el teléfono y los títulos con enlace.
-- **Propina** (rama `v5-tip-zero`, en local): $189 sin propina, plegada; abrir → elegir 15 % → $217.35.
+- **Propina** (en local): $189 sin propina, plegada en «Tip for the care team (optional)»; abrir → elegir 15 % → $217.35.
 - **Preview**: comprobado con la cabecera de bypass (ver punto 20).
 
 ## 16. Pruebas que no se pudieron completar
@@ -235,20 +235,19 @@ Objetivos del encargo: LCP < 2,5 s ✔, INP < 200 ms ✔, CLS < 0,1 ✔.
 - Se cobra al reservar: doctor ($189 hotel, $99 clínica) e IV.
 - No se cobra al reservar: NAD+, video, farmacia, enfermería, estética y rayos X.
 - Producción está en modo real (sin cambios). El Preview no tiene clave de prueba (`mode: null`): las reservas van como solicitud.
-- **Propina**: en producción y en la V5 sigue el 15 % preseleccionado ($159 → $182.85; $189 → $217.35). La rama `v5-tip-zero` la deja en 0 % por defecto y plegada en «Add a tip (optional)» (No tip / 10 / 15 / 20 % / Other). `DEFAULT_TIP_PCT` pasa a 0 en el servidor, y una configuración que llegue tarde no sustituye la elección del cliente. **Necesita tu aprobación comercial.**
+- **Propina** (aprobada el 13 de diciembre de 2026): antes venía el 15 % preseleccionado ($189 → $217.35). Ahora empieza en 0 %, plegada en «Tip for the care team (optional)» / «Propina para el equipo (opcional)», con No tip / 10 / 15 / 20 % / Other. `DEFAULT_TIP_PCT` pasa a 0 en el servidor, y una configuración que llegue tarde no sustituye la elección del cliente. Se actualizaron los textos de `/prices/`, `/iv-therapy-cabo-cost/` y `/es/sueroterapia-a-domicilio-cabo/`.
 
 ## 20. Estado real del despliegue
 
 - **Producción (www.pharmacydoctors.com): sin cambios.** Sigue en `main`.
 - Vista previa de la V5: `https://pharmacydoctors-git-v5-booking-engine-cabo-pharmacy.vercel.app/`
-- Vista previa de la propina: `https://pharmacydoctors-git-v5-tip-zero-cabo-pharmacy.vercel.app/`
 - Ambas están protegidas por Vercel.
 
 ## 21. Cómo revertir
 
 - **Antes de publicar**: no hace falta nada; basta con no fusionar las ramas.
 - **Después de publicar**: `git revert -m 1 <commit de la fusión>` en `main` y push. Vercel vuelve a publicar la versión anterior. Ningún cambio de la V5 afecta a datos, pagos ni URLs, así que revertir no rompe enlaces.
-- **Si llega a publicarse la propina**: revertir solo su commit (rama `v5-tip-zero`).
+- **Solo la propina**: `git revert` de los commits 58c4f2d y 1b67633.
 - **Tras revertir**: ejecutar `node scripts/v5-chrome.mjs` si después llegó algún post nuevo del blog.
 
 ## Capturas (móvil real, 390 × 844)
@@ -273,5 +272,4 @@ En `screens/`:
 | `14-sofia-to-booking.jpg` | Sofía pasando al motor |
 | `15-sofia-es.jpg` | Sofía en español |
 | `16-pharmacy-page.jpg`, `17-farmacia-page.jpg` | Páginas de farmacia EN y ES |
-| `18-payment-summary.jpg` | Resumen de pago (V5, propina 15 %) |
-| `19-tip-optional-branch-v5-tip-zero.jpg` | Propina opcional (rama `v5-tip-zero`) |
+| `18-payment-summary.jpg` | Resumen de pago con la propina opcional plegada |
