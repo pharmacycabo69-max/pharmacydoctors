@@ -299,7 +299,7 @@
       var lab = el('label', { class: 'bk5-opt5' });
       var r = el('input', { type: 'radio', name: 'when', value: o[0] });
       r.checked = S.when === o[0];
-      r.onchange = function () { S.when = o[0]; markStarted('when'); clearErr('when'); paintWhen(); };
+      r.onchange = function () { S.when = o[0]; markStarted('when'); clearErr('when'); paintWhen(); if (o[0] === 'next') emit('select_date', { service: svcKey(), when: 'next' }); };
       lab.appendChild(r); lab.appendChild(el('span', { class: 'bk5-opt5-t' }));
       opts.appendChild(lab);
     });
@@ -322,7 +322,7 @@
     var slotWrap = el('div', { class: 'bk5-slot' });
     slotWrap.appendChild(el('label', { for: 'bk-slot', class: 'bk5-sl' }, t('Preferred time', 'Hora preferida')));
     var sel = el('select', { id: 'bk-slot', class: 'in5' });
-    sel.onchange = function () { S.slot = sel.value; clearErr('when'); paintCard(); };
+    sel.onchange = function () { S.slot = sel.value; clearErr('when'); paintCard(); if (S.slot) emit('select_date', { service: svcKey(), when: 'pick', day: S.day }); };
     slotWrap.appendChild(sel); pick.appendChild(slotWrap);
     pick.appendChild(el('p', { class: 'bk5-hint bk5-tz' }));
     fs.appendChild(pick);
