@@ -766,3 +766,8 @@ body.bx5-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 p>a.lk5:only-child,address a[href^="tel:"],address a[href^="mailto:"]{display:inline-block;padding:12px 0}
 h3>a:only-child{display:inline-block;padding:4px 0}
 .iv-links a{display:inline-block;padding:10px 0}
+/* Tip folded by default (branch v5-tip-zero) */
+.bk5-tipadd{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;margin:4px 0 0;padding:10px 14px;border:1px dashed #8d9faa;border-radius:12px;background:#fff;color:var(--navy);font:700 1rem var(--f5);cursor:pointer}
+.bk5-tipadd:hover{border-color:var(--green);color:var(--green-d)}
+.bk5-tipadd span{font-size:1.3rem;line-height:1;color:var(--green)}
+.bk5-tips[hidden]{display:none}

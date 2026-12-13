@@ -60,7 +60,7 @@
     qty: {}, aes: '',      // aesthetics: nothing chosen until the guest picks a treatment
     areaSlug: '',
     when: 'next', day: 'today', other: '', slot: '',
-    tip: 15, tipOther: '', agree: false,
+    tip: 0, tipOpen: false, tipOther: '', agree: false,
     step: 1, moreIv: false, groupIntent: false
   };
   DRIPS.forEach(function (d) { S.qty[d.id] = 0; });
@@ -562,8 +562,14 @@
     if (needsAddress() && REGIONAL.test(F.address) && (S.svc === 'doctor' || S.svc === 'nurse' || S.svc === 'imaging')) notes.push(t('In La Paz and Costa Palmas we offer IV therapy, pharmacy delivery and video consultations only.', 'En La Paz y Costa Palmas solo ofrecemos sueroterapia, farmacia a domicilio y videoconsultas.'));
     if (isPharm()) notes.push(t('Nothing is charged now. Free delivery on orders over $99 USD in Los Cabos; we confirm stock, price and delivery time first.', 'No se cobra nada ahora. Envío gratis en pedidos de más de $99 USD en Los Cabos; primero confirmamos existencias, precio y hora de entrega.'));
     if (now) {
-      var tips = el('fieldset', { class: 'bk5-tips' });
-      tips.appendChild(el('legend', {}, t('Tip for the care team', 'Propina para el equipo') + ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>'));
+      // Tip: none by default (V5, pending commercial review). Folded until the guest opens it or has chosen one.
+      var tipOpen = S.tipOpen || (S.tip !== 0 && S.tip !== '0');
+      var tgl = el('button', { type: 'button', class: 'bk5-tipadd', 'aria-expanded': String(tipOpen), 'aria-controls': 'bk-tips' }, (tip ? t('Tip', 'Propina') + ' · ' + money(tip) : t('Add a tip (optional)', 'Agregar propina (opcional)')) + ' <span aria-hidden="true">' + (tipOpen ? '&minus;' : '+') + '</span>');
+      tgl.onclick = function () { S.tipOpen = !tipOpen; paintPay(); var b = $('.bk5-tipadd', form); if (b) b.focus(); };
+      payBox.appendChild(tgl);
+      var tips = el('fieldset', { class: 'bk5-tips', id: 'bk-tips' });
+      tips.hidden = !tipOpen;
+      tips.appendChild(el('legend', { class: 'sr5' }, t('Tip for the care team', 'Propina para el equipo')));
       var row = el('div', { class: 'bk5-tiprow' });
       TIP_PCTS.concat(['other']).forEach(function (v) {
         var lab = el('label', { class: 'chip5' + (String(S.tip) === String(v) ? ' on' : '') });
