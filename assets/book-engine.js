@@ -258,7 +258,7 @@
   // booking.js on first use (pages with a form already have it).
   var loading = null;
   function need(cb) {
-    if (window.pdBooking) return cb();
+    if (window.pdBooking) { requestAnimationFrame(function () { setTimeout(cb, 0); }); return; }
     if (!loading) {
       loading = [];
       var s = d.createElement('script'); s.src = '/assets/booking.js'; s.async = true;

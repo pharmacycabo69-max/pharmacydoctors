@@ -758,3 +758,11 @@ body.bx5-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 /* Pharmacy pages: WhatsApp first, the online list second */
 .sp5-gos{display:grid;gap:10px;max-width:420px}
 .sp5-gos .b5 svg{width:22px;height:22px;fill:currentColor;flex:none}
+/* Tap targets (V5 width sweep 320-1440): logo, burger, stand-alone text links, breadcrumbs */
+.lg5{min-height:44px}
+.h5-burger{flex:none}
+:where(li,div,td,span)>a.lk5{display:inline-flex;align-items:center;min-height:44px}
+.crumbs a{display:inline-block;padding:4px 2px}
+p>a.lk5:only-child,address a[href^="tel:"],address a[href^="mailto:"]{display:inline-block;padding:12px 0}
+h3>a:only-child{display:inline-block;padding:4px 0}
+.iv-links a{display:inline-block;padding:10px 0}
