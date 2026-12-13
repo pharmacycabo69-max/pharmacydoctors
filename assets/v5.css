@@ -755,3 +755,6 @@ body.bx5-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .pdai-close{min-height:46px;border:1.5px solid var(--line5);border-radius:12px;background:#fff;color:var(--navy);font:700 1rem var(--f5);cursor:pointer}
 .pdai-close:hover{border-color:var(--navy)}
 @media (max-height:600px){.pdai-close{display:none}}
+/* Pharmacy pages: WhatsApp first, the online list second */
+.sp5-gos{display:grid;gap:10px;max-width:420px}
+.sp5-gos .b5 svg{width:22px;height:22px;fill:currentColor;flex:none}
