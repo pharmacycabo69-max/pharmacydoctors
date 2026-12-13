@@ -1,97 +1,200 @@
-/* Sofia, the site's automated concierge (V4, 2026-12-12). Formerly an inline block repeated on every page.
-   - Never opens by itself and shows no teaser bubble: only the "Ask Sofia" buttons open it.
-   - The panel is built on first use, so pages load without it. Replies come from /assets/sofia-brain.js.
-   - Nothing typed here is sent to analytics. */
+/* Sofia, PharmacyDoctors' virtual concierge — the chat window. V5 (2026-12-13).
+   - Never opens by itself and never pops the keyboard: the visitor sees the options first.
+   - One way to close, closeSofia(): the X (48 px), Esc, "Close chat", a tap outside on phones, and every hand-off
+     to the booking sheet. Closed means hidden=true and display:none (styles in /assets/v5.css: #pdai-panel[hidden]).
+   - Options run real actions with stable ids (see assets/sofia-brain.js) and close the chat before the booking
+     sheet opens, so the two never overlap.
+   - Analytics: sofia_open, sofia_close, sofia_service_selected, sofia_booking_started, sofia_human_handoff with
+     service ids only. What the visitor types is never sent anywhere. */
 (function () {
   'use strict';
   if (window.pdSofiaOpen) return;
-  var ES = (document.documentElement.lang || '').toLowerCase().indexOf('es') === 0;
-  var WA_NUM = '526242261023';
-  var T = ES ? {
-    name: 'Sofía · Pharmacy &amp; Doctors', sub: 'Concierge virtual', ph: 'Describe lo que necesitas…', send: 'Enviar', close: 'Cerrar',
-    disc: 'Asistente automático · Una enfermera responde por WhatsApp 24/7. En una emergencia llama al 911.',
-    hello: '¡Hola! Soy Sofía, tu concierge de Pharmacy & Doctors. Cuéntame qué necesitas — sueros, medicinas a domicilio o un doctor en tu hotel — y te oriento. También puedes llamarnos o escribirnos por WhatsApp 24/7 al +52 624 226 1023.',
-    chips: ['Suero de hidratación', 'Tengo resaca', 'Doctor a mi hotel', 'Farmacia a domicilio', 'Precio para grupos', 'Teléfono'],
-    oops: 'Hubo un problema de conexión — escríbenos por WhatsApp al +52 624 226 1023.', more: 'Ver detalles', book: 'Reservar por WhatsApp',
-    human: 'Habla con una persona', humanSub: 'Nuestro equipo bilingüe responde 24/7 por WhatsApp o teléfono.', call: 'Llamar', clinic: 'Clínica', mobile: 'A domicilio'
-  } : {
-    name: 'Sofia · Pharmacy &amp; Doctors', sub: 'Virtual concierge', ph: 'Describe what you need…', send: 'Send', close: 'Close',
-    disc: 'Automated assistant · A nurse replies on WhatsApp 24/7. In an emergency call 911.',
-    hello: "Hi! I'm Sofia, your concierge at Pharmacy & Doctors. Tell me what you need — IV drips, medicine delivery, a doctor at your hotel — and I'll point you to the right care. You can also call or WhatsApp us 24/7 at +52 624 226 1023.",
-    chips: ['Hydration IV', 'Hangover help', 'Doctor to my hotel', 'Pharmacy delivery', 'Group rates (6+)', 'Phone number'],
-    oops: 'Connection hiccup — please WhatsApp +52 624 226 1023.', more: 'View details', book: 'Book via WhatsApp',
-    human: 'Talk to a person', humanSub: 'Our bilingual team answers 24/7 by WhatsApp or phone.', call: 'Call', clinic: 'Clinic', mobile: 'Mobile'
+  var d = document, b = d.body;
+  var ES = (d.documentElement.lang || '').toLowerCase().indexOf('es') === 0;
+  var LANG = ES ? 'es' : 'en';
+  function t(en, es) { return ES ? es : en; }
+  var TEL = '+526242261023';
+  function ev(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data || {}); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function brain() { return window.pdSofiaBrain; }
+  var AVATAR = '/wp-content/uploads/2026/11/sofia-avatar.jpg';
+  var I = {
+    doctor: '<path d="M6 3v6a5 5 0 0010 0V3M11 14v2a5 5 0 0010 0v-2"/><circle cx="21" cy="12" r="2"/>',
+    iv: '<rect x="7" y="2.5" width="10" height="12" rx="3"/><path d="M12 14.5V19M10 21.5h4M9.5 7h5M9.5 10h5"/>',
+    pharmacy: '<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M12 11v6M9 14h6"/>',
+    aesthetic: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+    group: '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M15 14.3c3 .1 6 2 6 5.7"/>',
+    team: '<path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z"/>',
+    tel: '<path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8.1 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', chev: '<path d="M9 5l7 7-7 7"/>', send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
   };
-  var CSS = '#pdai-panel{position:fixed;right:18px;bottom:18px;z-index:95;width:380px;height:620px;max-height:calc(100vh - 36px);background:#fff;border:1px solid #d9e1e7;border-radius:18px;box-shadow:0 20px 50px rgba(8,41,64,.25);display:flex;flex-direction:column;overflow:hidden;font-family:var(--f5,system-ui,sans-serif);color:#082940}'
-    + '@media(max-width:520px){#pdai-panel{inset:0;width:100%;height:100%;max-height:none;border-radius:0;border:0}}'
-    + '.pdai-head{background:#082940;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px}.pdai-ava{width:42px;height:42px;border-radius:50%;background:#fff url(/wp-content/uploads/2026/11/sofia-avatar.jpg) center/cover;flex:none}'
-    + '.pdai-id{flex:1;min-width:0}.pdai-name{font-weight:700;font-size:16px}.pdai-sub{font-size:13px;opacity:.9}'
-    + '.pdai-x{background:none;border:0;color:#fff;width:48px;height:48px;font-size:28px;line-height:1;cursor:pointer;border-radius:10px}'
-    + '.pdai-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f4f7f9}'
-    + '.pdai-msg{max-width:86%;padding:10px 13px;border-radius:14px;font-size:16px;line-height:1.45;word-wrap:break-word}'
-    + '.pdai-bot{background:#fff;border:1px solid #d9e1e7;align-self:flex-start}.pdai-user{background:#082940;color:#fff;align-self:flex-end}'
-    + '.pdai-chips{display:flex;flex-wrap:wrap;gap:8px}.pdai-chip{min-height:44px;background:#fff;border:1px solid #c9d4dc;color:#082940;padding:8px 14px;border-radius:999px;font:600 15px inherit;font-family:inherit;cursor:pointer}.pdai-chip:hover{border-color:#006751;background:#e4f4ee}'
-    + '.pdai-card{background:#fff;border:1px solid #d9e1e7;border-radius:12px;padding:12px 14px;display:grid;gap:8px}.pdai-card b{font-size:16px}.pdai-card p{margin:0;font-size:15px;color:#36505f}'
-    + '.pdai-btns{display:flex;gap:8px}.pdai-btns a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none;background:#082940;color:#fff}.pdai-btns a+a{background:#006751}'
-    + '.pdai-typing{align-self:flex-start;padding:12px 14px;background:#fff;border:1px solid #d9e1e7;border-radius:14px;color:#566b79}'
-    + '.pdai-foot{border-top:1px solid #d9e1e7;padding:10px 12px;background:#fff}.pdai-form{display:flex;gap:8px}'
-    + '.pdai-input{flex:1;min-height:48px;border:1px solid #9fb0bc;border-radius:12px;padding:10px 14px;font:16px inherit;font-family:inherit}'
-    + '.pdai-send{min-height:48px;padding:0 16px;border:0;border-radius:12px;background:#006751;color:#fff;font-weight:700;font-family:inherit;cursor:pointer}'
-    + '.pdai-disc{font-size:12px;color:#566b79;margin:6px 0 0;text-align:center}';
-  var panel, body, input, history = [], opener = null;
-  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
-  function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function scroll() { setTimeout(function () { body.scrollTop = body.scrollHeight; }, 30); }
-  function msg(text, who) { body.appendChild(el('div', 'pdai-msg pdai-' + who, esc(text).replace(/\n/g, '<br>'))); scroll(); }
-  function chips(list) {
-    var c = el('div', 'pdai-chips');
-    list.forEach(function (l) { var b = el('button', 'pdai-chip', esc(l)); b.type = 'button'; b.onclick = function () { send(l); }; c.appendChild(b); });
-    body.appendChild(c); scroll();
+  function ic(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + I[k] + '</svg>'; }
+  var WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-wa"/></svg>';
+  // The six options: each a stable action, never a guess from its label.
+  var MENU = [
+    { id: 'doctor', icon: 'doctor', label: t('Book a Doctor', 'Reservar un doctor'), sub: t('$189 USD at your hotel or villa', '$189 USD en tu hotel o villa'), act: { action: 'open_booking', service: 'doctor', where: 'door' } },
+    { id: 'iv', icon: 'iv', label: t('IV Therapy', 'Sueroterapia'), sub: t('From $159 USD · choose your IV', 'Desde $159 USD · elige tu suero'), act: { action: 'open_iv_catalog' } },
+    { id: 'pharmacy', icon: 'pharmacy', label: t('Pharmacy Delivery', 'Farmacia a domicilio'), sub: t('Quote on WhatsApp', 'Cotiza por WhatsApp'), act: { action: 'open_whatsapp', topic: 'pharmacy' } },
+    { id: 'aesthetic', icon: 'aesthetic', label: t('Aesthetic Medicine', 'Medicina estética'), sub: t('Choose a treatment', 'Elige un tratamiento'), act: { action: 'open_aesthetic_catalog' } },
+    { id: 'group', icon: 'group', label: t('Group IV Therapy', 'Sueros para grupos'), sub: t('6+ guests · $119 USD each', '6+ personas · $119 USD c/u'), act: { action: 'open_group_catalog' } },
+    { id: 'team', icon: 'team', label: t('Talk to Our Team', 'Hablar con el equipo'), sub: t('Call or WhatsApp', 'Llamada o WhatsApp'), act: { action: 'team' } }
+  ];
+
+  var wrap, panel, body, input, opener = null, isOpen = false, built = false, typing = null, scrollY0 = 0, locked = false;
+  function build() {
+    if (built) return; built = true;
+    wrap = d.createElement('div'); wrap.id = 'pdai'; wrap.hidden = true;
+    wrap.innerHTML = '<div class="pdai-bg" data-sofia-close></div>'
+      + '<section id="pdai-panel" role="dialog" aria-modal="true" aria-labelledby="pdai-name" hidden>'
+      + '<header class="pdai-head"><img class="pdai-ava" src="' + AVATAR + '" alt="" width="44" height="44">'
+      + '<div class="pdai-id"><h2 id="pdai-name" class="pdai-name" tabindex="-1">Sofía</h2><p class="pdai-sub">' + t('PharmacyDoctors Virtual Concierge', 'Concierge virtual de PharmacyDoctors') + '</p></div>'
+      + '<button class="pdai-x" type="button" aria-label="' + t('Close chat', 'Cerrar chat') + '" data-sofia-close>' + ic('x') + '</button></header>'
+      + '<div class="pdai-body" aria-live="polite"></div>'
+      + '<footer class="pdai-foot"><form class="pdai-form" autocomplete="off"><label class="sr5" for="pdai-input">' + t('Type your question', 'Escribe tu pregunta') + '</label>'
+      + '<input class="pdai-input" id="pdai-input" type="text" enterkeyhint="send" maxlength="500" placeholder="' + t('Type your question…', 'Escribe tu pregunta…') + '">'
+      + '<button class="pdai-send" type="submit" aria-label="' + t('Send', 'Enviar') + '">' + ic('send') + '</button></form>'
+      + '<div class="pdai-tools"><button type="button" data-menu>' + ic('menu') + t('Back to menu', 'Volver al menú') + '</button>'
+      + '<a href="tel:' + TEL + '" data-handoff="call">' + ic('tel') + t('Call', 'Llamar') + '</a>'
+      + '<a href="' + esc(brain() ? brain().waUrl('team', LANG) : 'https://wa.me/526242261023') + '" target="_blank" rel="noopener" data-handoff="whatsapp">' + WA_ICON + 'WhatsApp</a></div>'
+      + '<button type="button" class="pdai-close" data-sofia-close>' + t('Close chat', 'Cerrar chat') + '</button></footer></section>';
+    b.appendChild(wrap);
+    panel = d.getElementById('pdai-panel'); body = panel.querySelector('.pdai-body'); input = panel.querySelector('input');
+    wrap.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sofia-close]')) { e.preventDefault(); closeSofia(); return; }
+      if (e.target.closest('[data-menu]')) { showMenu(true); return; }
+      var h = e.target.closest('[data-handoff]'); if (h) ev('sofia_human_handoff', { channel: h.getAttribute('data-handoff') });
+    });
+    panel.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var v = input.value; input.value = ''; send(v); });
+    wrap.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeSofia(); return; }
+      if (e.key !== 'Tab') return;
+      var f = [].filter.call(panel.querySelectorAll('a[href],button:not([disabled]),input'), function (x) { return x.offsetParent !== null; });
+      if (!f.length) return;
+      if (e.shiftKey && (d.activeElement === f[0] || d.activeElement.id === 'pdai-name')) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && d.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    if (window.visualViewport) {
+      var vv = window.visualViewport, fit = function () { if (!isOpen) return; panel.style.setProperty('--kb', Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px'); };
+      vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+    }
   }
-  function card(c) {
-    var p = [c.price_clinic && T.clinic + ' ' + c.price_clinic, c.price_mobile && T.mobile + ' ' + c.price_mobile].filter(Boolean).join(' · ');
-    var d = el('div', 'pdai-card', '<b>' + esc(c.title) + '</b>' + (p ? '<p>' + esc(p) + '</p>' : '') + (c.short ? '<p>' + esc(c.short) + '</p>' : '')
-      + '<div class="pdai-btns"><a href="' + esc(c.url) + '">' + T.more + '</a><a href="' + esc(c.wa_prefill) + '" target="_blank" rel="noopener">' + T.book + '</a></div>');
-    body.appendChild(d); scroll();
+  function scrollEnd() { setTimeout(function () { body.scrollTop = body.scrollHeight; }, 30); }
+  function bubble(text, who) { var m = d.createElement('div'); m.className = 'pdai-msg pdai-' + who; m.textContent = text; body.appendChild(m); scrollEnd(); return m; }
+  function showMenu(again) {
+    if (again) body.innerHTML = '';
+    var hi = d.createElement('div'); hi.className = 'pdai-hello';
+    hi.innerHTML = '<p class="pdai-msg pdai-bot"><b>' + t('Hi, I’m Sofía!', '¡Hola! Soy Sofía.') + '</b> ' + t('How can I help you today?', '¿Cómo puedo ayudarte hoy?') + '</p>'
+      + '<p class="pdai-va">' + t('I’m a virtual assistant. Choose an option or type your question.', 'Soy una asistente virtual. Elige una opción o escribe tu pregunta.') + '</p>';
+    body.appendChild(hi);
+    var ul = d.createElement('ul'); ul.className = 'pdai-menu';
+    MENU.forEach(function (m) {
+      var li = d.createElement('li'), btn = d.createElement('button');
+      btn.type = 'button'; btn.className = 'pdai-opt'; btn.setAttribute('data-act', m.id);
+      btn.innerHTML = '<span class="pdai-oi">' + ic(m.icon) + '</span><span class="pdai-ot"><b>' + esc(m.label) + '</b><small>' + esc(m.sub) + '</small></span>' + ic('chev');
+      btn.onclick = function () { ev('sofia_service_selected', { service: m.id, source: 'menu' }); run(m.act, m.id); };
+      li.appendChild(btn); ul.appendChild(li);
+    });
+    body.appendChild(ul);
+    var sos = d.createElement('p'); sos.className = 'pdai-sos'; sos.innerHTML = t('For emergencies in Mexico, call <a href="tel:911">911</a>.', 'En una emergencia en México, llama al <a href="tel:911">911</a>.');
+    body.appendChild(sos);
+    if (again) body.scrollTop = 0;
   }
-  function human(phone, wa) {
-    body.appendChild(el('div', 'pdai-card', '<b>' + T.human + '</b><p>' + T.humanSub + '</p><div class="pdai-btns"><a href="tel:' + esc(phone || '+' + WA_NUM) + '">' + T.call + '</a><a href="' + esc(wa || 'https://wa.me/' + WA_NUM) + '" target="_blank" rel="noopener">WhatsApp</a></div>'));
-    scroll();
+  // The structured actions (ids from sofia-brain.js).
+  function run(a, from) {
+    if (!a) return;
+    var B = brain();
+    switch (a.action) {
+      case 'open_booking': handoff({ service: a.service, where: a.where, drip: a.drip, form: a.form }, a.service); return;
+      case 'open_iv_catalog': handoff({ view: 'iv', where: a.where }, 'iv'); return;
+      case 'open_group_catalog': handoff({ service: 'group' }, 'iv_group'); return;
+      case 'open_aesthetic_catalog': handoff({ service: 'aesthetic' }, 'aesthetic'); return;
+      case 'menu': showMenu(true); return;
+      case 'team': {
+        bubble(t('Our bilingual team answers by phone and WhatsApp.', 'Nuestro equipo bilingüe atiende por teléfono y WhatsApp.'), 'bot');
+        actions([{ action: 'call', href: 'tel:' + TEL, label: t('Call now', 'Llamar ahora'), primary: true }, { action: 'open_whatsapp', topic: 'team', href: B ? B.waUrl('team', LANG) : 'https://wa.me/526242261023', label: t('WhatsApp our team', 'WhatsApp al equipo') }]);
+        return; }
+      case 'open_whatsapp': {
+        // From the menu: open WhatsApp at once with the prepared message (a real link click keeps pop-up blockers happy).
+        var href = a.href || (B ? B.waUrl(a.topic, LANG) : 'https://wa.me/526242261023');
+        var link = d.createElement('a'); link.href = href; link.target = '_blank'; link.rel = 'noopener'; link.hidden = true; panel.appendChild(link);
+        if (window.pdTagWa) link.href = window.pdTagWa(link.href);
+        if (a.topic === 'pharmacy') ev('pharmacy_whatsapp_click', { source: 'sofia' }); else ev('sofia_human_handoff', { channel: 'whatsapp', topic: a.topic || 'team' });
+        link.click(); link.remove();
+        return; }
+    }
+  }
+  function handoff(o, svc) {
+    ev('sofia_booking_started', { service: svc || o.service || o.view || '' });
+    o.source = 'sofia';
+    closeSofia(true);
+    if (window.openBooking) window.openBooking(o);
+    else location.href = (ES ? '/es/reservar/' : '/book/') + (o.service ? '?service=' + encodeURIComponent(o.service) + (o.where ? '&where=' + encodeURIComponent(o.where) : '') + (o.drip ? '&drip=' + encodeURIComponent(o.drip) : '') : '');
+  }
+  function actions(list) {
+    if (!list || !list.length) return;
+    var row = d.createElement('div'); row.className = 'pdai-acts';
+    list.forEach(function (a) {
+      var x;
+      if (a.href) {
+        x = d.createElement('a'); x.href = a.href;
+        if (/^https?:/.test(a.href) && (a.external || /wa\.me/.test(a.href))) { x.target = '_blank'; x.rel = 'noopener'; }
+        x.addEventListener('click', function () {
+          if (a.action === 'open_whatsapp') { if (a.topic === 'pharmacy') ev('pharmacy_whatsapp_click', { source: 'sofia' }); else if (a.treatment) ev('aesthetic_whatsapp_click', { treatment: a.treatment, source: 'sofia' }); else ev('sofia_human_handoff', { channel: 'whatsapp', topic: a.topic || 'team' }); }
+          else if (a.action === 'call') ev('sofia_human_handoff', { channel: a.href === 'tel:911' ? 'emergency' : 'call' });
+        });
+      } else { x = d.createElement('button'); x.type = 'button'; x.onclick = function () { run(a); }; }
+      x.className = 'pdai-a' + (a.primary ? ' pri' : '');
+      x.innerHTML = (a.action === 'open_whatsapp' ? WA_ICON : a.action === 'call' ? ic('tel') : '') + '<span>' + esc(a.label) + '</span>';
+      row.appendChild(x);
+    });
+    body.appendChild(row); scrollEnd();
   }
   function send(text) {
     text = String(text || '').trim().slice(0, 500); if (!text) return;
-    msg(text, 'user'); history.push({ role: 'user', content: text });
-    var t = el('div', 'pdai-typing', '…'); body.appendChild(t); scroll();
-    setTimeout(function () {
-      t.remove();
-      var j = window.pdSofiaReply ? window.pdSofiaReply(text) : null;
-      if (!j) { msg(T.oops, 'bot'); return; }
-      if (j.reply) { msg(j.reply, 'bot'); history.push({ role: 'assistant', content: j.reply }); }
-      if (Array.isArray(j.cards)) j.cards.forEach(card);
-      if (j.escalate) human(j.phone, j.whatsapp);
-      if (Array.isArray(j.quick_replies) && j.quick_replies.length) chips(j.quick_replies);
-    }, 500);
+    bubble(text, 'user');
+    if (typing) clearTimeout(typing);
+    var dots = bubble('…', 'bot'); dots.classList.add('pdai-typing'); dots.setAttribute('aria-hidden', 'true');
+    typing = setTimeout(function () {
+      typing = null; dots.remove();
+      var B = brain(), r = B ? B.reply(text, { lang: LANG }) : null;
+      if (!r) { bubble(t('Sorry, something went wrong. Please call or WhatsApp us at +52 624 226 1023.', 'Lo siento, algo falló. Llámanos o escríbenos por WhatsApp al +52 624 226 1023.'), 'bot'); return; }
+      LANG = r.lang;                         // a clear switch of language carries on
+      bubble(r.reply, 'bot'); actions(r.actions);
+      ev('sofia_service_selected', { service: r.intent, source: 'text' });
+    }, 350);
   }
-  function build() {
-    var st = el('style'); st.textContent = CSS; document.head.appendChild(st);
-    panel = el('div'); panel.id = 'pdai-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'false'); panel.setAttribute('aria-label', ES ? 'Sofía, concierge virtual' : 'Sofia, virtual concierge');
-    panel.innerHTML = '<div class="pdai-head"><div class="pdai-ava" aria-hidden="true"></div><div class="pdai-id"><div class="pdai-name">' + T.name + '</div><div class="pdai-sub">' + T.sub + '</div></div><button class="pdai-x" type="button" aria-label="' + T.close + '">&times;</button></div>'
-      + '<div class="pdai-body" aria-live="polite"></div><div class="pdai-foot"><form class="pdai-form" autocomplete="off"><label class="sr5" for="pdai-input">' + T.ph + '</label><input class="pdai-input" id="pdai-input" type="text" placeholder="' + T.ph + '" maxlength="500"><button class="pdai-send" type="submit">' + T.send + '</button></form><p class="pdai-disc">' + T.disc + '</p></div>';
-    document.body.appendChild(panel);
-    body = panel.querySelector('.pdai-body'); input = panel.querySelector('input');
-    panel.querySelector('.pdai-x').onclick = close;
-    panel.querySelector('form').onsubmit = function (e) { e.preventDefault(); var v = input.value; input.value = ''; send(v); };
-    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-    msg(T.hello, 'bot'); chips(T.chips);
+  function lock(on) {
+    // Phones: the page under the chat does not scroll. Desktop: the chat is a side panel.
+    if (on && !matchMedia('(min-width:768px)').matches) { scrollY0 = window.scrollY; b.style.top = -scrollY0 + 'px'; b.classList.add('bx5-lock'); locked = true; }
+    else if (!on && locked) { b.classList.remove('bx5-lock'); b.style.top = ''; window.scrollTo({ top: scrollY0, left: 0, behavior: 'instant' }); locked = false; }
   }
-  function open(from) {
-    opener = from || document.activeElement;
-    if (!panel) build();
-    panel.hidden = false; document.body.classList.add('sofia-open');
-    if (typeof window.gtag === 'function') window.gtag('event', 'sofia_open', { page_path: location.pathname });
-    input.focus();
+  function openSofia(from) {
+    if (window.closeBooking) window.closeBooking(true);
+    if (window.pdMenuClose) window.pdMenuClose(true);
+    build();
+    if (isOpen) { focusHead(); return; }
+    opener = from && from.focus ? from : d.activeElement;
+    if (!body.childNodes.length) showMenu(false);
+    wrap.hidden = false; panel.hidden = false; isOpen = true;
+    b.classList.add('sofia-open'); lock(true);
+    requestAnimationFrame(function () { wrap.classList.add('in'); });
+    ev('sofia_open', { page_path: location.pathname });
+    focusHead();                              // no keyboard on open: the options come first
   }
-  function close() { panel.hidden = true; document.body.classList.remove('sofia-open'); if (opener && opener.focus) opener.focus(); }
-  window.pdSofiaOpen = open;
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sofia]'); if (b) { e.preventDefault(); open(b); } });
+  function focusHead() { var h = d.getElementById('pdai-name'); if (h) h.focus({ preventScroll: true }); }
+  // The one way to close. quiet: handing over to the booking sheet (no focus return, the sheet takes it).
+  function closeSofia(quiet) {
+    if (!built || !isOpen) return;
+    isOpen = false;
+    if (typing) { clearTimeout(typing); typing = null; var tp = body.querySelector('.pdai-typing'); if (tp) tp.remove(); }
+    wrap.classList.remove('in'); panel.hidden = true; wrap.hidden = true;
+    b.classList.remove('sofia-open'); lock(false);
+    if (d.activeElement && wrap.contains(d.activeElement)) d.activeElement.blur();
+    ev('sofia_close', { page_path: location.pathname });
+    if (!quiet && opener && opener.focus && d.contains(opener)) { try { opener.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  window.pdSofiaOpen = openSofia;
+  window.pdSofiaClose = closeSofia;
+  window.closeSofia = closeSofia;
+  d.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('[data-sofia]'); if (x) { e.preventDefault(); openSofia(x); } });
 })();
