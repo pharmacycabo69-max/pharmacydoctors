@@ -262,6 +262,10 @@
     var wb = el('button', { type: 'button', class: 'lk5' }, t('Message us on WhatsApp', 'Escríbenos por WhatsApp'));
     wb.onclick = function () { openWa(t('Hi! I would like to book: ', '¡Hola! Quiero reservar: ') + title() + (needsAddress() && F.address ? ' · ' + F.address : ''), 'booking_alt'); };
     alt.appendChild(wb); form.appendChild(alt);
+    // Pharmacy: the same list can go straight to WhatsApp instead.
+    var wl = el('button', { type: 'button', class: 'b5 b5-out b5-block bk5-walist' }, ICON.wa + '<span>' + t('Send list on WhatsApp', 'Enviar lista por WhatsApp') + '</span>');
+    wl.onclick = function () { openWa(t('Hi! I need a pharmacy delivery quote.', '¡Hola! Necesito una cotización de farmacia a domicilio.') + (F.items.trim() ? '\n' + F.items.trim() : '') + (F.address.trim() ? '\n' + t('Deliver to: ', 'Entregar en: ') + F.address.trim() : ''), 'pharmacy_list'); };
+    form.insertBefore(wl, alt);
     form.addEventListener('submit', function (e) { e.preventDefault(); if (hp.value) return; submit(); });
     root.appendChild(form);
     paintAll();
@@ -334,7 +338,7 @@
   }
 
   // ---------- painting ----------
-  function paintAll() { paintCard(); paintEdit(); paintFields(); paintWhen(); paintPay(); }
+  function paintAll() { paintCard(); paintEdit(); paintFields(); paintWhen(); paintPay(); var wl = $('.bk5-walist', form), alt = $('.bk5-alt', form); if (wl) wl.hidden = !isPharm(); if (alt) alt.hidden = isPharm(); }
   function paintCard() {
     var people = peopleText();
     card.innerHTML = '<div class="bk5-th">' + thumb() + '</div><div class="bk5-ct"><b>' + esc(title()) + '</b>'
@@ -428,11 +432,16 @@
   function paintFields() {
     show('address', needsAddress());
     show('items', isPharm());
+    // Pharmacy quote: hotel or address, the list and a phone. No date, no email needed.
+    show('when', !isPharm());
+    if (isPharm()) S.when = 'next';
+    show('email', !isPharm() || !!F.email);
     var pharm = isPharm();
     $('[data-f="name"] .bk5-l', form).innerHTML = esc(t('Full name', 'Nombre completo')) + (pharm ? ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>' : '');
     $('[data-f="email"] .bk5-l', form).innerHTML = esc(t('Email', 'Correo electrónico')) + (pharm ? ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>' : '');
     $('#bk-name', form).setAttribute('aria-required', String(!pharm));
     $('#bk-email', form).setAttribute('aria-required', String(!pharm));
+    $('#bk-phone-hint', form).textContent = pharm ? t('We send your quote by WhatsApp or phone.', 'Te enviamos la cotización por WhatsApp o llamada.') : t('We confirm your visit by phone or WhatsApp.', 'Confirmamos tu visita por teléfono o WhatsApp.');
     $('[data-f="address"] .bk5-l', form).textContent = pharm ? t('Delivery address or hotel', 'Dirección de entrega u hotel') : t('Hotel or address', 'Hotel o dirección');
   }
   function paintWhen() {
@@ -744,7 +753,8 @@
   // ---------- boot ----------
   function boot() {
     root = document.getElementById('bk-app'); if (!root) return;
-    document.body.classList.add('bk-page');   // hides Sofia and the floating bars while booking
+    // The booking page hides Sofia and the floating bars; inside a service page site.js hides them while the form is on screen.
+    if (!root.hasAttribute('data-embed')) document.body.classList.add('bk-page');
     entryPath();
     var q = new URLSearchParams(location.search), ds = root.dataset || {};
     // Payments on/off, who charges and the policy come from the server; until then the form works as a request.
