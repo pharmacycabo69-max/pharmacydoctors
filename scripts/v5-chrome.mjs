@@ -25,6 +25,7 @@ const I = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   people: '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M15 14.3c3 .1 6 2 6 5.7"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M9 14.5l2 2 4-4"/>',
   clinic: '<rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M9 6V4h6v2M12 10v7M8.5 13.5h7"/>',
 };
 const svg = (k, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${I[k]}</svg>`;
@@ -57,8 +58,8 @@ const MENU = {
   ],
 };
 const TXT = {
-  en: { home: '/', tag: 'LOS CABOS · MEDICAL CARE', homeLabel: 'PharmacyDoctors home', nav: [['Hotel Doctor', '/home-doctor-cabo-san-lucas/'], ['IV Therapy', '/iv-therapy-cabo/'], ['Pharmacy Delivery', '/pharmacy-delivery-cabo-san-lucas/']], more: 'More Care', open: 'Open menu', close: 'Close menu', explore: 'Explore care', call: 'Call', langLabel: 'Ver en español', lang: 'ES', langCode: 'es', main: 'Main', menu: 'Menu', waText: "Hi! I'd like to book a service in Cabo.", ask: 'Ask Sofia', actions: 'Call or message us', emergency: 'In a life-threatening emergency, call 911.', foot: 'English-speaking doctors, IV therapy and pharmacy delivery for visitors and residents in Los Cabos.', addr: 'Francisco I. Madero, Centro, 23450 Cabo San Lucas, B.C.S., Mexico · Get directions', hours: ['Clinic 9 AM–11 PM', 'WhatsApp requests 24/7'], fcols: [['IV Therapy', 1], ['Doctors & care', [0, 3, 4]], ['Pharmacy', 2], ['Areas', 6]], company: ['Company', [['About us', '/about-us/'], ['All prices', '/prices/'], ['Contact', '/contact/'], ['Health guides', '/category/blog/'], ['Terms of service', '/terms-of-service/'], ['Privacy policy', '/privacy-policy/'], ['Refund policy', '/refund-policy/'], ['Cookie policy', '/cookie-policy/']]] },
-  es: { home: '/es/', tag: 'LOS CABOS · ATENCIÓN MÉDICA', homeLabel: 'Inicio de PharmacyDoctors', nav: [['Doctor a domicilio', '/es/doctor-a-domicilio-cabo/'], ['Sueroterapia', '/es/sueroterapia-a-domicilio-cabo/'], ['Farmacia', '/es/farmacia-a-domicilio-cabo/']], more: 'Más servicios', open: 'Abrir menú', close: 'Cerrar menú', explore: 'Explora servicios', call: 'Llamar', langLabel: 'View in English', lang: 'EN', langCode: 'en', main: 'Principal', menu: 'Menú', waText: '¡Hola! Quiero reservar un servicio en Cabo.', ask: 'Pregunta a Sofía', actions: 'Llámanos o escríbenos', emergency: 'En una emergencia que ponga en riesgo la vida, llama al 911.', foot: 'Doctores bilingües, sueroterapia y farmacia a domicilio para visitantes y residentes de Los Cabos.', addr: 'Francisco I. Madero, Centro, 23450 Cabo San Lucas, B.C.S., México · Cómo llegar', hours: ['Clínica 9:00–23:00', 'Solicitudes por WhatsApp 24/7'], fcols: [['Sueroterapia', 1], ['Doctores y cuidados', [0, 3, 4]], ['Farmacia', 2], ['Zonas', 6]], company: ['Empresa', [['Nosotros', '/about-us/'], ['Precios', '/prices/'], ['Contacto', '/contact/'], ['Guías de salud', '/category/blog/'], ['Términos', '/terms-of-service/'], ['Privacidad', '/privacy-policy/'], ['Reembolsos', '/refund-policy/'], ['Cookies', '/cookie-policy/']]] },
+  en: { home: '/', tag: 'LOS CABOS · MEDICAL CARE', homeLabel: 'PharmacyDoctors home', nav: [['Hotel Doctor', '/home-doctor-cabo-san-lucas/'], ['IV Therapy', '/iv-therapy-cabo/'], ['Pharmacy Delivery', '/pharmacy-delivery-cabo-san-lucas/']], more: 'More Care', open: 'Open menu', close: 'Close menu', explore: 'Explore care', call: 'Call', langLabel: 'Ver en español', lang: 'ES', langCode: 'es', main: 'Main', menu: 'Menu', waText: "Hi! I'd like to book a service in Cabo.", ask: 'Ask Sofía', book: 'Book Now', bookAria: 'Book Now: choose a service and time', bookPath: '/book/', actions: 'Book, call or message us', emergency: 'In a life-threatening emergency, call 911.', foot: 'English-speaking doctors, IV therapy and pharmacy delivery for visitors and residents in Los Cabos.', addr: 'Francisco I. Madero, Centro, 23450 Cabo San Lucas, B.C.S., Mexico · Get directions', hours: ['Clinic 9 AM–11 PM', 'WhatsApp requests 24/7'], fcols: [['IV Therapy', 1], ['Doctors & care', [0, 3, 4]], ['Pharmacy', 2], ['Areas', 6]], company: ['Company', [['About us', '/about-us/'], ['All prices', '/prices/'], ['Contact', '/contact/'], ['Health guides', '/category/blog/'], ['Terms of service', '/terms-of-service/'], ['Privacy policy', '/privacy-policy/'], ['Refund policy', '/refund-policy/'], ['Cookie policy', '/cookie-policy/']]] },
+  es: { home: '/es/', tag: 'LOS CABOS · ATENCIÓN MÉDICA', homeLabel: 'Inicio de PharmacyDoctors', nav: [['Doctor a domicilio', '/es/doctor-a-domicilio-cabo/'], ['Sueroterapia', '/es/sueroterapia-a-domicilio-cabo/'], ['Farmacia', '/es/farmacia-a-domicilio-cabo/']], more: 'Más servicios', open: 'Abrir menú', close: 'Cerrar menú', explore: 'Explora servicios', call: 'Llamar', langLabel: 'View in English', lang: 'EN', langCode: 'en', main: 'Principal', menu: 'Menú', waText: '¡Hola! Quiero reservar un servicio en Cabo.', ask: 'Pregunta a Sofía', book: 'Reservar', bookAria: 'Reservar: elige servicio y horario', bookPath: '/es/reservar/', actions: 'Reserva, llámanos o escríbenos', emergency: 'En una emergencia que ponga en riesgo la vida, llama al 911.', foot: 'Doctores bilingües, sueroterapia y farmacia a domicilio para visitantes y residentes de Los Cabos.', addr: 'Francisco I. Madero, Centro, 23450 Cabo San Lucas, B.C.S., México · Cómo llegar', hours: ['Clínica 9:00–23:00', 'Solicitudes por WhatsApp 24/7'], fcols: [['Sueroterapia', 1], ['Doctores y cuidados', [0, 3, 4]], ['Farmacia', 2], ['Zonas', 6]], company: ['Empresa', [['Nosotros', '/about-us/'], ['Precios', '/prices/'], ['Contacto', '/contact/'], ['Guías de salud', '/category/blog/'], ['Términos', '/terms-of-service/'], ['Privacidad', '/privacy-policy/'], ['Reembolsos', '/refund-policy/'], ['Cookies', '/cookie-policy/']]] },
 };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const wa = (L) => `https://wa.me/${WA}?text=${encodeURIComponent(TXT[L].waText)}`;
@@ -74,7 +75,8 @@ function header(L, cur, langHref) {
   <nav aria-label="${t.main}"><ul class="h5-nav">${nav}<li><button type="button" class="h5-more" aria-expanded="false" aria-controls="mm5">${esc(t.more)} ${svg('chev')}</button><div class="mm5" id="mm5" hidden>${mm}</div></li></ul></nav>
   <span class="h5-sep" aria-hidden="true"></span>
   <a class="h5-lang" href="${langHref}" hreflang="${t.langCode}" lang="${t.langCode}" data-lang-switch title="${t.langLabel}" aria-label="${t.langLabel}">${t.lang}</a>
-  <a class="b5 h5-wa" href="${wa(L)}" target="_blank" rel="noopener">${WA_SVG}WhatsApp</a>
+  <a class="b5 b5-out h5-wa" href="${wa(L)}" target="_blank" rel="noopener">${WA_SVG}WhatsApp</a>
+  <a class="b5 h5-book" href="${t.bookPath}" data-book>${svg('cal')}${t.book}</a>
   <button class="h5-burger" type="button" aria-label="${t.open}" aria-controls="m5" aria-expanded="false">${svg('menu')}</button>
 </div></header>`;
 }
@@ -115,9 +117,11 @@ function footer(L) {
 </div></footer>`;
 }
 
+// Mobile bar (V5): Book Now first and largest, then Call, WhatsApp and Sofia. Book Now is a real link to the
+// booking page; with JavaScript it opens the booking sheet on this page's service (assets/book-engine.js).
 function bar(L) {
   const t = TXT[L];
-  return `<div class="bar5" role="region" aria-label="${t.actions}"><a href="tel:${TEL}">${svg('tel')}${t.call}</a><a href="${wa(L)}" target="_blank" rel="noopener">${WA_SVG}WhatsApp</a><button type="button" data-sofia aria-label="${t.ask}">${svg('chat')}</button></div>
+  return `<div class="bar5" role="region" aria-label="${t.actions}"><a class="bar5-book" href="${t.bookPath}" data-book aria-label="${t.bookAria}">${svg('cal')}<span>${t.book}</span></a><a href="tel:${TEL}">${svg('tel')}<span>${t.call}</span></a><a href="${wa(L)}" target="_blank" rel="noopener">${WA_SVG}<span>WhatsApp</span></a><button type="button" data-sofia aria-label="${t.ask}"><img src="/wp-content/uploads/2026/11/sofia-avatar.jpg" alt="" width="30" height="30" loading="lazy"><span>Sofía</span></button></div>
 <button class="sofia5" type="button" data-sofia><img src="/wp-content/uploads/2026/11/sofia-avatar.jpg" alt="" width="36" height="36" loading="lazy">${t.ask}</button>`;
 }
 
@@ -161,6 +165,7 @@ export function applyChrome(s, url) {
   else { s = s.replace(/<link rel="stylesheet" href="\/assets\/v5\.css">\n?/, ''); s = s.replace(/<\/head>/, '<link rel="stylesheet" href="/assets/v5.css">\n</head>'); }
   if (!s.includes('/assets/site.js')) s = s.replace(/<\/body>/, '<script src="/assets/site.js" defer></script>\n</body>');
   if (!s.includes('/assets/sofia-ui.js')) s = s.replace(/<\/body>/, '<script src="/assets/sofia-ui.js" defer></script>\n</body>');
+  if (!s.includes('/assets/book-engine.js')) s = s.replace(/<\/body>/, '<script src="/assets/book-engine.js" defer></script>\n</body>');
   return s;
 }
 

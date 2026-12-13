@@ -16,8 +16,14 @@
     if (o) { lastFocus = d.activeElement; var x = m.querySelector('.m5-x'); if (x) x.focus(); ev('menu_open', { page_path: location.pathname }); }
     else if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
+  // Never two dialogs at once: the booking sheet and Sofia close the menu, and the menu closes them.
+  window.pdMenuClose = function (quiet) { if (!m || !m.classList.contains('open')) return; if (quiet) lastFocus = null; setOpen(false); };
   if (m && burger) {
-    burger.addEventListener('click', function () { setOpen(true); });
+    burger.addEventListener('click', function () {
+      if (window.pdSofiaClose) window.pdSofiaClose(true);
+      if (window.closeBooking) window.closeBooking(true);
+      setOpen(true);
+    });
     m.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) return setOpen(false);
       var acc = e.target.closest('.m5-acc');
