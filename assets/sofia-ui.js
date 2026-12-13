@@ -17,6 +17,23 @@
   function ev(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data || {}); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function brain() { return window.pdSofiaBrain; }
+  // Same prepared texts as sofia-brain.js, for a tap that comes before the brain has loaded.
+  var WA0 = { pharmacy: t('Hi PharmacyDoctors! I need pharmacy delivery in Los Cabos. Could you please confirm availability, the total including delivery, and the estimated delivery time?', '¡Hola, PharmacyDoctors! Necesito una entrega de farmacia en Los Cabos. ¿Me podrían confirmar disponibilidad, precio total con envío y tiempo estimado de entrega?'), team: t('Hi PharmacyDoctors! I have a question.', '¡Hola, PharmacyDoctors! Tengo una pregunta.') };
+  function wa(topic) { return brain() ? brain().waUrl(topic, LANG) : 'https://wa.me/526242261023?text=' + encodeURIComponent(WA0[topic] || WA0.team); }
+  // The brain (assets/sofia-brain.js) is not on the critical path: it loads after the page, or when the chat opens.
+  var brainP = null;
+  function loadBrain() {
+    if (window.pdSofiaBrain) return Promise.resolve(window.pdSofiaBrain);
+    if (!brainP) brainP = new Promise(function (res) {
+      var sc = d.createElement('script'); sc.src = '/assets/sofia-brain.js'; sc.async = true;
+      sc.onload = function () { res(window.pdSofiaBrain); if (built) fixLinks(); }; sc.onerror = function () { brainP = null; res(null); };
+      d.head.appendChild(sc);
+    });
+    return brainP;
+  }
+  function fixLinks() { var a = wrap && wrap.querySelector('.pdai-tools [data-handoff=whatsapp]'); if (a) a.href = wa('team'); }
+  function later() { (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(function () { loadBrain(); }, { timeout: 4000 }); }
+  if (d.readyState === 'complete') later(); else window.addEventListener('load', later);
   var AVATAR = '/wp-content/uploads/2026/11/sofia-avatar.jpg';
   var I = {
     doctor: '<path d="M6 3v6a5 5 0 0010 0V3M11 14v2a5 5 0 0010 0v-2"/><circle cx="21" cy="12" r="2"/>',
@@ -55,7 +72,7 @@
       + '<button class="pdai-send" type="submit" aria-label="' + t('Send', 'Enviar') + '">' + ic('send') + '</button></form>'
       + '<div class="pdai-tools"><button type="button" data-menu>' + ic('menu') + t('Back to menu', 'Volver al menú') + '</button>'
       + '<a href="tel:' + TEL + '" data-handoff="call">' + ic('tel') + t('Call', 'Llamar') + '</a>'
-      + '<a href="' + esc(brain() ? brain().waUrl('team', LANG) : 'https://wa.me/526242261023') + '" target="_blank" rel="noopener" data-handoff="whatsapp">' + WA_ICON + 'WhatsApp</a></div>'
+      + '<a href="' + esc(wa('team')) + '" target="_blank" rel="noopener" data-handoff="whatsapp">' + WA_ICON + 'WhatsApp</a></div>'
       + '<button type="button" class="pdai-close" data-sofia-close>' + t('Close chat', 'Cerrar chat') + '</button></footer></section>';
     b.appendChild(wrap);
     panel = d.getElementById('pdai-panel'); body = panel.querySelector('.pdai-body'); input = panel.querySelector('input');
@@ -102,7 +119,6 @@
   // The structured actions (ids from sofia-brain.js).
   function run(a, from) {
     if (!a) return;
-    var B = brain();
     switch (a.action) {
       case 'open_booking': handoff({ service: a.service, where: a.where, drip: a.drip, form: a.form }, a.service); return;
       case 'open_iv_catalog': handoff({ view: 'iv', where: a.where }, 'iv'); return;
@@ -111,11 +127,11 @@
       case 'menu': showMenu(true); return;
       case 'team': {
         bubble(t('Our bilingual team answers by phone and WhatsApp.', 'Nuestro equipo bilingüe atiende por teléfono y WhatsApp.'), 'bot');
-        actions([{ action: 'call', href: 'tel:' + TEL, label: t('Call now', 'Llamar ahora'), primary: true }, { action: 'open_whatsapp', topic: 'team', href: B ? B.waUrl('team', LANG) : 'https://wa.me/526242261023', label: t('WhatsApp our team', 'WhatsApp al equipo') }]);
+        actions([{ action: 'call', href: 'tel:' + TEL, label: t('Call now', 'Llamar ahora'), primary: true }, { action: 'open_whatsapp', topic: 'team', href: wa('team'), label: t('WhatsApp our team', 'WhatsApp al equipo') }]);
         return; }
       case 'open_whatsapp': {
         // From the menu: open WhatsApp at once with the prepared message (a real link click keeps pop-up blockers happy).
-        var href = a.href || (B ? B.waUrl(a.topic, LANG) : 'https://wa.me/526242261023');
+        var href = a.href || wa(a.topic);
         var link = d.createElement('a'); link.href = href; link.target = '_blank'; link.rel = 'noopener'; link.hidden = true; panel.appendChild(link);
         if (window.pdTagWa) link.href = window.pdTagWa(link.href);
         if (a.topic === 'pharmacy') ev('pharmacy_whatsapp_click', { source: 'sofia' }); else ev('sofia_human_handoff', { channel: 'whatsapp', topic: a.topic || 'team' });
@@ -154,14 +170,18 @@
     bubble(text, 'user');
     if (typing) clearTimeout(typing);
     var dots = bubble('…', 'bot'); dots.classList.add('pdai-typing'); dots.setAttribute('aria-hidden', 'true');
-    typing = setTimeout(function () {
+    var shown = Promise.all([loadBrain(), new Promise(function (r) { typing = setTimeout(r, 350); })]);
+    shown.then(function (x) {
       typing = null; dots.remove();
-      var B = brain(), r = B ? B.reply(text, { lang: LANG }) : null;
-      if (!r) { bubble(t('Sorry, something went wrong. Please call or WhatsApp us at +52 624 226 1023.', 'Lo siento, algo falló. Llámanos o escríbenos por WhatsApp al +52 624 226 1023.'), 'bot'); return; }
-      LANG = r.lang;                         // a clear switch of language carries on
-      bubble(r.reply, 'bot'); actions(r.actions);
-      ev('sofia_service_selected', { service: r.intent, source: 'text' });
-    }, 350);
+      var B = x[0];
+      answer(B ? B.reply(text, { lang: LANG }) : null);
+    });
+  }
+  function answer(r) {
+    if (!r) { bubble(t('Sorry, something went wrong. Please call or WhatsApp us at +52 624 226 1023.', 'Lo siento, algo falló. Llámanos o escríbenos por WhatsApp al +52 624 226 1023.'), 'bot'); return; }
+    LANG = r.lang;                         // a clear switch of language carries on
+    bubble(r.reply, 'bot'); actions(r.actions);
+    ev('sofia_service_selected', { service: r.intent, source: 'text' });
   }
   function lock(on) {
     // Phones: the page under the chat does not scroll. Desktop: the chat is a side panel.
@@ -174,6 +194,7 @@
     build();
     if (isOpen) { focusHead(); return; }
     opener = from && from.focus ? from : d.activeElement;
+    loadBrain();
     if (!body.childNodes.length) showMenu(false);
     wrap.hidden = false; panel.hidden = false; isOpen = true;
     b.classList.add('sofia-open'); lock(true);
