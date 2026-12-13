@@ -1,7 +1,7 @@
 /**
  * PharmacyDoctors catalog and payment rules (RMC Pharmacy model, owner 2026-12-07).
  *
- * - Services with a published fixed price are paid 100 % when booking, plus an optional tip (15 % preselected).
+ * - Services with a published fixed price are paid 100 % when booking, plus an optional tip (none preselected: the guest may add 10, 15, 20 % or an amount).
  * - Amounts are always computed here, from this catalog. The browser only sends ids and quantities.
  * - NAD+ is requested online and charged only after the doctor's assessment (owner, 2026-12-10).
  * - Never charged online: video consultation (telemedicine is restricted by Stripe in Mexico), aesthetics (evaluation
@@ -118,7 +118,7 @@ export function priceCart(cart) {
 }
 
 export const TIP_PCTS = [0, 10, 15, 20];
-export const DEFAULT_TIP_PCT = 15;
+export const DEFAULT_TIP_PCT = 0;
 
 /** Tip in cents: a listed percent of the price, or "other" with tipUsd capped at the price. */
 export function tipCents(priceCents, tip, tipUsd) {
