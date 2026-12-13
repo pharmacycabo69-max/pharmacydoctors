@@ -1,712 +1,800 @@
-/* PharmacyDoctors.com online booking: catalog + cart + calendar + details -> /api/book (team email by Resend, then Stripe
-   Checkout for 100 % of the fixed-price services + optional tip). WhatsApp is always the second option.
-   If /api/book is unavailable, the old path (Web3Forms; FormSubmit if no key) + WhatsApp keeps bookings coming in.
-   Prices mirror /prices/ and api/_lib/catalog.mjs (the server recomputes every amount). Language from <html lang>. */
+/* PharmacyDoctors.com booking, V4 "Book your visit": one short form before Stripe (service -> details -> payment).
+   Mount: <div id="bk-app" data-service="doctor|iv|pharmacy|video|nurse|imaging|aesthetic" [data-drip] [data-where]>.
+   URL parameters (older links keep working): service, drip, qty, drips=id:n,id:n, group, where, area, treatment.
+   The server (api/_lib/booking.mjs + catalog.mjs) recomputes every amount; prices here only mirror it for display.
+   Analytics never receive names, contact details, addresses, symptoms, medicines or anything typed in the form.
+   The 4-step wizard it replaces is kept as assets/booking-v3-legacy.js for rollback. */
 (function () {
   'use strict';
-  var ORDER_EMAIL_ENDPOINT = 'https://formsubmit.co/ajax/cmccompanydental@gmail.com';
-  // Web3Forms lets us set the sender name. Paste the free access key here to switch providers.
-  var WEB3FORMS_KEY = '61ecefdf-b8ed-4b03-b9e9-b83c05a29c0f';
-  // No deposit (2026-11-25). The old deposit link stays off here.
-  var DEPOSIT_URL = '';
-  var DEPOSIT = 50;
-  // Direct payment (2026-12-07): filled from /api/pay-config. null = payments off (bookings are only emailed).
-  var PAY = null, payKnown = false;
-  var TIP_PCTS = [0, 10, 15, 20];
-  var tipSel = { pct: 15, other: '' };
-  var SENDER_NAME = 'Pharmacy & Doctors Cabo – Bookings';
   var WA = '526242261023';
   var ES = (document.documentElement.lang || '').toLowerCase().indexOf('es') === 0;
   function t(en, es) { return ES ? es : en; }
+  var BOOK_PATH = ES ? '/es/reservar/' : '/book/';
+  var HOME = ES ? '/es/' : '/';
+  var REF_RE = /^PD-\d{6}-[0-9A-Z]{6}$/;
 
+  // ---------- catalog (mirrors /prices/ and api/_lib/catalog.mjs) ----------
   var DRIPS = [
-    { id: 'rapid-hydration', name: 'Rapid Hydration', door: 159, clinic: 129, tag: t('Hydration', 'Hidratación'), desc: t('Fluids + electrolytes for sun, heat and travel.', 'Líquidos y electrolitos para sol, calor y viaje.') },
-    { id: 'hangover-rescue', name: 'Hangover Rescue', door: 159, clinic: 129, tag: t('Recovery', 'Recuperación'), desc: t('Rehydration, vitamins and anti-nausea support.', 'Rehidratación, vitaminas y apoyo contra la náusea.') },
-    { id: 'myers-cocktail', name: 'Myers Cocktail', door: 159, clinic: 129, tag: t('Wellness', 'Bienestar'), desc: t('The classic vitamin & mineral wellness drip.', 'El suero clásico de vitaminas y minerales.') },
-    { id: 'immunity-armor', name: 'Immunity Armor', door: 159, clinic: 129, tag: t('Immunity', 'Inmunidad'), desc: t('High-dose vitamin C, zinc and antioxidants.', 'Vitamina C en dosis alta, zinc y antioxidantes.') },
-    { id: 'energy-b12', name: 'Energy & B12', door: 159, clinic: 129, tag: t('Energy', 'Energía'), desc: t('B vitamins and fluids after a long flight or a low-energy day.', 'Vitaminas B y líquidos después de un vuelo largo o un día de cansancio.') },
-    { id: 'performance-recovery', name: 'Performance & Recovery', door: 159, clinic: 129, tag: t('Athletic', 'Deportivo'), desc: t('Muscle & athletic recovery after golf, fishing or training.', 'Recuperación muscular y deportiva después de golf, pesca o ejercicio.') },
-    { id: 'beauty-glow', name: 'Beauty Glow', door: 159, clinic: 129, tag: t('Beauty', 'Belleza'), desc: t('Contains glutathione, included in the price.', 'Contiene glutatión, incluido en el precio.') },
-    { id: 'nad-plus', name: 'NAD+', door: 279, clinic: 279, noGroup: true, review: true, tag: t('Assessment first', 'Valoración primero'), desc: t('Our doctor reviews your health first. Not charged when you book.', 'Nuestro médico revisa tu salud primero. No se cobra al reservar.') }
+    { id: 'rapid-hydration', name: 'Rapid Hydration', door: 159, clinic: 129 },
+    { id: 'hangover-rescue', name: 'Hangover Rescue', door: 159, clinic: 129 },
+    { id: 'myers-cocktail', name: 'Myers Cocktail', door: 159, clinic: 129 },
+    { id: 'immunity-armor', name: 'Immunity Armor', door: 159, clinic: 129 },
+    { id: 'energy-b12', name: 'Energy & B12', door: 159, clinic: 129 },
+    { id: 'performance-recovery', name: 'Performance & Recovery', door: 159, clinic: 129 },
+    { id: 'beauty-glow', name: 'Beauty Glow', door: 159, clinic: 129 },
+    { id: 'nad-plus', name: 'NAD+', door: 279, clinic: 279, noGroup: true, review: true }
   ];
   var GROUP_MIN = 6, GROUP_PRICE = 119;
-  var DOCTOR = { door: 189, clinic: 99 };
-  var VIDEO = 59;
-  var AREAS = ['Cabo San Lucas (downtown / Medano / Marina)', 'Pedregal', 'Tourist Corridor (Cabo Real, Chileno, Palmilla)', 'San José del Cabo', 'Puerto Los Cabos / Costa Azul', t('My area isn’t listed (tell us below)', 'Mi zona no está en la lista (indícala abajo)'),
-    // Regional areas (owner, 2026-12-11): pharmacy delivery (manual quote), IV therapy at the Los Cabos prices and video.
-    // The last one is charged only after the team confirms coverage. No doctor house calls, nurse, X-ray or aesthetics.
-    'La Paz, Baja California Sur',
-    'Four Seasons Resort Los Cabos at Costa Palmas',
-    t('Costa Palmas / La Ribera / East Cape · coverage confirmed first', 'Costa Palmas / La Ribera / Cabo del Este · cobertura por confirmar')];
-  var REGIONAL = [6, 7, 8];
-  // Deep links from area pages (/book/?area=san-jose) pre-select the Area field; the guest can still change it.
-  var AREA_SLUGS = { 'cabo-san-lucas': 0, 'pedregal': 1, 'corridor': 2, 'palmilla': 2, 'san-jose': 3, 'puerto-los-cabos': 4, 'costa-azul': 4, 'la-paz': 6, 'four-seasons-costa-palmas': 7, 'costa-palmas': 8, 'la-ribera': 8, 'east-cape': 8 };
-  var AREA_NAMES = { 0: 'Cabo San Lucas', 1: 'Pedregal', 2: t('the Tourist Corridor', 'el Corredor Turístico'), 3: 'San José del Cabo', 4: 'Puerto Los Cabos / Costa Azul', 6: 'La Paz', 7: 'Four Seasons Resort Los Cabos at Costa Palmas', 8: 'Costa Palmas / La Ribera' };
-  var areaIdx = null, started = false;
-  // Where the guest came from: the booking opens on that service; everything else stays one tap away.
-  var entryDrip = '', ENTRY = '';   // '', 'iv', 'group', 'doctor', 'video', 'pharmacy', 'imaging', 'nurse', 'aesthetic'
-
+  var DOCTOR = { door: 189, clinic: 99 }, VIDEO = 59;
   var AES = [
-    { id: 'lips', name: t('Lip fillers', 'Relleno de labios'), price: '$600', desc: t('Hyaluronic acid lip fillers', 'Ácido hialurónico para labios') },
-    { id: 'botox', name: t('Facial Botox', 'Botox facial'), price: '$550', desc: t('Upper face from $550 · other areas from $170', 'Tercio superior $550 · otras zonas desde $170') },
-    { id: 'rejuvenation', name: t('Facial rejuvenation', 'Rejuvenecimiento facial'), price: t('from $300', 'desde $300'), desc: t('NCTF, polynucleotides, Radiesse, Sculptra', 'NCTF, polinucleótidos, Radiesse, Sculptra') },
-    { id: 'brightening', name: t('Skin brightening', 'Aclaramiento facial'), price: '$1,500', desc: t('Cosmelan depigmenting peel', 'Peeling despigmentante Cosmelan') }
+    { id: 'lips', name: t('Lip fillers', 'Relleno de labios'), price: '$600' },
+    { id: 'botox', name: t('Botox', 'Bótox'), price: t('from $170', 'desde $170') },
+    { id: 'rejuvenation', name: t('Facial rejuvenation', 'Rejuvenecimiento facial'), price: t('from $300', 'desde $300') },
+    { id: 'brightening', name: t('Skin brightening (Cosmelan)', 'Aclaramiento facial (Cosmelan)'), price: '$1,500' }
   ];
-  var state = { where: 'door', qty: {}, aes: {}, imaging: false, doctor: false, video: false, pharmacy: false, nurse: false, pharmacyList: '', guests: 0, date: null, time: '', step: 1 };
-  DRIPS.forEach(function (d) { state.qty[d.id] = 0; });
+  // Deep links from area pages (/book/?area=san-jose). Sent as the area; the server also infers it from the address.
+  var AREAS = {
+    'cabo-san-lucas': 'Cabo San Lucas (downtown / Medano / Marina)', 'pedregal': 'Pedregal',
+    'corridor': 'Tourist Corridor (Cabo Real, Chileno, Palmilla)', 'palmilla': 'Tourist Corridor (Cabo Real, Chileno, Palmilla)',
+    'san-jose': 'San José del Cabo', 'puerto-los-cabos': 'Puerto Los Cabos / Costa Azul', 'costa-azul': 'Puerto Los Cabos / Costa Azul',
+    'la-paz': 'La Paz, Baja California Sur', 'four-seasons-costa-palmas': 'Four Seasons Resort Los Cabos at Costa Palmas',
+    'costa-palmas': 'Costa Palmas / La Ribera / East Cape · coverage confirmed first', 'la-ribera': 'Costa Palmas / La Ribera / East Cape · coverage confirmed first',
+    'east-cape': 'Costa Palmas / La Ribera / East Cape · coverage confirmed first'
+  };
+  var AREA_NAMES = { 'cabo-san-lucas': 'Cabo San Lucas', 'pedregal': 'Pedregal', 'corridor': t('Tourist Corridor', 'Corredor Turístico'), 'palmilla': 'Palmilla', 'san-jose': 'San José del Cabo', 'puerto-los-cabos': 'Puerto Los Cabos', 'costa-azul': 'Costa Azul', 'la-paz': 'La Paz', 'four-seasons-costa-palmas': 'Four Seasons Costa Palmas', 'costa-palmas': 'Costa Palmas', 'la-ribera': 'La Ribera', 'east-cape': t('East Cape', 'Cabo del Este') };
+  var COVERAGE_FIRST = /la ribera|east cape|cabo del este|los barriles/i;
+  var REGIONAL = /\bla paz\b|costa palmas|la ribera|east cape|cabo del este|los barriles/i;
+
+  // ---------- state ----------
+  var S = {
+    svc: '',              // iv | doctor | pharmacy | nurse | imaging | aesthetic   ('video' is doctor with mode video)
+    mode: 'door',         // doctor: door | clinic | video
+    where: 'door',        // iv: door | clinic
+    qty: {}, aes: 'lips',
+    areaSlug: '',
+    when: 'next', day: 'today', other: '', slot: '',
+    tip: 15, tipOther: '', agree: false
+  };
+  DRIPS.forEach(function (d) { S.qty[d.id] = 0; });
+  var F = { address: '', items: '', name: '', cc: ES ? '+52' : '+1', phone: '', email: '', notes: '' };
+  var PAY = null, payKnown = false, TIP_PCTS = [0, 10, 15, 20];
+  var ref = '', started = false, submitted = false, busy = false, editOpen = false, lastField = '';
 
   // ---------- helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
-  function el(tag, attrs, html) { var e = document.createElement(tag); for (var k in attrs || {}) { if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); } if (html != null) e.innerHTML = html; return e; }
-  function money(n) { return '$' + (Math.round(n * 100) / 100).toFixed(n % 1 ? 2 : 0); }
-  function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function totalIV() { var n = 0; for (var k in state.qty) n += state.qty[k]; return n; }
-  function groupIV() { var n = 0; DRIPS.forEach(function (d) { if (!d.noGroup) n += state.qty[d.id]; }); return n; }
-  function isGroup() { return groupIV() >= GROUP_MIN && state.where === 'door'; }
-  function lines() {
-    var out = [], group = isGroup();
-    DRIPS.forEach(function (d) {
-      var q = state.qty[d.id]; if (!q) return;
-      var g = group && !d.noGroup, unit = g ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic);
-      out.push({ label: d.name + ' IV × ' + q, unit: unit, amount: unit * q, note: money(unit) + t(' each', ' c/u') + ' · ' + (d.review ? t('assessment first, not charged today', 'valoración primero, no se cobra hoy') : coverageFirst() ? t('tax incl. · charged after we confirm coverage', 'IVA incl. · se cobra al confirmar cobertura') : g ? t('group rate, tax incl.', 'precio de grupo, IVA incl.') : t('tax incl.', 'IVA incl.')) });
-    });
-    if (state.doctor) out.push({ label: t('Doctor visit', 'Consulta médica') + (state.where === 'door' ? t(' at your location', ' a domicilio') : t(' at the clinic', ' en la clínica')), unit: DOCTOR[state.where], amount: DOCTOR[state.where], note: t('tax incl.', 'IVA incl.') });
-    if (state.video) out.push({ label: t('Video consultation', 'Videoconsulta'), unit: VIDEO, amount: VIDEO, note: t('tax incl.', 'IVA incl.') });
-    if (state.pharmacy) out.push({ label: t('Pharmacy delivery', 'Farmacia a domicilio'), unit: 0, amount: 0, note: regionalArea() ? t('our team sends you the price and the delivery cost first', 'primero te enviamos el precio y el costo de envío') : t('our team sends you the price first · free delivery over $99', 'primero te enviamos el precio · envío gratis en pedidos de más de $99') });
-    if (state.nurse) out.push({ label: t('Private nurse', 'Enfermera privada'), unit: 0, amount: 0, note: t('quoted on confirmation', 'se cotiza al confirmar') });
-    AES.forEach(function (a) {
-      if (state.aes[a.id]) out.push({ label: t('Aesthetic evaluation: ', 'Valoración estética: ') + a.name, unit: 0, amount: 0, note: t('evaluation first · listed price ', 'valoración primero · precio publicado ') + a.price + t(' (tax incl.)', ' (IVA incl.)') });
-    });
-    if (state.imaging) out.push({ label: t('X-ray quote request', 'Solicitud de cotización de rayos X'), unit: 0, amount: 0, note: t('Portable X-ray · quoted on confirmation', 'rayos X portátil · se cotiza al confirmar') });
-    return out;
-  }
-  function pharmBox(main) {
-    var ta = el('textarea', { class: 'bk-in', rows: '3', 'aria-label': t('Your pharmacy list', 'Tu lista de farmacia'), placeholder: t('What do you need from the pharmacy? (product names, or say you will send a prescription photo)', '¿Qué necesitas de la farmacia? (productos, o di que mandarás foto de la receta)') });
-    ta.value = state.pharmacyList; ta.oninput = function () { state.pharmacyList = ta.value; }; main.appendChild(ta);
-  }
-  function areaSlug() { if (areaIdx === null) return 'unknown'; for (var k in AREA_SLUGS) if (AREA_SLUGS[k] === areaIdx) return k; return 'unknown'; }
-  function coverageFirst() { return form.area === AREAS[8]; }
-  function regionalArea() { return REGIONAL.some(function (i) { return form.area === AREAS[i]; }); }
-  // Regional areas are offered for pharmacy and IV orders, never with a doctor visit, nurse, X-ray or aesthetics.
-  function regionalOk() { return !state.doctor && !state.nurse && !state.imaging && !hasAes(); }
-  function areaOptions() { return AREAS.filter(function (a, i) { return REGIONAL.indexOf(i) < 0 || regionalOk(); }).sort(function (a, b) { return (a === AREAS[5]) - (b === AREAS[5]); }); }
-  function total() { return lines().reduce(function (s, l) { return s + l.amount; }, 0); }
-  function hasAes() { return AES.some(function (a) { return state.aes[a.id]; }); }
-  function videoOnly() { return state.video && !state.doctor && !state.pharmacy && !state.nurse && !state.imaging && !totalIV() && !hasAes(); }
-  // A video call needs no address; a pharmacy delivery always does.
-  function needsAddress() { return (state.where === 'door' && !videoOnly()) || state.pharmacy; }
-  function pharmOnly() { return state.pharmacy && !state.doctor && !state.video && !state.nurse && !state.imaging && !totalIV() && !hasAes(); }
-  // service name for analytics: never names, contact details, lists or symptoms
-  // Product ids picked (catalog ids only), for analytics by product.
-  function dripIds() { return DRIPS.filter(function (d) { return state.qty[d.id] > 0; }).map(function (d) { return d.id; }).join(',') || 'none'; }
-  function svcName() { var iv = totalIV() ? (isGroup() ? 'iv_group' : 'iv') : ''; return state.doctor ? (iv ? 'doctor+' + iv : 'doctor') : iv || (state.pharmacy ? 'pharmacy' : state.video ? 'video' : state.imaging ? 'imaging' : state.nurse ? 'nurse' : hasAes() ? 'aesthetic' : 'other'); }
-  function hasItems() { return totalIV() > 0 || state.doctor || state.video || state.pharmacy || state.nurse || hasAes() || state.imaging; }
-  function payable() { return totalIV() > 0 || state.doctor || state.video; }
-  // Direct payment: IV drips and doctor visits (and video once enabled on the server) are paid 100 % when booking.
-  function payOn() { return !!(PAY && PAY.mode); }
-  function payTotal() {
-    if (!payOn() || coverageFirst()) return 0;   // La Ribera / East Cape: the team confirms coverage before any charge
-    var n = 0, group = isGroup();
-    DRIPS.forEach(function (d) { var q = state.qty[d.id]; if (q && !d.review) n += q * ((group && !d.noGroup) ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic)); });
-    if (state.doctor) n += DOCTOR[state.where];
-    if (state.video && PAY.video) n += VIDEO;
-    return n;
-  }
-  function tipAmount() {
-    var base = payTotal();
-    if (tipSel.pct === 'other') { var v = parseFloat(String(tipSel.other).replace(',', '.')); return (isFinite(v) && v > 0) ? Math.min(Math.round(v * 100) / 100, base) : 0; }
-    return Math.round(base * tipSel.pct) / 100;
-  }
-  function unpaidItems() {
-    var u = [];
-    DRIPS.forEach(function (d) { if (d.review && state.qty[d.id]) u.push(d.name + t(' (doctor\'s assessment first)', ' (valoración médica primero)')); });
-    if (state.video && !(PAY && PAY.video)) u.push(t('Video consultation', 'Videoconsulta'));
-    if (state.pharmacy) u.push(t('Pharmacy', 'Farmacia'));
-    if (state.nurse) u.push(t('Private nurse', 'Enfermera privada'));
-    if (hasAes()) u.push(t('Aesthetic evaluation', 'Valoración estética'));
-    if (state.imaging) u.push(t('X-ray', 'Rayos X'));
-    return u;
-  }
-
-  // Los Cabos is UTC-7 all year. A date whose local fields read Cabo's clock, whatever the guest's phone says.
-  function caboNow() { var n = new Date(); return new Date(n.getTime() + (n.getTimezoneOffset() - 420) * 60000); }
-  // WhatsApp opens from a button, not a link: the message may carry personal data and link addresses reach analytics.
-  function openWa(text) {
-    var url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
-    if (window.pdTagWa) url = window.pdTagWa(url);
-    if (typeof window.gtag === 'function') window.gtag('event', 'whatsapp_click', { link_url: 'https://wa.me/' + WA, link_text: 'booking', page_path: location.pathname });
-    var w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url;
-  }
-  function waButton(label, textFn, cls) { var b = el('button', { type: 'button', class: cls }, label); b.onclick = function () { openWa(textFn()); }; return b; }
-  var WA_ICON = '<svg><use href="#i-wa"/></svg>';
-  // The folio is made here so a retry after a lost answer keeps it: the team gets one request and Stripe one checkout.
-  function newFolio() {
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function el(tag, attrs, html) { var e = document.createElement(tag); for (var k in attrs || {}) { if (attrs[k] == null || attrs[k] === false) continue; if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k] === true ? '' : attrs[k]); } if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function money(n) { n = Math.round(n * 100) / 100; return '$' + (n % 1 ? n.toFixed(2) : String(n)); }
+  function emit(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data || {}); }
+  function store(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function load(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function newRef() {
     var A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', b = new Uint8Array(6), r = '';
     (window.crypto || window.msCrypto).getRandomValues(b);
     for (var i = 0; i < 6; i++) r += A[b[i] % 32];
     return 'PD-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + r;
   }
-  function emit(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data); }
-  // Which page of this site sent the guest to the booking: the path only, never the query. Kept for the tab so the
-  // purchase after Stripe can carry it. "direct" when they came from outside or typed the address.
+  // Los Cabos (America/Mazatlan) is UTC-7 all year: a Date whose local getters read Cabo's clock.
+  function caboNow() { var n = new Date(); return new Date(n.getTime() + (n.getTimezoneOffset() - 420) * 60000); }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function fmtDay(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString(ES ? 'es-MX' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function fmtSlot(s) { var p = s.split(':'); return new Date(2000, 0, 1, +p[0], +p[1]).toLocaleTimeString(ES ? 'es-MX' : 'en-US', { hour: 'numeric', minute: '2-digit' }); }
   function entryPath() {
     var s = 'direct';
     try {
       var r = document.referrer ? new URL(document.referrer) : null;
-      if (r && r.host === location.host && !/^\/(book|es\/reservar)\//.test(r.pathname)) { s = r.pathname.slice(0, 80); sessionStorage.setItem('pd-entry', s); }
-      else s = sessionStorage.getItem('pd-entry') || 'direct';
+      if (r && r.host === location.host && r.pathname !== location.pathname) { s = r.pathname.slice(0, 80); sessionStorage.setItem('pd-entry', s); }
+      else s = sessionStorage.getItem('pd-entry') || (location.pathname !== BOOK_PATH ? location.pathname.slice(0, 80) : 'direct');
     } catch (e) {}
     return s;
   }
-
-  // ---------- render ----------
-  var root, lastStep = 0;
-  var FOCUSABLE = 'button,input,select,textarea,summary';
-  function focusKey(x) { return x.tagName + '|' + (x.getAttribute('aria-label') || x.getAttribute('data-k') || (x.closest('label') || x).textContent || ''); }
-  function render() {
-    // The whole step is repainted on every tap: keep the keyboard where it was.
-    var act = document.activeElement, key = act && act !== document.body && root.contains(act) ? focusKey(act) : '';
-    root.innerHTML = '';
-    var steps = [t('Choose', 'Elige'), pharmOnly() ? t('Delivery time', 'Entrega') : t('Preferred time', 'Horario'), t('Your details', 'Tus datos'), t('Confirm', 'Confirmar')];
-    var prog = el('ol', { class: 'bk-steps', 'aria-label': t('Booking steps', 'Pasos de la reserva') });
-    steps.forEach(function (s, i) { prog.appendChild(el('li', { class: (i + 1 === state.step ? 'on' : '') + (i + 1 < state.step ? ' done' : '') }, '<span>' + (i + 1) + '</span>' + s)); });
-    root.appendChild(prog);
-    var grid = el('div', { class: 'bk-grid' });
-    var main = el('div', { class: 'bk-main' });
-    var side = el('aside', { class: 'bk-side', 'aria-label': t('Your booking', 'Tu reserva') });
-    grid.appendChild(main); grid.appendChild(side); root.appendChild(grid);
-    if (state.step === 2 || state.step === 3) main.appendChild(strip());
-    [stepChoose, stepDate, stepDetails, stepReview][state.step - 1](main);
-    renderSummary(side);
-    document.body.classList.toggle('bk-focused', !!ENTRY || state.step > 1);
-    if (lastStep && lastStep !== state.step) {
-      var h2 = $('h2', main); if (h2) { h2.tabIndex = -1; h2.focus({ preventScroll: true }); }
-      root.scrollIntoView({ block: 'start' });
-    } else if (key) {
-      var same = Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), function (x) { return focusKey(x) === key; })[0];
-      if (same) same.focus({ preventScroll: true });
-    }
-    lastStep = state.step;
+  // WhatsApp opens from a button: the text may carry the guest's details and link addresses reach analytics.
+  function openWa(text, where) {
+    var url = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
+    if (window.pdTagWa) url = window.pdTagWa(url);
+    emit('whatsapp_click', { link_url: 'https://wa.me/' + WA, link_text: where || 'booking', page_path: location.pathname });
+    var w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url;
   }
-
-  // What is being booked, with a way to change it (the full summary sits below the step on phones).
-  function strip() {
-    var ls = lines(), p = payTotal() || total();
-    var what = ls.map(function (l) { return esc(l.label); }).join(', ');
-    var where = videoOnly() ? t('By video', 'Por video') : needsAddress() ? (areaIdx !== null ? AREA_NAMES[areaIdx] : form.area ? esc(form.area) : t('Your hotel, villa or yacht', 'Tu hotel, villa o yate')) : t('Downtown clinic, Cabo San Lucas', 'Clínica del centro, Cabo San Lucas');
-    var d = el('div', { class: 'bk-strip' }, '<div><b>' + what + '</b><small>' + where + (p ? ' · ' + money(p) + ' USD, ' + t('tax included', 'IVA incluido') : ' · ' + t('price confirmed by our team', 'precio confirmado por nuestro equipo')) + '</small></div>');
-    var b = el('button', { type: 'button' }, t('Change', 'Cambiar')); b.onclick = function () { state.step = 1; render(); }; d.appendChild(b);
-    return d;
-  }
-
-  // On the last step the amount includes the tip, so it matches the pay button.
-  function payNow() {
-    var tip = state.step === 4 ? tipAmount() : 0;
-    return '<span>' + t('Pay today', 'Pagas hoy') + '<small>' + (tip ? t('includes an optional tip of ', 'incluye propina opcional de ') + money(tip) : t('plus an optional tip', 'más una propina opcional')) + '</small></span><b>' + money(payTotal() + tip) + '</b>';
-  }
-
-  function renderSummary(side) {
-    var ls = lines();
-    var h = '<h3>' + t('Your booking', 'Tu reserva') + '</h3>';
-    if (ls.length) h += '<div class="bk-where">' + (videoOnly() ? t('By video', 'Por video') : needsAddress() ? t('At your hotel, villa or yacht', 'En tu hotel, villa o yate') : t('At our downtown clinic', 'En nuestra clínica del centro')) + '</div>';
-    if (!ls.length) h += '<p class="bk-empty">' + t('Nothing selected yet.', 'Aún no seleccionas nada.') + '</p>';
-    else h += '<ul class="bk-lines">' + ls.map(function (l) { return '<li><span>' + esc(l.label) + (l.note ? '<small>' + esc(l.note) + '</small>' : '') + '</span><b>' + (l.amount ? money(l.amount) : t('Quote', 'Cotización')) + '</b></li>'; }).join('') + '</ul>';
-    if (state.date) h += '<div class="bk-when">📅 ' + fmtDate(state.date) + (state.time ? ' · ' + esc(state.time) : '') + '<small>' + t('Preferred time, Cabo local time', 'Horario preferido, hora de Cabo') + '</small></div>';
-    var tot = total(), now = payTotal();
-    if (tot) {
-      h += '<div class="bk-total"><span>' + t('Total', 'Total') + '</span><b>' + money(tot) + ' USD</b></div>';
-      if (now) h += '<ul class="bk-lines bk-paylines"><li class="bk-now">' + payNow() + '</li><li><span>' + t('Balance later', 'Saldo después') + '</span><b>' + money(tot - now) + '</b></li></ul>';
-      h += '<p class="bk-fine">' + t('All prices include tax.', 'Todos los precios incluyen IVA.');
-      if (now) h += ' ' + t('You pay by secure card checkout when you book. If we cannot attend you, we refund 100%.', 'Pagas con tarjeta de forma segura al reservar. Si no podemos atenderte, te reembolsamos el 100 %.');
-      else if (payKnown) h += ' ' + t('Nothing is charged now. Our team confirms your time and how to pay.', 'No se cobra nada ahora. Nuestro equipo confirma tu horario y la forma de pago.');
-      h += '</p>';
-    }
-    if (pharmOnly()) h += '<p class="bk-fine">' + t('Nothing is charged now. You approve the price before you pay.', 'No se cobra nada ahora. Tú apruebas el precio antes de pagar.') + '</p>';
-    var left = GROUP_MIN - groupIV();
-    if (state.where === 'door' && groupIV() > 0 && left > 0 && ENTRY !== 'doctor') h += '<div class="bk-nudge">👥 ' + t('Add ' + left + ' more IV' + (left > 1 ? 's' : '') + ' at the same address and each is $119 (tax incl.). NAD+ does not count.', 'Agrega ' + left + ' suero' + (left > 1 ? 's' : '') + ' más en el mismo domicilio y cada uno cuesta $119 (IVA incl.). El NAD+ no cuenta.') + '</div>';
-    if (isGroup()) h += '<div class="bk-nudge ok">' + t('Group rate applied: $119 per IV, tax included', 'Precio de grupo aplicado: $119 por suero, IVA incluido') + '</div>';
-    side.innerHTML = h;
-  }
-
-  function navButtons(main, canNext, nextLabel, onNext) {
-    var row = el('div', { class: 'bk-nav' });
-    if (state.step > 1) { var b = el('button', { type: 'button', class: 'bk-back' }, '← ' + t('Back', 'Atrás')); b.onclick = function () { state.step--; render(); }; row.appendChild(b); }
-    var n = el('button', { type: 'button', class: 'bk-next' + (canNext ? '' : ' off') }, nextLabel);
-    n.onclick = function () { if (!canNext) { var m = $('.bk-msg', main); if (m) { m.style.display = 'block'; m.scrollIntoView({ block: 'center' }); } return; } onNext(); };
-    row.appendChild(n); main.appendChild(row);
-  }
-
-  // Step 1: catalog. The service the guest came for goes first; the rest is inside "Add another service".
-  function whereToggle(main) {
-    var iv = ENTRY === 'iv' || ENTRY === 'group' || (totalIV() > 0 && !state.doctor);
-    var price = function (w) { if (state.doctor && !totalIV()) return ' · ' + money(DOCTOR[w]); if (ENTRY === 'group' && w === 'door') return ' · ' + t('$119 each for 6+', '$119 c/u con 6+'); return iv ? ' · ' + t('from ', 'desde ') + money(w === 'door' ? 159 : 129) : ''; };
-    var tog = el('div', { class: 'bk-toggle', role: 'radiogroup', 'aria-label': t('Where', 'Dónde') });
-    [['door', t('At my hotel, villa or yacht', 'En mi hotel, villa o yate')], ['clinic', t('At your downtown clinic', 'En su clínica del centro')]].forEach(function (o) {
-      var b = el('button', { type: 'button', role: 'radio', 'aria-checked': String(state.where === o[0]), class: state.where === o[0] ? 'on' : '' }, o[1] + price(o[0]));
-      b.onclick = function () { state.where = o[0]; render(); }; tog.appendChild(b);
-    });
-    main.appendChild(tog);
-    if (state.where === 'clinic' && (ENTRY === 'group' || groupIV() >= GROUP_MIN)) main.appendChild(el('p', { class: 'bk-hint' }, t('The $119 group rate is for visits at your hotel, villa or yacht. At the clinic each IV is $129.', 'El precio de grupo de $119 es para visitas en tu hotel, villa o yate. En la clínica cada suero cuesta $129.')));
-  }
-  function areaPill(main) {
-    if (areaIdx === null || !(state.where === 'door' || state.pharmacy) || videoOnly()) return;
-    main.appendChild(el('p', { class: 'bk-area' }, '📍 ' + (pharmOnly() ? t('We deliver in ', 'Entregamos en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + (REGIONAL.indexOf(areaIdx) >= 0 ? t('delivery quoted for this area before you pay', 'el envío a esta zona se cotiza antes de pagar') : t('free delivery over $99 USD', 'envío gratis en pedidos de más de $99 USD')) : t('We come to you in ', 'Vamos a tu ubicación en ') + '<b>' + AREA_NAMES[areaIdx] + '</b> · ' + (areaIdx === 8 ? t('same prices; we confirm coverage before anything is charged', 'mismos precios; confirmamos cobertura antes de cobrar') : t('same prices, tax included', 'mismos precios, IVA incluido')))));
-  }
-  function groupPanel(main) {
-    var min = Math.max(1, totalIV()), box = el('div', { class: 'bk-group' });
-    box.innerHTML = '<div class="bk-group-r"><b>' + t('How many guests want an IV?', '¿Cuántas personas quieren suero?') + '</b><div class="bk-qty"><button type="button" aria-label="' + t('One guest fewer', 'Una persona menos') + '">−</button><span aria-live="polite">' + state.guests + '</span><button type="button" aria-label="' + t('One more guest', 'Una persona más') + '">+</button></div></div>'
-      + '<p>' + t('Choose one drip per guest below: ', 'Elige abajo un suero por persona: ') + '<b>' + totalIV() + ' ' + t('of', 'de') + ' ' + state.guests + '</b> ' + t('chosen.', 'elegidos.') + '</p>'
-      + '<p class="bk-fine">' + t('Six or more of the seven drips at one address are $119 each, and you can mix them. NAD+ is $279 each and does not count toward the six.', 'Seis o más de los siete sueros en un mismo domicilio cuestan $119 cada uno y se pueden combinar. El NAD+ cuesta $279 y no cuenta para los seis.') + '</p>';
-    var bs = box.querySelectorAll('button');
-    bs[0].onclick = function () { if (state.guests > min) { state.guests--; render(); } };
-    bs[1].onclick = function () { if (state.guests < 30) { state.guests++; render(); } };
-    main.appendChild(box);
-  }
-  function ivList(main) {
-    var cat = el('div', { class: 'bk-cat' }), grp = ENTRY === 'group' && state.where === 'door';
-    // The drip chosen on the page the guest came from goes first.
-    DRIPS.slice().sort(function (a, b) { return (b.id === entryDrip) - (a.id === entryDrip); }).forEach(function (d) {
-      var q = state.qty[d.id], price = (isGroup() && !d.noGroup) ? GROUP_PRICE : (state.where === 'door' ? d.door : d.clinic);
-      var c = el('div', { class: 'bk-item' + (q ? ' sel' : '') });
-      c.innerHTML = '<div class="bk-item-t"><span class="bk-tag">' + d.tag + '</span><b>' + esc(d.name) + '</b><small>' + esc(d.desc) + '</small></div>'
-        + '<div class="bk-item-p"><b>' + money(price) + '</b><small>' + (grp && !isGroup() && !d.noGroup ? t('$119 with 6+', '$119 con 6+') : t('tax incl.', 'IVA incl.')) + '</small></div>'
-        + '<div class="bk-qty"><button type="button" aria-label="' + t('Remove one', 'Quitar uno') + ' ' + esc(d.name) + '">−</button><span aria-live="polite">' + q + '</span><button type="button" aria-label="' + t('Add one', 'Agregar uno') + ' ' + esc(d.name) + '">+</button></div>';
-      var bs = c.querySelectorAll('button');
-      var set = function (n) { state.qty[d.id] = Math.max(0, Math.min(30, n)); if (ENTRY === 'group') state.guests = Math.min(30, Math.max(state.guests, totalIV())); render(); };
-      bs[0].onclick = function () { set(state.qty[d.id] - 1); };
-      bs[1].onclick = function () { set(state.qty[d.id] + 1); };
-      var left = state.guests - totalIV();
-      if (ENTRY === 'group' && left > 1) {
-        var all = el('button', { type: 'button', class: 'bk-all' }, totalIV() ? t('Add for the other ' + left, 'Para los otros ' + left) : t('Same for all ' + left, 'El mismo para los ' + left));
-        all.setAttribute('aria-label', all.textContent + ': ' + d.name);
-        all.onclick = function () { set(state.qty[d.id] + left); };
-        c.querySelector('.bk-qty').insertBefore(all, bs[0]);
-      }
-      cat.appendChild(c);
-    });
-    main.appendChild(cat);
-  }
-  function check(parent, key, title, sub, price) {
-    var lab = el('label', { class: 'bk-check' + (state[key] ? ' sel' : '') });
-    lab.innerHTML = '<input type="checkbox"' + (state[key] ? ' checked' : '') + '><span><b>' + title + '</b><small>' + sub + '</small></span><em>' + price + '</em>';
-    lab.querySelector('input').onchange = function (e) { state[key] = e.target.checked; render(); };
-    parent.appendChild(lab);
-  }
-  var SERVICE = {
-    doctor: function (p) { check(p, 'doctor', t('Doctor visit', 'Consulta médica'), t('English-speaking doctor, every day', 'Doctor bilingüe, todos los días'), money(DOCTOR[state.where]) + ' USD'); },
-    video: function (p) { check(p, 'video', t('Video consultation', 'Videoconsulta'), t('See a doctor by video from anywhere', 'Consulta con un doctor por video desde donde estés'), money(VIDEO) + ' USD'); },
-    pharmacy: function (p) { check(p, 'pharmacy', t('Pharmacy quote', 'Cotización de farmacia'), t('Medicines and essentials to your hotel or villa', 'Medicinas y productos a tu hotel o villa'), t('Quote', 'Cotización')); },
-    nurse: function (p) { check(p, 'nurse', t('Private nurse', 'Enfermera privada'), t('Wound care, injections, monitoring', 'Curaciones, inyecciones, monitoreo'), t('Quote', 'Cotización')); },
-    imaging: function (p) { check(p, 'imaging', t('X-ray quote', 'Cotización de rayos X'), t('Portable X-ray at your location when feasible, or at Clínica San José; quoted first', 'Rayos X portátil a domicilio si es viable, o en Clínica San José; con cotización previa'), t('Quote', 'Cotización')); }
+  var ICON = {
+    wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/></svg>',
+    clinic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="2.5"/><path d="M9 6V4h6v2M12 10v7M8.5 13.5h7"/></svg>',
+    nurse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 21c.8-4 3.8-6 7.5-6s6.7 2 7.5 6M12 2.5v2M11 3.5h2"/></svg>',
+    xray: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 7v10M8.5 9.5h7M8.5 12h7M8.5 14.5h7"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>'
   };
-  function doctorModes(main) {
-    var cur = state.doctor ? state.where : state.video ? 'video' : '';
-    var box = el('div', { class: 'bk-modes', role: 'radiogroup', 'aria-label': t('How to see the doctor', 'Cómo ver al doctor') });
-    [['door', t('At my hotel or villa', 'En mi hotel o villa'), t('The doctor comes to you', 'El doctor va a donde estás'), DOCTOR.door],
-     ['clinic', t('At your downtown clinic', 'En su clínica del centro'), t('You come to us in Cabo San Lucas, 9 AM–11 PM', 'Vienes a Cabo San Lucas, 9:00–23:00'), DOCTOR.clinic],
-     ['video', t('Online, by video', 'En línea, por video'), t('No visit; nothing is charged online', 'Sin visita; no se cobra en línea'), VIDEO]].forEach(function (o) {
-      var b = el('button', { type: 'button', role: 'radio', 'aria-checked': String(cur === o[0]), class: cur === o[0] ? 'on' : '' }, '<span><b>' + o[1] + '</b><small>' + o[2] + '</small></span><em>' + money(o[3]) + ' USD</em>');
-      b.onclick = function () { state.doctor = o[0] !== 'video'; state.video = o[0] === 'video'; state.where = o[0] === 'clinic' ? 'clinic' : 'door'; render(); };
-      box.appendChild(b);
-    });
-    main.appendChild(box);
-  }
-  function aesSection(main) {
-    main.appendChild(el('h3', { class: 'bk-h' }, t('Aesthetic medicine', 'Medicina estética') + ' <small>' + t('evaluation first · Dra. Rosibel Núñez Rojo', 'valoración primero · Dra. Rosibel Núñez Rojo') + '</small>'));
-    var ae = el('div', { class: 'bk-extras' });
-    AES.forEach(function (a) {
-      var lab = el('label', { class: 'bk-check' + (state.aes[a.id] ? ' sel' : '') });
-      lab.innerHTML = '<input type="checkbox"' + (state.aes[a.id] ? ' checked' : '') + '><span><b>' + a.name + '</b><small>' + a.desc + '</small></span><em>' + a.price + '<small style="display:block;font-weight:500;font-size:.72em">' + t('tax incl.', 'IVA incl.') + '</small></em>';
-      lab.querySelector('input').onchange = function (e) { state.aes[a.id] = e.target.checked; render(); };
-      ae.appendChild(lab);
-    });
-    main.appendChild(ae);
-    if (hasAes()) main.appendChild(el('p', { class: 'bk-fine' }, t('Aesthetic treatments are only done after an in-person evaluation; the evaluation fee and your final plan are confirmed by our team.', 'Los tratamientos estéticos se hacen solo después de una valoración presencial; el costo de la valoración y tu plan final los confirma nuestro equipo.')));
-  }
-  function services(main, keys) { var ex = el('div', { class: 'bk-extras' }); keys.forEach(function (k) { SERVICE[k](ex); }); main.appendChild(ex); }
-  function pharmIntro(main) {
-    main.appendChild(el('p', { class: 'bk-hint' }, t('Write your list, even if you are not sure of the name. You can also send a photo of the box or prescription on WhatsApp. Nothing is charged now: we confirm stock, prescription needs, the final price, any delivery fee and the delivery time first.', 'Escribe tu lista, aunque no sepas el nombre exacto. También puedes mandar foto de la caja o la receta por WhatsApp. No se cobra nada ahora: primero confirmamos existencias, si requiere receta, precio final, envío y hora de entrega.')));
-    pharmBox(main);
-  }
-  var moreOpen = false;
-  function stepChoose(main) {
-    var title = { iv: t('Choose your IV', 'Elige tu suero'), group: t('Build your group IV visit', 'Arma tu visita de grupo'), doctor: t('How would you like to see the doctor?', '¿Cómo quieres ver al doctor?'), pharmacy: t('What do you need from the pharmacy?', '¿Qué necesitas de la farmacia?') };
-    title.video = title.doctor;
-    main.appendChild(el('h2', {}, title[ENTRY] || t('What would you like?', '¿Qué necesitas?')));
-    var rest = function (m, keys, iv, aes) {
-      if (iv) { m.appendChild(el('h3', { class: 'bk-h' }, t('IV drips', 'Sueros') + ' <small>' + t('one per person', 'uno por persona') + '</small>')); ivList(m); }
-      if (keys.length) { m.appendChild(el('h3', { class: 'bk-h' }, t('Doctors, pharmacy & nursing', 'Doctor, farmacia y enfermería'))); services(m, keys); }
-      if (state.pharmacy && ENTRY !== 'pharmacy') pharmBox(m);
-      if (aes) aesSection(m);
-    };
-    var more = function (keys, iv) {
-      var d = el('details', { class: 'bk-more' }); d.open = moreOpen; d.appendChild(el('summary', {}, t('Add another service', 'Agregar otro servicio')));
-      d.ontoggle = function () { moreOpen = d.open; };
-      rest(d, keys, iv, true); main.appendChild(d);
-    };
-    if (ENTRY === 'iv' || ENTRY === 'group') {
-      whereToggle(main); areaPill(main);
-      if (ENTRY === 'group') groupPanel(main);
-      else if (!totalIV()) main.appendChild(el('p', { class: 'bk-hint' }, t('Tap + on the drip you want, one per guest.', 'Toca + en el suero que quieras, uno por persona.')));
-      ivList(main);
-      more(['doctor', 'video', 'pharmacy', 'nurse', 'imaging'], false);
-    } else if (ENTRY === 'doctor' || ENTRY === 'video') {
-      doctorModes(main); areaPill(main);
-      more(['pharmacy', 'nurse', 'imaging'], true);
-    } else if (ENTRY === 'pharmacy') {
-      areaPill(main); if (state.pharmacy) pharmIntro(main); else services(main, ['pharmacy']);
-      more(['doctor', 'video', 'nurse', 'imaging'], true);
-    } else if (ENTRY === 'imaging' || ENTRY === 'nurse') {
-      areaPill(main); services(main, [ENTRY]);
-      more(['doctor', 'video', 'pharmacy', ENTRY === 'nurse' ? 'imaging' : 'nurse'], true);
-    } else if (ENTRY === 'aesthetic') {
-      whereToggle(main); aesSection(main); rest(main, ['doctor', 'video', 'pharmacy', 'nurse', 'imaging'], true, false);
-    } else {
-      whereToggle(main); areaPill(main); rest(main, ['doctor', 'video', 'pharmacy', 'nurse', 'imaging'], true, true);
-    }
-    var missing = ENTRY === 'group' && totalIV() < state.guests && totalIV() > 0;
-    var noList = state.pharmacy && !state.pharmacyList.trim();
-    main.appendChild(el('p', { class: 'bk-msg', role: 'alert' }, missing ? t('Choose a drip for each guest (' + totalIV() + ' of ' + state.guests + '), or change the number of guests.', 'Elige un suero por persona (' + totalIV() + ' de ' + state.guests + ') o cambia el número de personas.') : t('Choose at least one service to continue.', 'Elige al menos un servicio para continuar.')));
-    navButtons(main, hasItems() && !missing, pharmOnly() ? t('Choose delivery time →', 'Elegir hora de entrega →') : t('Choose date & time →', 'Elegir fecha y hora →'), function () {
-      if (state.pharmacy && !state.pharmacyList.trim()) { var m = $('.bk-msg', main); m.textContent = t('Tell us what you need from the pharmacy, or write that you will send a photo.', 'Dinos qué necesitas de la farmacia, o escribe que mandarás una foto.'); m.style.display = 'block'; var ta = $('textarea', main); if (ta) ta.focus(); return; }
-      markStarted(); state.step = 2; render();
-    });
-  }
-  // "Booking started": only what was picked and the area slug, never personal or clinical data.
-  function markStarted() { if (started) return; started = true; emit('booking_start', { service: svcName(), where: state.where, area: areaSlug(), drips: dripIds(), entry: entryPath() }); }
 
-  // Step 2: calendar
-  var viewMonth = null;
-  function fmtDate(d) { return d.toLocaleDateString(ES ? 'es-MX' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
-  function sameDay(a, b) { return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
-  function stepDate(main) {
-    markStarted();
-    main.appendChild(el('h2', {}, pharmOnly() ? t('When would you like it?', '¿Cuándo lo quieres?') : t('Choose your preferred time', 'Elige tu horario preferido')));
-    if (pharmOnly() && regionalArea()) main.appendChild(el('p', { class: 'bk-sub' }, t('This is your preferred time. Our team confirms whether and when we can deliver to your area before you pay.', 'Esta es tu hora preferida. Nuestro equipo confirma si podemos entregar en tu zona y a qué hora antes de que pagues.')));
-    else if (pharmOnly()) main.appendChild(el('p', { class: 'bk-sub' }, t('We answer 24/7 and deliver every day. Late-night delivery (10 PM–7 AM) depends on availability and may add a fee; we tell you before you confirm.', 'Respondemos 24/7 y entregamos todos los días. La entrega de noche (22:00–7:00) depende de disponibilidad y puede tener un cargo; te lo decimos antes de confirmar.')));
-    main.appendChild(el('p', { class: 'bk-sub' }, t('All times are local time in Los Cabos, Mexico. This is your preferred time: our team confirms it by WhatsApp or phone after you send your ', 'Todos los horarios son hora local de Los Cabos. Es tu horario preferido: nuestro equipo lo confirma por WhatsApp o llamada después de que envíes tu ') + (pharmOnly() ? t('request.', 'solicitud.') : t('booking.', 'reserva.'))));
-    var today = caboNow(); today.setHours(0, 0, 0, 0);
-    var max = new Date(today); max.setDate(max.getDate() + 90);
-    if (!viewMonth) viewMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-    var cal = el('div', { class: 'bk-cal' });
-    var head = el('div', { class: 'bk-cal-h' });
-    var prev = el('button', { type: 'button', 'aria-label': t('Previous month', 'Mes anterior') }, '‹'), next = el('button', { type: 'button', 'aria-label': t('Next month', 'Mes siguiente') }, '›');
-    var title = el('b', {}, viewMonth.toLocaleDateString(ES ? 'es-MX' : 'en-US', { month: 'long', year: 'numeric' }));
-    prev.disabled = viewMonth <= new Date(today.getFullYear(), today.getMonth(), 1);
-    next.disabled = viewMonth >= new Date(max.getFullYear(), max.getMonth(), 1);
-    prev.onclick = function () { viewMonth.setMonth(viewMonth.getMonth() - 1); render(); };
-    next.onclick = function () { viewMonth.setMonth(viewMonth.getMonth() + 1); render(); };
-    head.appendChild(prev); head.appendChild(title); head.appendChild(next); cal.appendChild(head);
-    var gridc = el('div', { class: 'bk-cal-g', role: 'grid' });
-    (ES ? ['L', 'M', 'M', 'J', 'V', 'S', 'D'] : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']).forEach(function (w) { gridc.appendChild(el('span', { class: 'bk-dow' }, w)); });
-    var first = new Date(viewMonth), offset = (first.getDay() + 6) % 7;
-    for (var i = 0; i < offset; i++) gridc.appendChild(el('span', {}));
-    var dim = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate();
-    for (var dd = 1; dd <= dim; dd++) {
-      (function (day) {
-        var d = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), day);
-        var off = d < today || d > max;
-        var b = el('button', { type: 'button', class: (sameDay(d, state.date) ? 'on' : '') + (sameDay(d, today) ? ' today' : ''), 'aria-label': fmtDate(d) }, String(day));
-        if (off) b.disabled = true;
-        b.onclick = function () { state.date = d; state.time = ''; render(); };
-        gridc.appendChild(b);
-      })(dd);
+  // ---------- what is being booked ----------
+  function ivCount() { var n = 0; for (var k in S.qty) n += S.qty[k]; return n; }
+  function groupCount() { var n = 0; DRIPS.forEach(function (d) { if (!d.noGroup) n += S.qty[d.id]; }); return n; }
+  function isGroup() { return S.svc === 'iv' && S.where === 'door' && groupCount() >= GROUP_MIN; }
+  function dripUnit(d) { return (isGroup() && !d.noGroup) ? GROUP_PRICE : (S.where === 'door' ? d.door : d.clinic); }
+  function atClinic() { return (S.svc === 'iv' && S.where === 'clinic') || (S.svc === 'doctor' && S.mode === 'clinic') || S.svc === 'aesthetic'; }
+  function isVideo() { return S.svc === 'doctor' && S.mode === 'video'; }
+  function isPharm() { return S.svc === 'pharmacy'; }
+  function needsAddress() { return !atClinic() && !isVideo(); }
+  function coverageFirst() { return needsAddress() && (COVERAGE_FIRST.test(F.address) || COVERAGE_FIRST.test(AREAS[S.areaSlug] || '')); }
+  // Charged now: IV drips (not NAD+) and doctor visits; video only when the server says so. Never pharmacy or quotes.
+  function payTotal() {
+    if (!(PAY && PAY.mode) || coverageFirst()) return 0;
+    if (S.svc === 'iv') { var n = 0; DRIPS.forEach(function (d) { if (S.qty[d.id] && !d.review) n += S.qty[d.id] * dripUnit(d); }); return n; }
+    if (S.svc === 'doctor') return S.mode === 'video' ? (PAY.video ? VIDEO : 0) : DOCTOR[S.mode];
+    return 0;
+  }
+  function listTotal() {
+    if (S.svc === 'iv') { var n = 0; DRIPS.forEach(function (d) { n += S.qty[d.id] * dripUnit(d); }); return n; }
+    if (S.svc === 'doctor') return S.mode === 'video' ? VIDEO : DOCTOR[S.mode];
+    return 0;
+  }
+  function tipAmount() {
+    var base = payTotal(); if (!base) return 0;
+    if (S.tip === 'other') { var v = parseFloat(String(S.tipOther).replace(',', '.')); return (isFinite(v) && v > 0) ? Math.min(Math.round(v * 100) / 100, base) : 0; }
+    return Math.round(base * S.tip) / 100;
+  }
+  function svcKey() { return S.svc === 'iv' ? (isGroup() ? 'iv_group' : 'iv') : S.svc === 'doctor' ? (S.mode === 'video' ? 'video' : 'doctor') : (S.svc || 'none'); }
+  function dripIds() { return DRIPS.filter(function (d) { return S.qty[d.id] > 0; }).map(function (d) { return d.id; }).join(',') || 'none'; }
+  function title() {
+    if (S.svc === 'iv') {
+      var picked = DRIPS.filter(function (d) { return S.qty[d.id] > 0; });
+      if (!picked.length) return t('IV therapy', 'Sueroterapia');
+      if (picked.length === 1) return picked[0].name + ' IV' + (S.qty[picked[0].id] > 1 ? ' × ' + S.qty[picked[0].id] : '');
+      return t('IV therapy: ', 'Sueros: ') + picked.map(function (d) { return d.name + ' × ' + S.qty[d.id]; }).join(', ');
     }
-    cal.appendChild(gridc); main.appendChild(cal);
-    if (state.date) {
-      main.appendChild(el('h3', { class: 'bk-h' }, t('Choose a time', 'Elige la hora')));
-      var slots = el('div', { class: 'bk-slots' });
-      var now = caboNow(), isToday = sameDay(state.date, now);
-      var clinic = state.where === 'clinic' && !videoOnly();
-      var asap = isToday ? [t('As soon as possible (we confirm the time)', 'Lo antes posible (confirmamos la hora)')] : [], day = [], early = [];
-      for (var hi = 0; hi < 24; hi++) for (var mm = 0; mm < 60; mm += 30) {
-        var hh = (hi + 7) % 24;   // 7:00 AM first; 12:00-6:30 AM of the same date go under their own heading
-        if (clinic && (hh < 9 || hh >= 23)) continue;   // clinic 9 AM-11 PM (owner 2026-12-07); last start 10:30 PM
-        if (isToday && (hh * 60 + mm) < now.getHours() * 60 + now.getMinutes() + 60) continue;
-        (hh < 7 ? early : day).push(new Date(2000, 0, 1, hh, mm).toLocaleTimeString(ES ? 'es-MX' : 'en-US', { hour: 'numeric', minute: '2-digit' }));
-      }
-      if (state.time && asap.concat(day, early).indexOf(state.time) < 0) state.time = '';   // e.g. 3 AM picked for the hotel, then changed to the clinic
-      var addSlots = function (list, cls) { list.forEach(function (o) { var b = el('button', { type: 'button', class: cls + (state.time === o ? ' on' : ''), 'aria-pressed': String(state.time === o) }, o); b.onclick = function () { state.time = o; render(); }; slots.appendChild(b); }); };
-      addSlots(asap, 'asap'); addSlots(day, 'day');
-      if (early.length) { slots.appendChild(el('p', { class: 'bk-early' }, t('Early morning of ', 'Madrugada del ') + fmtDate(state.date))); addSlots(early, 'early'); }
-      main.appendChild(slots);
-      if (clinic) main.appendChild(el("p", { class: "bk-sub" }, t("Clinic hours: 9 AM–11 PM. Need another time? Message us on WhatsApp.", "Horario de clínica: 9:00–23:00. ¿Necesitas otra hora? Escríbenos por WhatsApp.")));
-    }
-    main.appendChild(el('p', { class: 'bk-msg' }, t('Pick a date and a time.', 'Elige fecha y hora.')));
-    navButtons(main, !!(state.date && state.time), t('Your details →', 'Tus datos →'), function () { state.step = 3; render(); });
-    var picked = $('.bk-slots .on', main); if (picked) picked.parentNode.scrollTop = Math.max(0, picked.offsetTop - picked.parentNode.offsetTop - 60);
+    if (S.svc === 'doctor') return S.mode === 'video' ? t('Video consultation', 'Videoconsulta') : S.mode === 'clinic' ? t('Doctor visit at our clinic', 'Consulta en nuestra clínica') : t('Hotel doctor visit', 'Doctor a domicilio');
+    if (S.svc === 'pharmacy') return t('Pharmacy delivery quote', 'Cotización de farmacia a domicilio');
+    if (S.svc === 'nurse') return t('Private nurse', 'Enfermera privada');
+    if (S.svc === 'imaging') return t('Portable X-ray quote', 'Cotización de rayos X portátiles');
+    if (S.svc === 'aesthetic') { var a = AES.filter(function (x) { return x.id === S.aes; })[0] || AES[0]; return t('Aesthetic evaluation: ', 'Valoración estética: ') + a.name; }
+    return t('Choose a service', 'Elige un servicio');
+  }
+  function placeText() {
+    if (isVideo()) return t('By video, wherever you are', 'Por video, donde estés');
+    if (atClinic()) return t('Our clinic · Downtown Cabo San Lucas', 'Nuestra clínica · Centro de Cabo San Lucas');
+    if (F.address.trim()) return F.address.trim();
+    if (S.areaSlug && AREA_NAMES[S.areaSlug]) return t('Your place in ', 'Tu ubicación en ') + AREA_NAMES[S.areaSlug];
+    return t('Your hotel, villa or home', 'Tu hotel, villa o casa');
+  }
+  function peopleText() {
+    if (S.svc === 'iv') { var n = ivCount(); return n + ' ' + (n === 1 ? t('guest', 'persona') : t('guests', 'personas')); }
+    if (S.svc === 'doctor' || S.svc === 'nurse' || S.svc === 'aesthetic' || S.svc === 'imaging') return '1 ' + t('patient', 'paciente');
+    return '';
+  }
+  function priceText() {
+    var now = payTotal(), list = listTotal();
+    if (S.svc === 'iv' && S.qty['nad-plus'] && S.qty['nad-plus'] === ivCount()) return money(279 * ivCount()) + ' · ' + t('assessment first', 'valoración primero');
+    if (now) return money(now) + ' USD';
+    if (list) return money(list) + ' USD';
+    if (S.svc === 'aesthetic') { var a = AES.filter(function (x) { return x.id === S.aes; })[0]; return a ? a.price : ''; }
+    return t('Quote first', 'Cotización primero');
+  }
+  function thumb() {
+    if (S.svc === 'iv') { var d = DRIPS.filter(function (x) { return S.qty[x.id] > 0; })[0] || DRIPS[0]; return '<img src="/assets/iv/' + d.id + '-thumb.webp" alt="" width="72" height="72">'; }
+    if (S.svc === 'doctor' && S.mode === 'door') return '<img src="/assets/v5/hotel-doctor-visit-los-cabos-360.webp" alt="" width="72" height="72">';
+    if (S.svc === 'pharmacy') return '<img src="/assets/v5/pharmacy-delivery-bag-los-cabos-360.webp" alt="" width="72" height="72">';
+    return '<span class="bk5-ico">' + (isVideo() ? ICON.video : S.svc === 'doctor' ? ICON.clinic : S.svc === 'nurse' ? ICON.nurse : S.svc === 'imaging' ? ICON.xray : ICON.spark) + '</span>';
   }
 
-  // Step 3: details
-  var form = { name: '', email: '', phone: '', area: '', address: '', people: '', notes: '' };
-  function stepDetails(main) {
-    main.appendChild(el('h2', {}, needsAddress() ? t('Where are you staying?', '¿Dónde te hospedas?') : t('Your details', 'Tus datos')));
-    var f = el('div', { class: 'bk-form' });
-    function field(key, label, type, ph, req, opts) {
-      var w = el('label', { class: 'bk-f' }); w.appendChild(el('span', {}, label + (req ? ' *' : '')));
-      var inp;
-      if (opts) { inp = el('select', { class: 'bk-in' }); inp.appendChild(el('option', { value: '' }, t('Select…', 'Selecciona…'))); opts.forEach(function (o) { var op = el('option', { value: o }, o); if (form[key] === o) op.selected = true; inp.appendChild(op); }); }
-      else if (type === 'textarea') { inp = el('textarea', { class: 'bk-in', rows: '3', placeholder: ph || '' }); }
-      else { inp = el('input', { class: 'bk-in', type: type, placeholder: ph || '', autocomplete: { name: 'name', email: 'email', phone: 'tel' }[key] || 'off' }); }
-      if (!opts) inp.value = form[key];
-      inp.oninput = inp.onchange = function () { form[key] = inp.value; };
-      inp.setAttribute('data-k', key); if (req) inp.setAttribute('aria-required', 'true');
-      w.appendChild(inp); f.appendChild(w); return inp;
+  // ---------- times (Los Cabos time, no past times, each service's hours) ----------
+  function slotsFor(dayStr) {
+    var now = caboNow(), today = ymd(now), out = [];
+    var clinic = atClinic();
+    var minM = dayStr === today ? now.getHours() * 60 + now.getMinutes() + 60 : -1;
+    for (var m = 0; m < 1440; m += 30) {
+      if (clinic && (m < 540 || m > 1350)) continue;      // clinic 9 AM - 11 PM, last start 10:30 PM
+      if (m < minM) continue;
+      out.push(('0' + Math.floor(m / 60)).slice(-2) + ':' + (m % 60 ? '30' : '00'));
     }
-    field('name', t('Full name', 'Nombre completo'), 'text', '', true);
-    field('phone', t('Phone / WhatsApp (with country code)', 'Teléfono / WhatsApp (con lada)'), 'tel', '+1 555 123 4567', true);
-    field('email', t('Email', 'Correo'), 'email', 'you@example.com', true);
-    if (needsAddress()) {
-      if (regionalArea() && !regionalOk()) { form.area = ''; areaIdx = null; }
-      field('area', t('Area', 'Zona'), '', '', true, areaOptions());
-      field('address', pharmOnly() ? t('Delivery point: hotel & room, villa or home address, or marina & slip', 'Punto de entrega: hotel y habitación, dirección de villa o casa, o marina y muelle') : t('Hotel & room, villa address or yacht slip', 'Hotel y habitación, dirección de la villa o muelle del yate'), 'text', '', true);
-      f.appendChild(el('p', { class: 'bk-fine bk-help' }, t('My hotel or villa isn’t listed? There is no list: type the name of any hotel, resort, villa or rental. If you do not know it yet, write “to be confirmed”.', '¿Tu hotel o villa no aparece? No hay lista: escribe el nombre de cualquier hotel, resort, villa o renta. Si aún no lo sabes, escribe “por confirmar”.')));
-    }
-    field('notes', pharmOnly() ? t('Delivery notes (lobby or front desk, gate, name on the reservation)', 'Notas de entrega (lobby o recepción, caseta, nombre de la reservación)') : t('Anything we should know? (symptoms, allergies, medications, group details)', '¿Algo que debamos saber? (síntomas, alergias, medicamentos, detalles del grupo)'), 'textarea', '', false);
-    main.appendChild(f);
-    main.appendChild(el('p', { class: 'bk-msg', role: 'alert' }, t('Please fill in the required fields (*) with a valid email and phone.', 'Llena los campos obligatorios (*) con correo y teléfono válidos.')));
-    navButtons(main, true, pharmOnly() ? t('Review order →', 'Revisar pedido →') : t('Review booking →', 'Revisar reserva →'), function () {
-      var wrong = [];
-      if (form.name.trim().length < 2) wrong.push('name');
-      if (form.phone.replace(/\D/g, '').length < 8) wrong.push('phone');
-      if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) wrong.push('email');
-      if (needsAddress()) { if (!form.area) wrong.push('area'); if (!form.address.trim()) wrong.push('address'); }
-      Array.prototype.forEach.call(f.querySelectorAll('[data-k]'), function (i) { var w = wrong.indexOf(i.getAttribute('data-k')) >= 0; i.classList.toggle('bk-bad', w); if (w) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); });
-      if (wrong.length) { $('.bk-msg', main).style.display = 'block'; f.querySelector('[data-k="' + wrong[0] + '"]').focus(); return; }
-      form.email = form.email.trim();
-      state.step = 4; render();
-    });
+    // House calls, video and delivery run 24/7: list from 7 AM, the small hours last.
+    if (!clinic) out.sort(function (a, b) { var x = +a.slice(0, 2) < 7, y = +b.slice(0, 2) < 7; return x === y ? (a < b ? -1 : 1) : x ? 1 : -1; });
+    return out;
+  }
+  function pickedDay() {
+    var now = caboNow();
+    if (S.day === 'today') return ymd(now);
+    if (S.day === 'tomorrow') return ymd(addDays(now, 1));
+    return S.other;
+  }
+  function whenLabel() {
+    if (S.when === 'next') return isPharm() ? t('As soon as possible', 'Lo antes posible') : t('Next available', 'Primera disponibilidad');
+    var d = pickedDay(); return (d ? fmtDay(d) : '') + (S.slot ? ' · ' + fmtSlot(S.slot) : '');
   }
 
-  // Step 4: review + submit
-  var orderId = null, sentFolio = null;
-  function summaryText() {
-    var L = lines().map(function (l) { return '• ' + l.label + (l.amount ? ' — ' + money(l.amount) : '') + (l.note ? ' (' + l.note + ')' : ''); }).join('\n');
-    return [
-      (pharmOnly() ? t('Order', 'Pedido') : t('Booking', 'Reserva')) + ' ' + orderId,
-      t('Where', 'Dónde') + ': ' + (videoOnly() ? t('By video', 'Por video') : state.where === 'door' ? (form.area + ' — ' + form.address) : t('Downtown clinic', 'Clínica del centro') + (state.pharmacy ? ' · ' + t('Pharmacy to ', 'Farmacia a ') + form.area + ' — ' + form.address : '')),
-      t('Preferred time (Cabo)', 'Horario preferido (Cabo)') + ': ' + fmtDate(state.date) + ' · ' + state.time,
-      ENTRY === 'group' && totalIV() ? t('Guests', 'Personas') + ': ' + totalIV() : '',
-      L,
-      state.pharmacy && state.pharmacyList ? t('Pharmacy list', 'Lista de farmacia') + ': ' + state.pharmacyList : '',
-      total() ? t('Total', 'Total') + ': ' + money(total()) + ' USD ' + t('(tax incl.)', '(IVA incl.)') : t('Total: our team confirms the price first', 'Total: nuestro equipo confirma primero el precio'),
-      t('Name', 'Nombre') + ': ' + form.name, t('Phone', 'Teléfono') + ': ' + form.phone, 'Email: ' + form.email,
-      form.notes ? t('Notes', 'Notas') + ': ' + form.notes : ''
-    ].filter(Boolean).join('\n');
+  // ---------- DOM ----------
+  var root, form, card, editBox, payBox, btn, btnLabel, statusEl;
+  function field(key, label, input, hint, opt) {
+    var li = el('li', { class: 'bk5-f', 'data-f': key });
+    li.appendChild(el('label', { class: 'bk5-l', for: 'bk-' + key }, esc(label) + (opt ? ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>' : '')));
+    li.appendChild(input);
+    if (hint) li.appendChild(el('p', { class: 'bk5-hint', id: 'bk-' + key + '-hint' }, hint));
+    li.appendChild(el('p', { class: 'err5', id: 'bk-' + key + '-err', hidden: true }));
+    input.setAttribute('aria-describedby', (hint ? 'bk-' + key + '-hint ' : '') + 'bk-' + key + '-err');
+    return li;
   }
-  function stepReview(main) {
-    if (!orderId) orderId = newFolio();
-    main.appendChild(el('h2', {}, pharmOnly() ? t('Review your quote request', 'Revisa tu solicitud de cotización') : payTotal() > 0 ? t('Review and pay', 'Revisa y paga') : t('Review and send', 'Revisa y envía')));
-    var pre = el('div', { class: 'bk-review' }); pre.textContent = summaryText(); main.appendChild(pre);
-    var paying = payTotal() > 0, unpaid = unpaidItems();
-    var assure = pharmOnly() ? '<li>' + (regionalArea() ? t('Nothing is charged now. We confirm coverage, stock, the final price (products plus the delivery cost for your area) and the delivery time by WhatsApp or phone before you pay.', 'No se cobra nada ahora. Confirmamos cobertura, existencias, precio final (productos más el costo de envío a tu zona) y hora de entrega por WhatsApp o llamada antes de que pagues.') : t('Nothing is charged now. We confirm stock, the final price (products plus any delivery fee; free over $99 USD) and the delivery time by WhatsApp or phone before you pay.', 'No se cobra nada ahora. Confirmamos existencias, precio final (productos más el envío, si aplica; gratis en pedidos de más de $99 USD) y hora de entrega por WhatsApp o llamada antes de que pagues.')) + '</li><li>' + t('Prescription medicines are only supplied with a valid prescription.', 'Los medicamentos con receta solo se entregan con receta válida.') + '</li><li>' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</li>' : '<li>' + (paying
-      ? t('You pay 100% of the services above now, by secure card checkout (Stripe). If we cannot attend you, we refund 100%.', 'Pagas ahora el 100 % de los servicios de arriba, con pago seguro con tarjeta (Stripe). Si no podemos atenderte, te reembolsamos el 100 %.')
-      : t('Nothing is charged now. Our team confirms the time, the price and how to pay by WhatsApp or phone.', 'No se cobra nada ahora. Nuestro equipo confirma el horario, el precio y la forma de pago por WhatsApp o llamada.')) + '</li>'
-      + (paying && unpaid.length ? '<li>' + t('Not charged now, our team quotes and confirms it: ', 'No se cobra ahora, nuestro equipo lo cotiza y confirma: ') + esc(unpaid.join(', ')) + '.</li>' : '')
-      + (paying ? '<li>' + t('The time above is your preference. Our team confirms it by WhatsApp or phone after you pay.', 'El horario de arriba es tu preferencia. Nuestro equipo lo confirma por WhatsApp o llamada después de que pagues.') + '</li>' : '')
-      + '<li>' + t('Licensed doctors and nurses.', 'Equipo con licencia.') + '</li><li>' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</li>';
-    main.appendChild(el('ul', { class: 'bk-assure' }, assure));
-    var payBlock = null, payBtnLabel = null, paint = function () {};
-    if (paying) {
-      payBlock = el('div', { class: 'bk-pay bk-pay-now' });
-      var tips = el('div', { class: 'bk-tips', role: 'radiogroup', 'aria-label': t('Tip for the care team (optional)', 'Propina para el equipo (opcional)') });
-      var totalEl = el('div', { class: 'bk-total' });
-      var otherIn = el('input', { class: 'bk-in bk-tip-other', type: 'text', inputmode: 'decimal', placeholder: t('Amount in USD', 'Monto en USD'), 'aria-label': t('Other tip amount in USD', 'Otra propina en USD') });
-      otherIn.value = tipSel.other;
-      paint = function () {
-        Array.prototype.forEach.call(tips.querySelectorAll('button'), function (b) { var on = String(tipSel.pct) === b.getAttribute('data-v'); b.className = on ? 'on' : ''; b.setAttribute('aria-checked', String(on)); });
-        otherIn.style.display = tipSel.pct === 'other' ? 'block' : 'none';
-        var tip = tipAmount(), sum = payTotal() + tip;
-        totalEl.innerHTML = '<span>' + t('Services', 'Servicios') + ' ' + money(payTotal()) + (tip ? ' + ' + t('tip', 'propina') + ' ' + money(tip) : '') + '</span><b>' + money(sum) + ' USD</b>';
-        var now = $('.bk-now', root); if (now) now.innerHTML = payNow();
-        if (payBtnLabel) payBtnLabel.textContent = t('Pay ', 'Pagar ') + money(sum) + ' USD';
-      };
-      TIP_PCTS.concat(['other']).forEach(function (v) {
-        var b = el('button', { type: 'button', role: 'radio', 'data-v': String(v) }, v === 'other' ? t('Other', 'Otra') : (v ? v + '%' : t('No tip', 'Sin propina')));
-        b.onclick = function () { tipSel.pct = v; paint(); if (v === 'other') otherIn.focus(); };
-        tips.appendChild(b);
+  function textInput(key, type, ac, extra) {
+    var i = el(type === 'textarea' ? 'textarea' : 'input', Object.assign({ id: 'bk-' + key, class: 'in5', name: key, autocomplete: ac }, type === 'textarea' ? { rows: '3' } : { type: type }, extra || {}));
+    i.value = F[key] || '';
+    i.addEventListener('input', function () { F[key] = i.value; markStarted(key); clearErr(key); if (key === 'address') { paintCard(); paintPay(); } });
+    return i;
+  }
+  function build() {
+    root.innerHTML = '';
+    root.classList.add('bk5-root');
+    form = el('form', { class: 'bk5', novalidate: true, 'aria-label': t('Book your visit', 'Reserva tu visita') });
+    card = el('div', { class: 'bk5-card' });
+    editBox = el('div', { class: 'bk5-edit', id: 'bk5-edit', hidden: true });
+    form.appendChild(card); form.appendChild(editBox);
+
+    var ol = el('ol', { class: 'bk5-fields' });
+    ol.appendChild(field('address', t('Hotel or address', 'Hotel o dirección'),
+      textInput('address', 'text', 'street-address', { placeholder: t('e.g. Hotel name, villa or street', 'p. ej. nombre del hotel, villa o calle'), 'aria-required': 'true' }),
+      t('Type any hotel, resort, villa or home. Room number optional.', 'Escribe cualquier hotel, resort, villa o casa. El número de habitación es opcional.')));
+    ol.appendChild(field('items', t('What do you need?', '¿Qué necesitas?'),
+      textInput('items', 'textarea', 'off', { placeholder: t('Products and quantities, e.g. Pedialyte x4, ibuprofen 400 mg x1', 'Productos y cantidades, p. ej. Electrolit x4, ibuprofeno 400 mg x1'), 'aria-required': 'true' }),
+      t('Prescription medicines need a valid prescription: you can send a photo on WhatsApp.', 'Los medicamentos con receta requieren receta válida: puedes enviar una foto por WhatsApp.')));
+    ol.appendChild(whenField());
+    ol.appendChild(field('name', t('Full name', 'Nombre completo'), textInput('name', 'text', 'name', { 'aria-required': 'true' })));
+    ol.appendChild(phoneField());
+    ol.appendChild(field('email', t('Email', 'Correo electrónico'), textInput('email', 'email', 'email', { inputmode: 'email', 'aria-required': 'true' }), t('For your receipt and confirmation. No account needed.', 'Para tu recibo y confirmación. No necesitas cuenta.')));
+    form.appendChild(ol);
+
+    var notes = el('details', { class: 'bk5-notes' });
+    notes.appendChild(el('summary', {}, t('Add a note for our team', 'Agregar una nota para el equipo') + ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>'));
+    var ni = textInput('notes', 'textarea', 'off', { 'aria-label': t('Note for our team', 'Nota para el equipo') });
+    notes.appendChild(ni);
+    if (F.notes) notes.open = true;
+    form.appendChild(notes);
+
+    payBox = el('div', { class: 'bk5-pay' });
+    form.appendChild(payBox);
+    var hp = el('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', class: 'bk5-hp', 'aria-hidden': 'true' });
+    form.appendChild(hp);
+    btn = el('button', { type: 'submit', class: 'b5 b5-block b5-lg bk5-go' });
+    form.appendChild(btn);
+    statusEl = el('p', { class: 'bk5-status', role: 'status', 'aria-live': 'polite' });
+    form.appendChild(statusEl);
+    var alt = el('p', { class: 'bk5-alt' }, t('Prefer to talk first? ', '¿Prefieres hablar antes? '));
+    var wb = el('button', { type: 'button', class: 'lk5' }, t('Message us on WhatsApp', 'Escríbenos por WhatsApp'));
+    wb.onclick = function () { openWa(t('Hi! I would like to book: ', '¡Hola! Quiero reservar: ') + title() + (needsAddress() && F.address ? ' · ' + F.address : ''), 'booking_alt'); };
+    alt.appendChild(wb); form.appendChild(alt);
+    // Pharmacy: the same list can go straight to WhatsApp instead.
+    var wl = el('button', { type: 'button', class: 'b5 b5-out b5-block bk5-walist' }, ICON.wa + '<span>' + t('Send list on WhatsApp', 'Enviar lista por WhatsApp') + '</span>');
+    wl.onclick = function () { openWa(t('Hi! I need a pharmacy delivery quote.', '¡Hola! Necesito una cotización de farmacia a domicilio.') + (F.items.trim() ? '\n' + F.items.trim() : '') + (F.address.trim() ? '\n' + t('Deliver to: ', 'Entregar en: ') + F.address.trim() : ''), 'pharmacy_list'); };
+    form.insertBefore(wl, alt);
+    form.addEventListener('submit', function (e) { e.preventDefault(); if (hp.value) return; submit(); });
+    root.appendChild(form);
+    paintAll();
+  }
+
+  function whenField() {
+    var li = el('li', { class: 'bk5-f', 'data-f': 'when' });
+    var fs = el('fieldset', { class: 'bk5-when', 'aria-describedby': 'bk-when-note bk-when-err' });
+    fs.appendChild(el('legend', { class: 'bk5-l' }));
+    var opts = el('div', { class: 'bk5-opts' });
+    [['next', ''], ['pick', '']].forEach(function (o) {
+      var lab = el('label', { class: 'bk5-opt5' });
+      var r = el('input', { type: 'radio', name: 'when', value: o[0] });
+      r.checked = S.when === o[0];
+      r.onchange = function () { S.when = o[0]; markStarted('when'); clearErr('when'); paintWhen(); };
+      lab.appendChild(r); lab.appendChild(el('span', { class: 'bk5-opt5-t' }));
+      opts.appendChild(lab);
+    });
+    fs.appendChild(opts);
+    var pick = el('div', { class: 'bk5-pick', hidden: true });
+    var days = el('div', { class: 'bk5-days', role: 'radiogroup', 'aria-label': t('Day', 'Día') });
+    [['today', t('Today', 'Hoy')], ['tomorrow', t('Tomorrow', 'Mañana')], ['other', t('Other date', 'Otra fecha')]].forEach(function (o) {
+      var lab = el('label', { class: 'chip5' });
+      var r = el('input', { type: 'radio', name: 'day', value: o[0] });
+      r.onchange = function () { S.day = o[0]; clearErr('when'); paintWhen(); if (o[0] === 'other') { var di = $('#bk-date', root); if (di) di.focus(); } };
+      lab.appendChild(r); lab.appendChild(el('span', {}, o[1]));
+      days.appendChild(lab);
+    });
+    pick.appendChild(days);
+    var dateWrap = el('div', { class: 'bk5-date', hidden: true });
+    dateWrap.appendChild(el('label', { for: 'bk-date', class: 'bk5-sl' }, t('Date', 'Fecha')));
+    var di = el('input', { id: 'bk-date', type: 'date', class: 'in5' });
+    di.onchange = di.oninput = function () { S.other = di.value; clearErr('when'); paintSlots(); paintCard(); };
+    dateWrap.appendChild(di); pick.appendChild(dateWrap);
+    var slotWrap = el('div', { class: 'bk5-slot' });
+    slotWrap.appendChild(el('label', { for: 'bk-slot', class: 'bk5-sl' }, t('Preferred time', 'Hora preferida')));
+    var sel = el('select', { id: 'bk-slot', class: 'in5' });
+    sel.onchange = function () { S.slot = sel.value; clearErr('when'); paintCard(); };
+    slotWrap.appendChild(sel); pick.appendChild(slotWrap);
+    pick.appendChild(el('p', { class: 'bk5-hint bk5-tz' }));
+    fs.appendChild(pick);
+    fs.appendChild(el('p', { class: 'note5', id: 'bk-when-note' }));
+    fs.appendChild(el('p', { class: 'err5', id: 'bk-when-err', hidden: true }));
+    li.appendChild(fs);
+    return li;
+  }
+
+  function phoneField() {
+    var li = el('li', { class: 'bk5-f', 'data-f': 'phone' });
+    li.appendChild(el('label', { class: 'bk5-l', for: 'bk-phone' }, t('Phone or WhatsApp', 'Teléfono o WhatsApp')));
+    var row = el('div', { class: 'bk5-tel' });
+    var cc = el('select', { id: 'bk-cc', class: 'in5', 'aria-label': t('Country code', 'Código de país'), autocomplete: 'tel-country-code' });
+    [['+1', t('+1 US / Canada', '+1 EE. UU. / Canadá')], ['+52', t('+52 Mexico', '+52 México')], ['other', t('Other country', 'Otro país')]].forEach(function (o) {
+      var op = el('option', { value: o[0] }, o[1]); if (F.cc === o[0]) op.selected = true; cc.appendChild(op);
+    });
+    var ph = textInput('phone', 'tel', F.cc === 'other' ? 'tel' : 'tel-national', { inputmode: 'tel', 'aria-required': 'true' });
+    cc.onchange = function () { F.cc = cc.value; ph.setAttribute('autocomplete', F.cc === 'other' ? 'tel' : 'tel-national'); ph.placeholder = phHint(); clearErr('phone'); };
+    ph.placeholder = phHint();
+    row.appendChild(cc); row.appendChild(ph); li.appendChild(row);
+    li.appendChild(el('p', { class: 'bk5-hint', id: 'bk-phone-hint' }, t('We confirm your visit by phone or WhatsApp.', 'Confirmamos tu visita por teléfono o WhatsApp.')));
+    li.appendChild(el('p', { class: 'err5', id: 'bk-phone-err', hidden: true }));
+    ph.setAttribute('aria-describedby', 'bk-phone-hint bk-phone-err');
+    return li;
+  }
+  function phHint() { return F.cc === 'other' ? '+44 20 1234 5678' : F.cc === '+52' ? '624 123 4567' : '555 123 4567'; }
+  function fullPhone() {
+    var p = F.phone.trim();
+    if (F.cc === 'other' || /^\+/.test(p) || /^00/.test(p)) return p;
+    return F.cc + ' ' + p;
+  }
+
+  // ---------- painting ----------
+  function paintAll() { paintCard(); paintEdit(); paintFields(); paintWhen(); paintPay(); var wl = $('.bk5-walist', form), alt = $('.bk5-alt', form); if (wl) wl.hidden = !isPharm(); if (alt) alt.hidden = isPharm(); }
+  function paintCard() {
+    var people = peopleText();
+    card.innerHTML = '<div class="bk5-th">' + thumb() + '</div><div class="bk5-ct"><b>' + esc(title()) + '</b>'
+      + '<span>' + ICON.pin + esc(placeText()) + '</span>'
+      + (people ? '<span>' + ICON.user + esc(people) + '</span>' : '')
+      + (S.svc ? '<span class="bk5-pr">' + esc(priceText()) + (payTotal() || listTotal() ? ' <small>' + t('tax incl.', 'IVA incl.') + '</small>' : '') + '</span>' : '')
+      + (S.when === 'pick' && S.slot ? '<span class="bk5-wh">' + esc(whenLabel()) + '</span>' : '') + '</div>';
+    var b = el('button', { type: 'button', class: 'bk5-editbtn', 'aria-expanded': String(editOpen), 'aria-controls': 'bk5-edit' }, editOpen ? t('Done', 'Listo') : t('Edit', 'Editar'));
+    b.setAttribute('aria-label', (editOpen ? t('Close editing: ', 'Cerrar edición: ') : t('Edit service: ', 'Editar servicio: ')) + title());
+    b.onclick = function () { setEdit(!editOpen); };
+    card.appendChild(b);
+  }
+  function setEdit(open, focusFirst) {
+    if (!S.svc) open = true;
+    editOpen = open; editBox.hidden = !open; paintCard(); paintEdit();
+    if (open && focusFirst !== false) { var f = editBox.querySelector('input,button,select'); if (f) f.focus(); }
+    if (!open) { var e = $('.bk5-editbtn', card); if (e) e.focus(); }
+    if (open) emit('booking_edit', { service: svcKey() });
+  }
+  function radioGroup(name, label, items, cur, onPick) {
+    var fs = el('fieldset', { class: 'bk5-rg' }); fs.appendChild(el('legend', {}, label));
+    items.forEach(function (o) {
+      var lab = el('label', { class: 'bk5-ro' + (o[0] === cur ? ' on' : '') });
+      var r = el('input', { type: 'radio', name: name, value: o[0] }); r.checked = o[0] === cur;
+      r.onchange = function () { onPick(o[0]); };
+      lab.appendChild(r); lab.appendChild(el('span', {}, '<b>' + esc(o[1]) + '</b>' + (o[2] ? '<small>' + esc(o[2]) + '</small>' : '')));
+      if (o[3]) lab.appendChild(el('em', {}, esc(o[3])));
+      fs.appendChild(lab);
+    });
+    return fs;
+  }
+  function paintEdit() {
+    editBox.hidden = !editOpen;
+    if (!editOpen) return;
+    var keep = document.activeElement && editBox.contains(document.activeElement) ? (document.activeElement.name || '') + '|' + (document.activeElement.value || document.activeElement.getAttribute('data-k') || '') : '';
+    editBox.innerHTML = '';
+    editBox.appendChild(radioGroup('svc', t('Service', 'Servicio'), [
+      ['iv', t('IV therapy', 'Sueroterapia'), '', t('from $129', 'desde $129')],
+      ['doctor', t('Doctor', 'Doctor'), t('At your hotel, at our clinic or by video', 'En tu hotel, en la clínica o por video'), t('from $59', 'desde $59')],
+      ['pharmacy', t('Pharmacy delivery', 'Farmacia a domicilio'), t('Price confirmed before you pay', 'Precio confirmado antes de pagar'), t('Quote', 'Cotización')],
+      ['nurse', t('Private nurse', 'Enfermera privada'), '', t('Quote', 'Cotización')],
+      ['imaging', t('Portable X-ray', 'Rayos X portátiles'), '', t('Quote', 'Cotización')],
+      ['aesthetic', t('Aesthetic medicine', 'Medicina estética'), t('Evaluation at our clinic', 'Valoración en nuestra clínica'), t('from $170', 'desde $170')]
+    ], S.svc, function (v) {
+      S.svc = v;
+      if (v === 'iv' && !ivCount()) S.qty['rapid-hydration'] = 1;
+      changed();
+    }));
+    if (S.svc === 'doctor') {
+      editBox.appendChild(radioGroup('mode', t('Where', 'Dónde'), [
+        ['door', t('At your hotel, villa or home', 'En tu hotel, villa o casa'), t('English-speaking doctor comes to you', 'Un doctor bilingüe va a tu ubicación'), '$189'],
+        ['clinic', t('At our downtown clinic', 'En nuestra clínica del centro'), t('Open 9 AM–11 PM', 'Abierta de 9:00 a 23:00'), '$99'],
+        ['video', t('Video consultation', 'Videoconsulta'), t('From anywhere', 'Desde donde estés'), '$59']
+      ], S.mode, function (v) { S.mode = v; changed(); }));
+    }
+    if (S.svc === 'iv') {
+      editBox.appendChild(radioGroup('where', t('Where', 'Dónde'), [
+        ['door', t('Hotel or villa', 'Hotel o villa'), t('6 or more IVs at one address: $119 each', '6 sueros o más en un domicilio: $119 c/u'), '$159'],
+        ['clinic', t('Our clinic', 'Nuestra clínica'), t('Downtown Cabo San Lucas', 'Centro de Cabo San Lucas'), '$129']
+      ], S.where, function (v) { S.where = v; changed(); }));
+      var fs = el('fieldset', { class: 'bk5-rg bk5-drips' }); fs.appendChild(el('legend', {}, t('IV drips · one per guest', 'Sueros · uno por persona')));
+      DRIPS.forEach(function (d) {
+        var row = el('div', { class: 'bk5-drip' + (S.qty[d.id] ? ' on' : '') });
+        row.innerHTML = '<img src="/assets/iv/' + d.id + '-thumb.webp" alt="" width="44" height="44" loading="lazy"><span><b>' + esc(d.name) + '</b><small>' + (d.review ? t('$279 · doctor’s assessment first, not charged now', '$279 · valoración médica primero, no se cobra ahora') : money(dripUnit(d)) + (isGroup() && !d.noGroup ? t(' group rate', ' precio de grupo') : '')) + '</small></span>';
+        var q = el('div', { class: 'stp5' });
+        var minus = el('button', { type: 'button', 'data-k': d.id + '-', 'aria-label': t('One fewer ', 'Uno menos de ') + d.name }, '−');
+        var n = el('output', { 'aria-live': 'polite', 'aria-label': d.name }, String(S.qty[d.id]));
+        var plus = el('button', { type: 'button', 'data-k': d.id + '+', 'aria-label': t('One more ', 'Uno más de ') + d.name }, '+');
+        minus.disabled = S.qty[d.id] === 0 || ivCount() === 1 && S.qty[d.id] === 1;
+        plus.disabled = S.qty[d.id] >= 30;
+        minus.onclick = function () { S.qty[d.id] = Math.max(0, S.qty[d.id] - 1); changed(); };
+        plus.onclick = function () { S.qty[d.id] = Math.min(30, S.qty[d.id] + 1); changed(); };
+        q.appendChild(minus); q.appendChild(n); q.appendChild(plus); row.appendChild(q); fs.appendChild(row);
       });
-      otherIn.oninput = function () { tipSel.other = otherIn.value; paint(); };
-      payBlock.appendChild(el('b', {}, t('Tip for the care team (optional)', 'Propina para el equipo (opcional)')));
-      payBlock.appendChild(tips); payBlock.appendChild(otherIn); payBlock.appendChild(totalEl);
-      var pol = (PAY.policy && PAY.policy[ES ? 'es' : 'en']) || [];
-      payBlock.appendChild(el('div', { class: 'bk-merchant' }, '<p><b>' + t('Charged by', 'Cobra') + ':</b> ' + esc(PAY.merchant || t('legal name pending (test mode)', 'razón social pendiente (modo de prueba)')) + '</p>'
-        + '<p><b>' + t('Cancellation policy', 'Política de cancelación') + '</b></p><ul>' + pol.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'
-        + '<p><a href="/refund-policy/" target="_blank" rel="noopener">' + t('Full refund policy', 'Política de reembolso completa') + '</a> · ' + t('Secure checkout by Stripe. We do not see your card.', 'Pago seguro con Stripe. No vemos tu tarjeta.') + (PAY.mode === 'test' ? ' · <b>TEST MODE</b>' : '') + '</p>'));
-      main.appendChild(payBlock);
+      editBox.appendChild(fs);
+      var left = GROUP_MIN - groupCount();
+      if (S.where === 'door' && left > 0 && groupCount() > 0) editBox.appendChild(el('p', { class: 'note5' }, t('Add ' + left + ' more at the same address and every IV is $119. You can mix drips; NAD+ does not count.', 'Agrega ' + left + ' más en el mismo domicilio y cada suero cuesta $119. Puedes combinarlos; el NAD+ no cuenta.')));
+      if (isGroup()) editBox.appendChild(el('p', { class: 'note5 ok' }, t('Group rate applied: $119 per IV, tax included.', 'Precio de grupo aplicado: $119 por suero, IVA incluido.')));
+      if (S.where === 'clinic' && groupCount() >= GROUP_MIN) editBox.appendChild(el('p', { class: 'note5' }, t('The $119 group rate is for visits at your hotel or villa. At the clinic each IV is $129.', 'El precio de grupo de $119 es a domicilio. En la clínica cada suero cuesta $129.')));
     }
-    var hp = el('input', { type: 'text', name: '_honey', tabindex: '-1', autocomplete: 'off', style: 'position:absolute;left:-9999px', 'aria-hidden': 'true' }); main.appendChild(hp);
-    var status = el('p', { class: 'bk-status', role: 'status' }); main.appendChild(status);
-    var row = el('div', { class: 'bk-nav' });
-    var back = el('button', { type: 'button', class: 'bk-back' }, '← ' + t('Back', 'Atrás')); back.onclick = function () { state.step = 3; render(); };
-    var send = el('button', { type: 'button', class: 'bk-next' + (paying ? ' bk-paybtn-main' : '') }, paying ? '' : pharmOnly() ? t('Request a pharmacy quote', 'Solicitar cotización') : t('Send booking request', 'Enviar solicitud de reserva'));
-    if (paying) { send.innerHTML = '🔒 <span></span>'; payBtnLabel = send.querySelector('span'); }
-    row.appendChild(back); row.appendChild(send); main.appendChild(row);
-    // WhatsApp, always the second option (owner, 2026-12-07)
-    var alt = el('p', { class: 'bk-alt' }, t('Prefer to talk first?', '¿Prefieres hablar antes?') + ' ');
-    alt.appendChild(waButton(t('Book on WhatsApp', 'Reservar por WhatsApp'), function () { return t('Hi! I would like to book:', '¡Hola! Quiero reservar:') + '\n' + summaryText(); }, 'bk-wa-alt'));
-    main.appendChild(alt);
-    paint();
-    function bookingBody() {
-      var aes = []; AES.forEach(function (a) { if (state.aes[a.id]) aes.push(a.id); });
-      var drips = {}; DRIPS.forEach(function (d) { if (state.qty[d.id]) drips[d.id] = state.qty[d.id]; });
-      return { ref: orderId, guests: ENTRY === 'group' ? totalIV() : 0, lang: ES ? 'es' : 'en', where: state.where, drips: drips, doctor: state.doctor, video: state.video, pharmacy: state.pharmacy, pharmacyList: state.pharmacyList, nurse: state.nurse, aesthetics: aes, imaging: state.imaging,
-        date: fmtDate(state.date) + ', ' + state.date.getFullYear(), time: state.time, name: form.name, phone: form.phone, email: form.email, area: form.area, address: form.address, notes: form.notes,
-        tip: String(tipSel.pct), tipUsd: tipSel.other, referrer: window.PD_REF || '', page: location.href, hp: hp.value };
+    if (S.svc === 'aesthetic') {
+      editBox.appendChild(radioGroup('aes', t('Treatment', 'Tratamiento'), AES.map(function (a) { return [a.id, a.name, '', a.price]; }), S.aes, function (v) { S.aes = v; changed(); }));
     }
-    function legacySend() {
-      var payload = {
-        _subject: 'PharmacyDoctors.com · New booking ' + orderId + ' — ' + form.name + ' — ' + fmtDate(state.date) + ' ' + state.time + (window.PD_REF ? ' · ref ' + window.PD_REF : ''),
-        _template: 'table', _captcha: 'false', _replyto: form.email,
-        Booking: orderId, Name: form.name, Phone: form.phone, Email: form.email,
-        Where: videoOnly() ? 'Video' : state.where === 'door' ? 'At customer location' : 'Downtown clinic', Area: form.area || '-', Address: form.address || '-',
-        Date: fmtDate(state.date), Time: state.time + ' (preferred, not confirmed)',
-        Services: lines().map(function (l) { return l.label + (l.amount ? ' ' + money(l.amount) : '') + (l.note ? ' (' + l.note + ')' : ''); }).join(' | '),
-        'Pharmacy list': state.pharmacyList || '-', 'Estimated total USD': money(total()) + (isGroup() ? ' (group rate, tax incl.)' : ' (tax incl.)'),
-        Payment: (DEPOSIT_URL && payable()) ? ('$' + DEPOSIT + ' deposit link shown — check Stripe for ' + orderId) : 'Full price after confirmation (send secure payment link or collect at visit)', 'Referred by': window.PD_REF || '-', Notes: form.notes || '-', Language: ES ? 'Spanish' : 'English', Page: location.href
-      };
-      var url = ORDER_EMAIL_ENDPOINT, body = payload;
-      if (WEB3FORMS_KEY) {
-        url = 'https://api.web3forms.com/submit';
-        body = { access_key: WEB3FORMS_KEY, from_name: SENDER_NAME, subject: payload._subject, replyto: form.email, botcheck: '' };
-        for (var k in payload) if (k.charAt(0) !== '_') body[k] = payload[k];
-      }
-      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(body) })
-        .then(function (r) { return r.json().catch(function () { return {}; }); })
-        .then(function (j) { done(j && (j.success === true || j.success === 'true')); })
-        .catch(function () { done(false); });
-    }
-    send.onclick = function () {
-      if (hp.value) return;
-      send.disabled = true; send.textContent = paying ? t('Opening secure checkout…', 'Abriendo pago seguro…') : t('Sending…', 'Enviando…');
-      var body = bookingBody();
-      var payload = JSON.stringify(body);
-      var call = function () { return fetch('/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }); };
-      // If the answer is lost, ask once more with the same folio: the server does not repeat the email or the checkout.
-      call().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }).then(call); })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: {} }; }); })
-        .then(function (res) {
-          if (res.ok && res.j && res.j.ok) {
-            if (res.j.ref) orderId = res.j.ref;
-            if (res.j.url) {
-              try { sessionStorage.setItem('pd-pay', JSON.stringify({ ref: res.j.ref, lang: body.lang, where: body.where, drips: body.drips, doctor: body.doctor, video: body.video, tip: body.tip, tipUsd: body.tipUsd })); } catch (e) {}
-              received();
-              emit('begin_checkout', { value: payTotal() + tipAmount(), currency: 'USD', service: svcName(), drips: dripIds(), where: state.where, entry: entryPath() });
-              location.href = res.j.url; return;
-            }
-            done(true, res.j.payError);
-            return;
-          }
-          if (res.j && res.j.field) { send.disabled = false; state.step = res.j.field === 'date' ? 2 : res.j.field === 'items' ? 1 : 3; render(); return; }
-          legacySend();
-        })
-        .catch(function () { legacySend(); });
-    };
-    // "Request received": only once the team's inbox accepted it, one time per folio.
-    function received() {
-      if (sentFolio === orderId) return; sentFolio = orderId;
-      emit('generate_lead', { method: 'online_booking', value: total(), currency: 'USD' });
-      emit('booking_request', { value: total(), currency: 'USD', items: totalIV(), service: svcName(), drips: dripIds(), entry: entryPath() });
-    }
-    function done(ok, payError) {
-      if (ok) received();
-      var quote = state.nurse || state.imaging || hasAes(), steps;
-      if (pharmOnly()) steps = [t('Our team checks stock and whether you need a prescription, then sends you the total, any delivery fee and the delivery time by WhatsApp or phone.', 'Nuestro equipo revisa existencias y si necesitas receta, y te envía el total, el envío y la hora de entrega por WhatsApp o llamada.'), t('You accept the quote by replying to that message. Nothing is ordered until you do.', 'Aceptas la cotización respondiendo ese mensaje. Nada se pide hasta que lo hagas.'), t('You pay by secure link or on delivery (card, USD or pesos).', 'Pagas con enlace seguro o al recibir (tarjeta, USD o pesos).')];
-      else if (videoOnly()) steps = [t('Our team confirms your video time and how to pay the $59 by WhatsApp or phone.', 'Nuestro equipo confirma el horario de tu videoconsulta y cómo pagar los $59 por WhatsApp o llamada.'), t('You receive the video link for the confirmed time.', 'Recibes el enlace de video para el horario confirmado.')];
-      else if (quote) steps = [t('Our team confirms what is feasible and sends you the price.', 'Nuestro equipo confirma qué es viable y te envía el precio.'), t('You approve it and we confirm the time.', 'Tú lo apruebas y confirmamos el horario.')];
-      else steps = [t('Our team confirms your time by WhatsApp or phone.', 'Nuestro equipo confirma tu horario por WhatsApp o llamada.'), t('You receive a secure payment link.', 'Recibes un enlace de pago seguro.')];
-      main.innerHTML = '<div class="bk-done"><div class="bk-ok">' + (ok ? '✓' : '!') + '</div><h2 tabindex="-1">' + (ok ? (pharmOnly() ? t('Quote request received', 'Solicitud de cotización recibida') : t('Request received', 'Solicitud recibida')) : t('Not sent yet', 'Aún no se envía')) + '</h2>'
-        + '<p>' + (ok ? t('Your reference is', 'Tu folio es') + ' <b>' + esc(orderId) + '</b>.' : t('We could not send it from your browser. Nothing was charged and your details are still here: try again, or send the same request on WhatsApp.', 'No pudimos enviarla desde tu navegador. No se cobró nada y tus datos siguen aquí: intenta de nuevo o envía la misma solicitud por WhatsApp.')) + '</p>'
-        + (ok && payError ? '<p class="bk-fine">' + t('We could not open the card checkout right now. Nothing was charged; we will send you a secure payment link.', 'No pudimos abrir el pago con tarjeta en este momento. No se cobró nada; te enviaremos un enlace de pago seguro.') + '</p>' : '')
-        + (ok ? statusList([[1, t('Request received', 'Solicitud recibida')], [0, t('Time: our team confirms it', 'Horario: lo confirma nuestro equipo')], [0, t('Payment: nothing charged yet', 'Pago: aún no se cobra nada')]]) + '<div class="bk-next-steps"><b>' + t('What happens next', 'Qué sigue') + '</b><ol><li>' + steps.join('</li><li>') + '</li></ol></div>' : '')
-        + '<div class="bk-retry"></div><p class="bk-fine">' + t('Questions? Call', '¿Dudas? Llama al') + ' <a href="tel:+526242261023">+52 624 226 1023</a> (24/7).</p></div>';
-      var acts = main.querySelector('.bk-retry');
-      if (ok) acts.appendChild(waButton(WA_ICON + t('Message us about this request', 'Escríbenos sobre esta solicitud'), function () { return t('Hi! I just sent a request on your website. Reference: ', '¡Hola! Acabo de enviar una solicitud en su sitio. Folio: ') + orderId; }, 'btn btn-wa'));
-      else {
-        var again = el('button', { type: 'button', class: 'bk-next' }, t('Try again', 'Intentar de nuevo')); again.onclick = function () { state.step = 4; render(); };
-        acts.appendChild(again);
-        acts.appendChild(waButton(WA_ICON + t('Send on WhatsApp', 'Enviar por WhatsApp'), function () { return t('Hi! I would like to book:', '¡Hola! Quiero reservar:') + '\n' + summaryText(); }, 'btn btn-wa'));
-      }
-      root.scrollIntoView({ block: 'start' }); main.querySelector('h2').focus({ preventScroll: true });
-    }
+    var done = el('button', { type: 'button', class: 'b5 b5-out bk5-done' }, t('Done', 'Listo'));
+    done.onclick = function () { setEdit(false); };
+    if (S.svc) editBox.appendChild(done);
+    if (keep) { var same = $$('input,button', editBox).filter(function (x) { return (x.name || '') + '|' + (x.value || x.getAttribute('data-k') || '') === keep; })[0]; if (same) same.focus(); }
   }
-  // Request, time and payment are three different things and may be confirmed in any order.
-  function statusList(items) { return '<ul class="bk-status-list">' + items.map(function (i) { return '<li class="' + (i[0] ? 'ok' : 'wait') + '"><span aria-hidden="true">' + (i[0] ? '✓' : '…') + '</span>' + i[1] + '</li>'; }).join('') + '</ul>'; }
+  function changed() { markStarted('edit'); paintAll(); }
+  function show(key, on) { var li = $('[data-f="' + key + '"]', form); if (li) li.hidden = !on; }
+  function paintFields() {
+    show('address', needsAddress());
+    show('items', isPharm());
+    // Pharmacy quote: hotel or address, the list and a phone. No date, no email needed.
+    show('when', !isPharm());
+    if (isPharm()) S.when = 'next';
+    show('email', !isPharm() || !!F.email);
+    var pharm = isPharm();
+    $('[data-f="name"] .bk5-l', form).innerHTML = esc(t('Full name', 'Nombre completo')) + (pharm ? ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>' : '');
+    $('[data-f="email"] .bk5-l', form).innerHTML = esc(t('Email', 'Correo electrónico')) + (pharm ? ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>' : '');
+    $('#bk-name', form).setAttribute('aria-required', String(!pharm));
+    $('#bk-email', form).setAttribute('aria-required', String(!pharm));
+    $('#bk-phone-hint', form).textContent = pharm ? t('We send your quote by WhatsApp or phone.', 'Te enviamos la cotización por WhatsApp o llamada.') : t('We confirm your visit by phone or WhatsApp.', 'Confirmamos tu visita por teléfono o WhatsApp.');
+    $('[data-f="address"] .bk5-l', form).textContent = pharm ? t('Delivery address or hotel', 'Dirección de entrega u hotel') : t('Hotel or address', 'Hotel o dirección');
+  }
+  function paintWhen() {
+    var li = $('[data-f="when"]', form);
+    var legend = isPharm() ? t('When do you need it?', '¿Cuándo lo necesitas?') : isVideo() ? t('When would you like your video call?', '¿Cuándo quieres tu videoconsulta?') : atClinic() ? t('When would you like to come in?', '¿Cuándo quieres venir?') : t('When would you like us to come?', '¿Cuándo quieres que vayamos?');
+    $('legend', li).textContent = legend;
+    var labels = {
+      next: [isPharm() ? t('As soon as possible', 'Lo antes posible') : t('Next available', 'Primera disponibilidad'), atClinic() ? t('We tell you the first open time', 'Te damos la primera hora libre') : t('Our team calls or messages you with the earliest time', 'Te llamamos o escribimos con la hora más próxima')],
+      pick: [t('Pick a time', 'Elegir hora'), t('Choose the day and time, Los Cabos time', 'Elige día y hora, hora de Los Cabos')]
+    };
+    $$('.bk5-opt5', li).forEach(function (lab) { var r = $('input', lab); r.checked = S.when === r.value; lab.classList.toggle('on', r.checked); $('.bk5-opt5-t', lab).innerHTML = '<b>' + esc(labels[r.value][0]) + '</b><small>' + esc(labels[r.value][1]) + '</small>'; });
+    var pick = $('.bk5-pick', li); pick.hidden = S.when !== 'pick';
+    $('#bk-when-note', li).textContent = isPharm() ? t('We confirm stock, price and delivery time before you pay.', 'Confirmamos existencias, precio y hora de entrega antes de que pagues.') : t('We\'ll confirm your visit time by phone or WhatsApp.', 'Confirmaremos la hora de tu visita por teléfono o WhatsApp.');
+    $('.bk5-tz', li).textContent = atClinic() ? t('Los Cabos time. Clinic hours 9 AM–11 PM.', 'Hora de Los Cabos. Clínica de 9:00 a 23:00.') : t('Los Cabos time (Mountain Standard Time, UTC−7).', 'Hora de Los Cabos (UTC−7).');
+    // "Today" disappears when nothing is left today (e.g. the clinic after 9:30 PM).
+    var now = caboNow(), todayLeft = slotsFor(ymd(now)).length > 0;
+    if (!todayLeft && S.day === 'today') S.day = 'tomorrow';
+    $$('.bk5-days input', li).forEach(function (r) { r.checked = S.day === r.value; r.parentNode.classList.toggle('on', r.checked); if (r.value === 'today') { r.disabled = !todayLeft; r.parentNode.hidden = !todayLeft; } });
+    var dw = $('.bk5-date', li); dw.hidden = S.day !== 'other';
+    var di = $('#bk-date', li); di.min = ymd(addDays(now, 2)); di.max = ymd(addDays(now, 90)); if (S.other) di.value = S.other;
+    paintSlots(); paintCard();
+  }
+  function paintSlots() {
+    var sel = $('#bk-slot', form), day = pickedDay(), list = day ? slotsFor(day) : [];
+    sel.innerHTML = '';
+    sel.appendChild(el('option', { value: '' }, day ? t('Choose a time', 'Elige una hora') : t('Choose a date first', 'Primero elige la fecha')));
+    var groups = {};
+    list.forEach(function (s) {
+      var h = +s.slice(0, 2), g = h < 7 ? t('Overnight', 'Madrugada') : h < 12 ? t('Morning', 'Mañana') : h < 18 ? t('Afternoon', 'Tarde') : t('Evening', 'Noche');
+      if (!groups[g]) { groups[g] = el('optgroup', { label: g }); sel.appendChild(groups[g]); }
+      var o = el('option', { value: s }, fmtSlot(s)); if (s === S.slot) o.selected = true; groups[g].appendChild(o);
+    });
+    if (S.slot && list.indexOf(S.slot) < 0) S.slot = '';
+    sel.disabled = !day;
+  }
+  function paintPay() {
+    var now = payTotal(), tip = tipAmount();
+    payBox.innerHTML = '';
+    var notes = [];
+    if (S.svc === 'iv' && S.qty['nad-plus']) notes.push(t('NAD+ is not charged now: our doctor reviews your health first and confirms it with you.', 'El NAD+ no se cobra ahora: nuestro médico revisa tu salud primero y lo confirma contigo.'));
+    if (coverageFirst()) notes.push(t('For La Ribera and the East Cape we confirm coverage before anything is charged.', 'Para La Ribera y Cabo del Este confirmamos cobertura antes de cobrar.'));
+    if (needsAddress() && REGIONAL.test(F.address) && (S.svc === 'doctor' || S.svc === 'nurse' || S.svc === 'imaging')) notes.push(t('In La Paz and Costa Palmas we offer IV therapy, pharmacy delivery and video consultations only.', 'En La Paz y Costa Palmas solo ofrecemos sueroterapia, farmacia a domicilio y videoconsultas.'));
+    if (isPharm()) notes.push(t('Nothing is charged now. Free delivery on orders over $99 USD in Los Cabos; we confirm stock, price and delivery time first.', 'No se cobra nada ahora. Envío gratis en pedidos de más de $99 USD en Los Cabos; primero confirmamos existencias, precio y hora de entrega.'));
+    if (now) {
+      var tips = el('fieldset', { class: 'bk5-tips' });
+      tips.appendChild(el('legend', {}, t('Tip for the care team', 'Propina para el equipo') + ' <span class="bk5-opt">' + t('(optional)', '(opcional)') + '</span>'));
+      var row = el('div', { class: 'bk5-tiprow' });
+      TIP_PCTS.concat(['other']).forEach(function (v) {
+        var lab = el('label', { class: 'chip5' + (String(S.tip) === String(v) ? ' on' : '') });
+        var r = el('input', { type: 'radio', name: 'tip', value: String(v) }); r.checked = String(S.tip) === String(v);
+        r.onchange = function () { S.tip = v === 'other' ? 'other' : v; S.tipSet = true; paintPay(); var f = v === 'other' ? $('#bk-tip-other', form) : $('input[name=tip]:checked', form); if (f) f.focus(); };
+        lab.appendChild(r); lab.appendChild(el('span', {}, v === 'other' ? t('Other', 'Otra') : v ? v + '%' : t('No tip', 'Sin propina')));
+        row.appendChild(lab);
+      });
+      tips.appendChild(row);
+      if (S.tip === 'other') {
+        var oi = el('input', { id: 'bk-tip-other', class: 'in5 bk5-tipin', type: 'text', inputmode: 'decimal', 'aria-label': t('Tip amount in USD', 'Propina en USD'), placeholder: t('Amount in USD', 'Monto en USD') });
+        oi.value = S.tipOther;
+        oi.oninput = function () { S.tipOther = oi.value; paintTotal(); };
+        tips.appendChild(oi);
+      }
+      tips.appendChild(el('p', { class: 'bk5-sum' }));
+      payBox.appendChild(tips);
+      var pol = (PAY.policy && PAY.policy[ES ? 'es' : 'en']) || [];
+      var ag = el('div', { class: 'chk5 bk5-agree' });
+      var cb = el('input', { type: 'checkbox', id: 'bk-agree', 'aria-describedby': 'bk-agree-err' }); cb.checked = S.agree;
+      cb.onchange = function () { S.agree = cb.checked; clearErr('agree'); };
+      ag.appendChild(cb);
+      ag.appendChild(el('label', { for: 'bk-agree' }, t('I accept the ', 'Acepto la ') + '<a href="/refund-policy/" target="_blank" rel="noopener">' + t('cancellation and refund policy', 'política de cancelación y reembolso') + '</a>. ' + t('If we cannot attend you, we refund 100%.', 'Si no podemos atenderte, te reembolsamos el 100 %.')));
+      payBox.appendChild(ag);
+      payBox.appendChild(el('p', { class: 'err5', id: 'bk-agree-err', hidden: true }));
+      var md = el('details', { class: 'bk5-merchant' });
+      md.innerHTML = '<summary>' + t('Who charges and the cancellation policy', 'Quién cobra y política de cancelación') + '</summary><p><b>' + t('Charged by', 'Cobra') + ':</b> ' + esc(PAY.merchant || '') + '</p>' + (pol.length ? '<ul>' + pol.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') + (PAY.mode === 'test' ? '<p><b>TEST MODE</b></p>' : '');
+      payBox.appendChild(md);
+    }
+    notes.forEach(function (n) { payBox.appendChild(el('p', { class: 'note5' }, esc(n))); });
+    paintTotal();
+  }
+  function paintTotal() {
+    var now = payTotal(), tip = tipAmount(), sum = now + tip;
+    var s = $('.bk5-sum', payBox); if (s) s.innerHTML = t('Services', 'Servicios') + ' ' + money(now) + (tip ? ' + ' + t('tip', 'propina') + ' ' + money(tip) : '') + ' = <b>' + money(sum) + ' USD</b>';
+    if (busy) return;
+    if (!S.svc) { btn.innerHTML = t('Choose a service', 'Elige un servicio'); btn.disabled = false; return; }
+    if (now) btn.innerHTML = ICON.lock + '<span>' + t('Continue to payment', 'Continuar al pago') + ' · ' + money(sum) + ' USD</span>';
+    else btn.innerHTML = '<span>' + (isPharm() ? t('Request a quote', 'Solicitar cotización') : S.svc === 'nurse' || S.svc === 'imaging' ? t('Request a quote', 'Solicitar cotización') : t('Send booking request', 'Enviar solicitud de reserva')) + '</span>';
+    var fine = $('.bk5-fine', form); if (!fine) { fine = el('p', { class: 'bk5-fine' }); btn.parentNode.insertBefore(fine, btn.nextSibling); }
+    fine.innerHTML = now ? t('Tax included · Secure checkout by Stripe', 'IVA incluido · Pago seguro con Stripe')
+      : payKnown && !(PAY && PAY.mode) && listTotal() ? t('Nothing is charged now. Our team confirms your time and sends a secure payment link.', 'No se cobra nada ahora. Nuestro equipo confirma tu horario y te envía un enlace de pago seguro.')
+      : t('Nothing is charged now.', 'No se cobra nada ahora.');
+  }
 
-  // ---------- return from Stripe ----------
-  function waBtn(text) { return '<a class="btn btn-wa" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(text) + '" target="_blank" rel="noopener">' + WA_ICON + 'WhatsApp</a>'; }
-  // Coming back from Stripe proves nothing: the screen says "paid" only when the server checked it with Stripe.
+  // ---------- validation & submit ----------
+  function setErr(key, msg) {
+    var e = $('#bk-' + key + '-err', form); if (!e) return;
+    e.textContent = msg; e.hidden = !msg;
+    var inp = key === 'when' ? null : key === 'agree' ? $('#bk-agree', form) : $('#bk-' + key, form);
+    if (inp) { if (msg) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); }
+  }
+  function clearErr(key) { setErr(key, ''); }
+  function validate() {
+    var bad = [], pharm = isPharm();
+    if (needsAddress() && F.address.trim().length < 2) bad.push(['address', t('Tell us your hotel or address.', 'Indica tu hotel o dirección.')]);
+    if (needsAddress() && REGIONAL.test(F.address) && (S.svc === 'doctor' || S.svc === 'nurse' || S.svc === 'imaging')) bad.push(['address', t('This service is not available in that area. Choose IV therapy, pharmacy or a video consultation, or message us.', 'Este servicio no está disponible en esa zona. Elige sueroterapia, farmacia o videoconsulta, o escríbenos.')]);
+    if (pharm && F.items.trim().length < 2) bad.push(['items', t('Tell us what you need.', 'Dinos qué necesitas.')]);
+    if (S.when === 'pick') { if (!pickedDay()) bad.push(['when', t('Choose a date.', 'Elige una fecha.')]); else if (!S.slot) bad.push(['when', t('Choose a time, or select Next available.', 'Elige una hora, o selecciona Primera disponibilidad.')]); }
+    if (!pharm && F.name.trim().length < 2) bad.push(['name', t('Enter your full name.', 'Escribe tu nombre completo.')]);
+    if (F.phone.replace(/\D/g, '').length < 7 || fullPhone().replace(/\D/g, '').length < 8) bad.push(['phone', t('Enter a phone number we can call or message.', 'Escribe un teléfono al que podamos llamar o escribir.')]);
+    var em = F.email.trim();
+    if ((!pharm || em) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) bad.push(['email', t('Enter a valid email, like name@example.com.', 'Escribe un correo válido, como nombre@ejemplo.com.')]);
+    if (payTotal() && !S.agree) bad.push(['agree', t('Please accept the cancellation policy to continue.', 'Acepta la política de cancelación para continuar.')]);
+    return bad;
+  }
+  function showErrors(bad) {
+    ['address', 'items', 'when', 'name', 'phone', 'email', 'agree'].forEach(clearErr);
+    bad.forEach(function (b) { setErr(b[0], b[1]); });
+    if (!bad.length) return;
+    var k = bad[0][0], f = k === 'when' ? ($('#bk-slot', form).disabled ? $('#bk-date', form) : $('#bk-slot', form)) : k === 'agree' ? $('#bk-agree', form) : $('#bk-' + k, form);
+    if (f && f.offsetParent === null) f = $('[data-f="' + k + '"] input', form);
+    if (f) { f.focus({ preventScroll: true }); f.scrollIntoView({ block: 'center' }); }
+    statusEl.textContent = t('Please check the highlighted field.', 'Revisa el campo marcado.');
+  }
+  function body() {
+    var drips = {};
+    if (S.svc === 'iv') DRIPS.forEach(function (d) { if (S.qty[d.id]) drips[d.id] = S.qty[d.id]; });
+    var doc = S.svc === 'doctor' && S.mode !== 'video';
+    return {
+      ref: ref, lang: ES ? 'es' : 'en',
+      where: atClinic() ? 'clinic' : 'door',
+      drips: drips, guests: S.svc === 'iv' ? ivCount() : 0,
+      doctor: doc, video: isVideo(), pharmacy: isPharm(), pharmacyList: isPharm() ? F.items.trim() : '',
+      nurse: S.svc === 'nurse', imaging: S.svc === 'imaging', aesthetics: S.svc === 'aesthetic' ? [S.aes] : [],
+      when: S.when, day: S.when === 'pick' ? pickedDay() : '', slot: S.when === 'pick' ? S.slot : '',
+      name: F.name.trim(), phone: fullPhone(), email: F.email.trim(),
+      area: needsAddress() ? (AREAS[S.areaSlug] || '') : '', address: needsAddress() ? F.address.trim() : '',
+      notes: F.notes.trim(), tip: String(S.tip), tipUsd: S.tip === 'other' ? S.tipOther : '',
+      referrer: window.PD_REF || '', page: location.origin + location.pathname
+    };
+  }
+  // A snapshot to show after Stripe and to edit after a cancelled payment (this tab only, never sent anywhere).
+  function snapshot(r, b) {
+    return { ref: r, at: Date.now(), S: S, F: F, absDay: S.when === 'pick' ? pickedDay() : '', view: { title: title(), place: placeText(), people: peopleText(), when: whenLabel(), whenPicked: S.when === 'pick', total: payTotal() + tipAmount(), svc: svcKey() }, pay: { ref: r, lang: b.lang, where: b.where, drips: b.drips, doctor: b.doctor, video: b.video, tip: b.tip, tipUsd: b.tipUsd } };
+  }
+  function submit() {
+    if (busy) return;
+    if (!S.svc) { setEdit(true); return; }
+    var bad = validate();
+    if (bad.length) { showErrors(bad); emit('booking_error', { service: svcKey(), field: bad[0][0] }); return; }
+    ['address', 'items', 'when', 'name', 'phone', 'email', 'agree'].forEach(clearErr);
+    if (!ref) ref = newRef();
+    var b = body(), paying = payTotal() > 0, payload = JSON.stringify(b);
+    busy = true; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    btn.innerHTML = '<span>' + (paying ? t('Opening secure checkout…', 'Abriendo pago seguro…') : t('Sending…', 'Enviando…')) + '</span>';
+    statusEl.textContent = '';
+    var call = function () { return fetch('/api/book/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload }); };
+    // A lost answer is retried once with the same folio: the server sends one email and opens one checkout.
+    call().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }).then(call); })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; }, function () { return { ok: false, j: {} }; }); })
+      .then(function (res) {
+        var j = res.j;
+        if (res.ok && j.ok) {
+          if (j.ref) ref = j.ref;
+          var snap = snapshot(ref, b);
+          store('pd-bk', snap);
+          requested(b);
+          if (j.url) {
+            store('pd-pay', snap.pay);
+            emit('begin_checkout', { value: payTotal() + tipAmount(), currency: 'USD', service: svcKey(), drips: dripIds(), where: b.where, entry: entryPath() });
+            submitted = true;
+            location.href = j.url; return;
+          }
+          submitted = true;
+          doneScreen(snap, j.payError);
+          return;
+        }
+        busy = false; btn.disabled = false; btn.removeAttribute('aria-busy'); paintTotal();
+        if (j.field) {
+          var map = { date: 'when', time: 'when', area: 'address', items: isPharm() ? 'items' : 'edit', guests: 'edit' };
+          var k = map[j.field] || j.field;
+          if (k === 'edit') { setEdit(true); statusEl.textContent = t('Please check your selection.', 'Revisa tu selección.'); return; }
+          var msg = k === 'address' && /area/i.test(j.error || '') ? t('This service is not available in that area. Choose IV therapy, pharmacy or a video consultation, or message us.', 'Este servicio no está disponible en esa zona. Elige sueroterapia, farmacia o videoconsulta, o escríbenos.')
+            : k === 'when' ? t('That time is no longer available. Choose a later time or Next available.', 'Esa hora ya no está disponible. Elige una hora más tarde o Primera disponibilidad.')
+            : t('Please check this field.', 'Revisa este campo.');
+          showErrors([[k, msg]]);
+          return;
+        }
+        failed();
+      })
+      .catch(function () { busy = false; btn.disabled = false; btn.removeAttribute('aria-busy'); paintTotal(); failed(); });
+  }
+  function failed() {
+    statusEl.innerHTML = '';
+    statusEl.appendChild(document.createTextNode(t('We could not send it. Nothing was charged and your details are still here: try again, or ', 'No pudimos enviarla. No se cobró nada y tus datos siguen aquí: intenta de nuevo o ')));
+    var w = el('button', { type: 'button', class: 'lk5' }, t('send it on WhatsApp', 'envíala por WhatsApp'));
+    w.onclick = function () { openWa(t('Hi! I would like to book: ', '¡Hola! Quiero reservar: ') + title() + ' · ' + whenLabel() + (needsAddress() ? ' · ' + F.address : '') + ' · ' + F.name, 'booking_failed'); };
+    statusEl.appendChild(w); statusEl.appendChild(document.createTextNode('.'));
+    emit('booking_failed', { service: svcKey() });
+  }
+  var sentRef = '';
+  function requested(b) {
+    if (sentRef === ref) return; sentRef = ref;
+    emit('generate_lead', { method: 'online_booking', currency: 'USD', value: listTotal() });
+    emit(isPharm() ? 'pharmacy_request' : 'booking_request', { service: svcKey(), drips: dripIds(), where: b.where, when: S.when, entry: entryPath() });
+  }
+
+  // ---------- screens after sending ----------
+  function statusList(items) { return '<ul class="bk5-states">' + items.map(function (i) { return '<li class="' + (i[0] ? 'ok' : 'wait') + '"><span aria-hidden="true">' + (i[0] ? '✓' : '…') + '</span>' + i[1] + '</li>'; }).join('') + '</ul>'; }
+  function detailRows(v, extra) {
+    var rows = [[t('Service', 'Servicio'), esc(v.title)]].concat(v.people ? [[t('Quantity', 'Cantidad'), esc(v.people)]] : []).concat([[t('Location', 'Ubicación'), esc(v.place)], [t('Time', 'Horario'), esc(v.when) + (v.whenPicked ? ' · ' + t('Los Cabos time, to be confirmed', 'hora de Los Cabos, por confirmar') : '')]]).concat(extra || []);
+    return '<dl class="bk5-dl">' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>';
+  }
+  function screen(html) {
+    document.body.classList.add('bk-page');
+    root.innerHTML = '<div class="bk5-done">' + html + '</div>';
+    var h = $('h2', root); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    root.scrollIntoView({ block: 'start' });
+  }
+  function actions(waText) {
+    var row = el('div', { class: 'bk5-acts' });
+    var w = el('button', { type: 'button', class: 'b5' }, ICON.wa + t('Contact our team', 'Contactar al equipo'));
+    w.onclick = function () { openWa(waText, 'booking_done'); };
+    row.appendChild(w);
+    row.appendChild(el('a', { class: 'b5 b5-out', href: HOME }, t('Back to home', 'Volver al inicio')));
+    return row;
+  }
+  function doneScreen(snap, payError) {
+    var v = snap.view, pharm = snap.S.svc === 'pharmacy';
+    screen('<div class="bk5-ok">' + ICON.check + '</div><p class="bk5-kick">' + (pharm ? t('QUOTE REQUEST RECEIVED', 'SOLICITUD DE COTIZACIÓN RECIBIDA') : t('REQUEST RECEIVED', 'SOLICITUD RECIBIDA')) + '</p>'
+      + '<h2>' + (pharm ? t('We\'ll send your quote by WhatsApp.', 'Te enviaremos la cotización por WhatsApp.') : t('We\'ll confirm your visit time by WhatsApp.', 'Confirmaremos la hora de tu visita por WhatsApp.')) + '</h2>'
+      + detailRows(v, [[t('Status', 'Estado'), pharm ? t('Our team checks stock, price and delivery time', 'El equipo revisa existencias, precio y hora de entrega') : t('Waiting for our team to confirm', 'Pendiente de confirmación del equipo')], [t('Payment', 'Pago'), payError ? t('We could not open the card checkout. Nothing was charged; we will send you a secure payment link.', 'No pudimos abrir el pago con tarjeta. No se cobró nada; te enviaremos un enlace de pago seguro.') : t('Nothing charged now', 'No se cobró nada')], [t('Reference', 'Folio'), '<b>' + esc(snap.ref) + '</b>']])
+      + statusList([[1, t('Request received', 'Solicitud recibida')], [0, pharm ? t('Quote: on its way', 'Cotización: en camino') : t('Time: our team confirms it', 'Horario: lo confirma el equipo')], [0, t('Payment: nothing charged yet', 'Pago: aún sin cobro')]])
+      + '<p class="fine5">' + t('Questions? Call', '¿Dudas? Llama al') + ' <a href="tel:+526242261023">+52 624 226 1023</a> (24/7). ' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</p>');
+    $('.bk5-done', root).insertBefore(actions(t('Hi! I just sent a request on your website. Reference: ', '¡Hola! Acabo de enviar una solicitud en su sitio. Folio: ') + snap.ref), $('.fine5', root));
+  }
+  // Coming back from Stripe proves nothing: "paid" only once the server has checked the session with Stripe.
   function paidScreen(sid, tries) {
-    if (!tries) root.innerHTML = '<div class="bk-done"><p role="status">' + t('Checking your payment…', 'Verificando tu pago…') + '</p></div>';
+    if (!tries) screen('<p role="status" class="bk5-wait">' + t('Checking your payment…', 'Verificando tu pago…') + '</p>');
     fetch('/api/pay-status/?sid=' + encodeURIComponent(sid)).then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
       var ok = j && j.paid;
       if (!ok && (tries || 0) < 3) { setTimeout(function () { paidScreen(sid, (tries || 0) + 1); }, 2500); return; }
+      var snap = load('pd-bk'); if (!snap || !ok || snap.ref !== j.ref) snap = ok ? { ref: j.ref, view: null } : snap;
       if (ok) {
-        var seen = false; try { seen = sessionStorage.getItem('pd-paid') === j.ref; sessionStorage.setItem('pd-paid', j.ref); sessionStorage.removeItem('pd-pay'); } catch (e) {}
+        var seen = false; try { seen = sessionStorage.getItem('pd-paid') === j.ref; sessionStorage.setItem('pd-paid', j.ref); } catch (e) {}
+        store('pd-pay', null);
+        if (snap && snap.view) store('pd-bk', { ref: snap.ref, view: snap.view });
         if (!seen) emit('purchase', { transaction_id: j.ref, value: j.amount, currency: 'USD', service: j.service || 'other', entry: entryPath() });
+        var v = snap.view;
+        screen('<div class="bk5-ok">' + ICON.check + '</div><p class="bk5-kick">' + t('PAYMENT RECEIVED', 'PAGO RECIBIDO') + '</p><h2>' + t('We\'ll confirm your visit time by WhatsApp.', 'Confirmaremos la hora de tu visita por WhatsApp.') + '</h2>'
+          + (v ? detailRows(v, [[t('Confirmation', 'Confirmación'), t('Pending: our team confirms the time with you', 'Pendiente: el equipo confirma la hora contigo')], [t('Total paid', 'Total pagado'), '<b>' + money(j.amount) + ' USD</b>'], [t('Reference', 'Folio'), '<b>' + esc(j.ref) + '</b>']])
+            : '<dl class="bk5-dl"><div><dt>' + t('Total paid', 'Total pagado') + '</dt><dd><b>' + money(j.amount) + ' USD</b></dd></div><div><dt>' + t('Reference', 'Folio') + '</dt><dd><b>' + esc(j.ref) + '</b></dd></div><div><dt>' + t('Confirmation', 'Confirmación') + '</dt><dd>' + t('Pending: our team confirms the time with you', 'Pendiente: el equipo confirma la hora contigo') + '</dd></div></dl>')
+          + statusList([[1, t('Request received', 'Solicitud recibida')], [1, t('Payment confirmed', 'Pago confirmado')], [0, t('Visit time: our team confirms it by WhatsApp or phone', 'Hora de la visita: el equipo la confirma por WhatsApp o llamada')]])
+          + '<p class="fine5">' + t('Stripe emails your receipt. If we cannot attend you, we refund 100%.', 'Stripe te envía el recibo por correo. Si no podemos atenderte, te reembolsamos el 100 %.') + '</p>');
+        $('.bk5-done', root).insertBefore(actions(t('Hi! I just paid my booking ', '¡Hola! Acabo de pagar mi reserva ') + j.ref), $('.fine5', root));
+        return;
       }
-      root.innerHTML = '<div class="bk-done"><div class="bk-ok">' + (ok ? '✓' : '…') + '</div><h2>' + (ok ? t('Payment received. Thank you!', '¡Pago recibido, gracias!') : t('We are confirming your payment', 'Estamos confirmando tu pago')) + '</h2>'
-        + '<p>' + (ok ? t('Reference', 'Folio') + ' <b>' + esc(j.ref) + '</b> · ' + money(j.amount) + ' USD. ' + t('Stripe emails your receipt.', 'Stripe te envía el recibo por correo.') : t('We could not verify it yet. If you completed the payment, Stripe emails your receipt and our team will contact you; do not pay twice.', 'Aún no pudimos verificarlo. Si completaste el pago, Stripe te envía el recibo y nuestro equipo te contactará; no pagues dos veces.')) + '</p>'
-        + statusList([[ok, t('Request received', 'Solicitud recibida')], [ok, ok ? t('Payment confirmed', 'Pago confirmado') : t('Payment: being verified', 'Pago: en verificación')], [0, t('Time: our team confirms it by WhatsApp or phone', 'Horario: nuestro equipo lo confirma por WhatsApp o llamada')]])
-        + '<p class="bk-fine">' + t('If we cannot attend you, we refund 100%.', 'Si no podemos atenderte, te reembolsamos el 100 %.') + '</p>'
-        + waBtn(ok ? t('Hi! I just paid my booking ', '¡Hola! Acabo de pagar mi reserva ') + j.ref : t('Hi! I have a question about my payment', '¡Hola! Tengo una duda sobre mi pago')) + '</div>';
+      screen('<div class="bk5-ok wait">…</div><h2>' + t('We are confirming your payment', 'Estamos confirmando tu pago') + '</h2><p>' + t('We could not verify it yet. If you completed the payment, Stripe emails your receipt and our team will contact you. Please do not pay twice.', 'Aún no pudimos verificarlo. Si completaste el pago, Stripe te envía el recibo y nuestro equipo te contactará. Por favor no pagues dos veces.') + '</p>'
+        + statusList([[1, t('Request received', 'Solicitud recibida')], [0, t('Payment: being verified', 'Pago: en verificación')], [0, t('Time: not confirmed yet', 'Horario: sin confirmar')]]) + '<p class="fine5"></p>');
+      $('.bk5-done', root).insertBefore(actions(t('Hi! I have a question about my payment', '¡Hola! Tengo una duda sobre mi pago')), $('.fine5', root));
     });
   }
-  function cancelledScreen(ref) {
-    var saved = null; try { saved = JSON.parse(sessionStorage.getItem('pd-pay') || 'null'); } catch (e) {}
-    if (saved && saved.ref !== ref) saved = null;
-    root.innerHTML = '<div class="bk-done"><h2>' + t('Payment not completed', 'Pago no completado') + '</h2><p>' + t('Nothing was charged. We received your request', 'No se cobró nada. Recibimos tu solicitud') + ' <b>' + esc(ref) + '</b>. ' + t('You can pay now, or message us on WhatsApp.', 'Puedes pagar ahora o escribirnos por WhatsApp.') + '</p>' + statusList([[1, t('Request received', 'Solicitud recibida')], [0, t('Payment: not completed', 'Pago: sin completar')], [0, t('Time: not confirmed', 'Horario: sin confirmar')]]) + '<div class="bk-retry"></div>'
-      + waBtn(t('Hi! About my booking ', '¡Hola! Sobre mi reserva ') + ref) + '</div>';
-    if (!saved) return;
-    var b = el('button', { type: 'button', class: 'bk-next bk-paybtn-main' }, '🔒 ' + t('Pay now', 'Pagar ahora'));
-    b.onclick = function () {
-      b.disabled = true; b.textContent = t('Opening secure checkout…', 'Abriendo pago seguro…');
-      fetch('/api/pay/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(saved) })
-        .then(function (r) { return r.json(); }).then(function (j) { if (j && j.url) location.href = j.url; else throw 0; })
-        .catch(function () { b.textContent = t('Checkout unavailable — use WhatsApp', 'Pago no disponible — usa WhatsApp'); });
-    };
-    root.querySelector('.bk-retry').appendChild(b);
+  function cancelledScreen(r) {
+    var pay = load('pd-pay'), snap = load('pd-bk');
+    if (pay && pay.ref !== r) pay = null;
+    if (snap && snap.ref !== r) snap = null;
+    emit('checkout_cancelled', { service: snap ? snap.view.svc : 'unknown' });
+    screen('<p class="bk5-kick warn">' + t('PAYMENT NOT COMPLETED', 'PAGO NO COMPLETADO') + '</p><h2>' + t('Nothing was charged. Your request is saved.', 'No se cobró nada. Tu solicitud está guardada.') + '</h2>'
+      + (snap ? detailRows(snap.view, [[t('Reference', 'Folio'), '<b>' + esc(r) + '</b>']]) : '<p>' + t('Reference', 'Folio') + ' <b>' + esc(r) + '</b></p>')
+      + statusList([[1, t('Request received', 'Solicitud recibida')], [0, t('Payment: not completed', 'Pago: sin completar')], [0, t('Time: not confirmed', 'Horario: sin confirmar')]])
+      + '<div class="bk5-acts bk5-retry"></div><p class="fine5"></p>');
+    var box = $('.bk5-retry', root);
+    if (pay) {
+      var b = el('button', { type: 'button', class: 'b5 b5-lg' }, ICON.lock + '<span>' + t('Pay now', 'Pagar ahora') + (snap && snap.view.total ? ' · ' + money(snap.view.total) + ' USD' : '') + '</span>');
+      b.onclick = function () {
+        if (b.disabled) return;
+        b.disabled = true; b.innerHTML = '<span>' + t('Opening secure checkout…', 'Abriendo pago seguro…') + '</span>';
+        fetch('/api/pay/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pay) })
+          .then(function (x) { return x.json(); }).then(function (j) { if (j && j.url) { emit('begin_checkout', { value: snap ? snap.view.total : 0, currency: 'USD', service: snap ? snap.view.svc : 'other', retry: true }); location.href = j.url; } else throw 0; })
+          .catch(function () { b.disabled = false; b.innerHTML = '<span>' + t('Checkout unavailable: please message us', 'Pago no disponible: escríbenos') + '</span>'; });
+      };
+      box.appendChild(b);
+    }
+    if (snap && snap.S) {
+      var e = el('button', { type: 'button', class: 'b5 b5-out' }, t('Edit booking', 'Editar reserva'));
+      e.onclick = function () { restore(snap); ref = snap.ref; history.replaceState(null, '', location.pathname); build(); markStarted('restore'); };
+      box.appendChild(e);
+    }
+    var w = el('button', { type: 'button', class: 'b5 b5-out' }, ICON.wa + 'WhatsApp');
+    w.onclick = function () { openWa(t('Hi! About my booking ', '¡Hola! Sobre mi reserva ') + r, 'booking_cancelled'); };
+    box.appendChild(w);
   }
+  function restore(snap) {
+    var s = snap.S || {}, f = snap.F || {};
+    for (var k in s) if (k !== 'qty') S[k] = s[k];
+    if (s.qty) DRIPS.forEach(function (d) { S.qty[d.id] = Math.max(0, Math.min(30, +s.qty[d.id] || 0)); });
+    for (var g in F) if (typeof f[g] === 'string') F[g] = f[g];
+    // "Today" / "Tomorrow" were relative to the day it was booked: keep the same calendar date.
+    if (snap.absDay) { var now = caboNow(); S.day = snap.absDay === ymd(now) ? 'today' : snap.absDay === ymd(addDays(now, 1)) ? 'tomorrow' : 'other'; if (S.day === 'other') S.other = snap.absDay; }
+  }
+
+  // ---------- analytics: start and abandonment (no field contents, ever) ----------
+  function markStarted(key) {
+    if (key && key !== 'edit') lastField = key;
+    if (started) return; started = true;
+    emit('booking_start', { service: svcKey(), drips: dripIds(), where: atClinic() ? 'clinic' : 'door', entry: entryPath() });
+  }
+  window.addEventListener('pagehide', function () {
+    if (started && !submitted) emit('booking_abandon', { service: svcKey(), last_field: lastField || 'none', transport_type: 'beacon' });
+  });
 
   // ---------- boot ----------
   function boot() {
     root = document.getElementById('bk-app'); if (!root) return;
+    // The booking page hides Sofia and the floating bars; inside a service page site.js hides them while the form is on screen.
+    if (!root.hasAttribute('data-embed')) document.body.classList.add('bk-page');
     entryPath();
-    var q = new URLSearchParams(location.search);
-    if (q.get('paid') === '1' || q.get('cancelled') === '1') document.body.classList.add('bk-focused');
-    if (q.get('paid') === '1' && q.get('sid')) { paidScreen(q.get('sid')); return; }
-    if (q.get('cancelled') === '1' && /^PD-\d{6}-[0-9A-Z]{6}$/.test(q.get('ref') || '')) { cancelledScreen(q.get('ref')); return; }
-    // Left Stripe with the back button: offer to finish that payment instead of sending a second request.
-    var un = null; try { un = JSON.parse(sessionStorage.getItem('pd-pay') || 'null'); } catch (e) {}
-    if (un && /^PD-\d{6}-[0-9A-Z]{6}$/.test(un.ref || '')) root.parentNode.insertBefore(el('p', { class: 'bk-hint bk-unpaid' }, t('We already have your request ', 'Ya tenemos tu solicitud ') + '<b>' + un.ref + '</b>' + t(', but the payment was not completed. ', ', pero el pago no se completó. ') + '<a href="?cancelled=1&amp;ref=' + un.ref + '">' + t('Finish paying', 'Terminar el pago') + '</a>'), root);
-    var s = q.get('service'), drip = q.get('drip'), qty = Math.max(1, Math.min(30, parseInt(q.get('qty') || '1', 10) || 1)), known = DRIPS.some(function (d) { return d.id === drip; });
-    if (q.get('where') === 'clinic' || s === 'aesthetic') state.where = 'clinic';   // mobile X-ray is requested from where the guest is staying
-    if (known) { state.qty[drip] = qty; entryDrip = drip; }
-    // Several drips chosen in the catalog: ?drips=rapid-hydration:2,beauty-glow:4
-    (q.get('drips') || '').split(',').forEach(function (p) {
-      var a = p.split(':'), n = Math.max(0, Math.min(30, parseInt(a[1], 10) || 0));
-      if (n && DRIPS.some(function (d) { return d.id === a[0]; })) { state.qty[a[0]] = n; known = true; }
-    });
-    if (q.get('group')) { ENTRY = 'group'; state.guests = known ? qty : q.get('qty') ? qty : GROUP_MIN; }
-    else if (known || s === 'iv') ENTRY = 'iv';
-    else if (['doctor', 'video', 'pharmacy', 'imaging', 'nurse', 'aesthetic'].indexOf(s) >= 0) ENTRY = s;
-    if (['doctor', 'video', 'pharmacy', 'imaging', 'nurse'].indexOf(s) >= 0) state[s] = true;
-    var tr = q.get('treatment'); AES.forEach(function (a) { if (a.id === tr) state.aes[a.id] = true; });
-    if (s === 'aesthetic' && !hasAes()) state.aes.lips = true;
-    var ar = q.get('area'); if (ar && AREA_SLUGS.hasOwnProperty(ar)) { areaIdx = AREA_SLUGS[ar]; form.area = AREAS[areaIdx]; }
-    // A doctor, video, nurse or X-ray link already says what is wanted: go straight to the time, with "Change" on top.
-    if (['doctor', 'video', 'imaging', 'nurse'].indexOf(ENTRY) >= 0) state.step = 2;
-    render();
-    // Back from Stripe with the browser's back button: the page may come from memory with the button still disabled.
-    window.addEventListener('pageshow', function (e) { if (e.persisted && state.step === 4) render(); });
-    root.scrollIntoView = root.scrollIntoView || function () {};
-    // Payments on/off, who charges and the policy come from the server; until then the page works as a request form.
+    var q = new URLSearchParams(location.search), ds = root.dataset || {};
+    // Payments on/off, who charges and the policy come from the server; until then the form works as a request.
     fetch('/api/pay-config/').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
       payKnown = true;
-      if (c && c.mode) { PAY = c; if (c.tipPcts) TIP_PCTS = c.tipPcts; if (c.defaultTip != null) tipSel.pct = c.defaultTip; }
-      // Repaint unless the guest is already typing.
-      if (!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) render();
-    }).catch(function () { payKnown = true; });
+      if (c && c.mode) { PAY = c; if (c.tipPcts) TIP_PCTS = c.tipPcts; if (c.defaultTip != null && !S.tipSet) S.tip = c.defaultTip; }
+      if (form && root.contains(form)) { paintCard(); paintPay(); }
+    }).catch(function () { payKnown = true; if (form && root.contains(form)) paintPay(); });
+    if (q.get('paid') === '1' && q.get('sid')) { paidScreen(q.get('sid')); return; }
+    if (q.get('cancelled') === '1' && REF_RE.test(q.get('ref') || '')) { cancelledScreen(q.get('ref')); return; }
+
+    var svc = q.get('service') || ds.service || '', drip = q.get('drip') || ds.drip || '';
+    var qty = Math.max(1, Math.min(30, parseInt(q.get('qty') || ds.qty || '1', 10) || 1));
+    var known = DRIPS.some(function (d) { return d.id === drip; });
+    if (known) S.qty[drip] = qty;
+    (q.get('drips') || '').split(',').forEach(function (p) {
+      var a = p.split(':'), n = Math.max(0, Math.min(30, parseInt(a[1], 10) || 0));
+      if (n && DRIPS.some(function (d) { return d.id === a[0]; })) { S.qty[a[0]] = n; known = true; }
+    });
+    var where = q.get('where') || ds.where || '';
+    if (q.get('group') || svc === 'group') { svc = 'iv'; if (!known) { S.qty['rapid-hydration'] = Math.max(GROUP_MIN, qty); } }
+    if (known || svc === 'iv' || svc === 'nad') { S.svc = 'iv'; if (svc === 'nad') S.qty['nad-plus'] = Math.max(1, S.qty['nad-plus']); if (!ivCount()) S.qty['rapid-hydration'] = 1; S.where = where === 'clinic' ? 'clinic' : 'door'; }
+    else if (svc === 'doctor' || svc === 'clinic') { S.svc = 'doctor'; S.mode = (where === 'clinic' || svc === 'clinic') ? 'clinic' : 'door'; }
+    else if (svc === 'video') { S.svc = 'doctor'; S.mode = 'video'; }
+    else if (['pharmacy', 'nurse', 'imaging', 'aesthetic'].indexOf(svc) >= 0) S.svc = svc;
+    var tr = q.get('treatment') || ds.treatment; if (AES.some(function (a) { return a.id === tr; })) S.aes = tr;
+    var ar = q.get('area') || ds.area; if (ar && AREAS[ar]) S.areaSlug = ar;
+    S.when = atClinic() && S.svc !== 'aesthetic' ? 'pick' : 'next';
+    if (S.svc === 'aesthetic') S.when = 'pick';
+
+    // Left Stripe with the back button: offer to finish that payment instead of sending a second request.
+    var un = load('pd-pay');
+    if (un && REF_RE.test(un.ref || '')) {
+      var note = el('p', { class: 'note5 bk5-unpaid' }, t('We already have your request ', 'Ya tenemos tu solicitud ') + '<b>' + esc(un.ref) + '</b>' + t(', but the payment was not completed. ', ', pero el pago no se completó. ') + '<a href="' + BOOK_PATH + '?cancelled=1&amp;ref=' + encodeURIComponent(un.ref) + '">' + t('Finish paying', 'Terminar el pago') + '</a>');
+      root.parentNode.insertBefore(note, root);
+    }
+    build();
+    if (!S.svc) setEdit(true, false);
+    emit('booking_open', { service: svcKey(), drips: dripIds(), entry: entryPath() });
+    window.addEventListener('pageshow', function (e) { if (e.persisted && busy) { busy = false; btn.disabled = false; btn.removeAttribute('aria-busy'); paintTotal(); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
