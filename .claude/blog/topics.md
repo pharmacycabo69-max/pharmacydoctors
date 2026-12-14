@@ -28,7 +28,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Does my US health insurance work in Cabo? Travel insurance explained — 2026-12-11 /us-health-insurance-cabo/
 - [x] How to get a prescription refilled in Cabo San Lucas — 2026-12-12 /prescription-refill-cabo-san-lucas/
 - [x] Mexican pharmacy names for common US medications (generic names guide) — 2026-12-13 /mexican-pharmacy-medication-names-cabo/
-- [ ] Can I buy antibiotics in Cabo? Prescription rules for tourists
+- [x] Can I buy antibiotics in Cabo? Prescription rules for tourists — 2026-12-14 /antibiotics-in-cabo-prescription-rules/
 - [ ] Hotel doctor vs. house-call doctor vs. hospital in Cabo
 - [ ] What to pack in a Cabo vacation first-aid kit
 - [ ] Is Cabo safe for medical care? What US travelers should know
