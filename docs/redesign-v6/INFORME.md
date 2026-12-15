@@ -40,7 +40,9 @@ Rama `v6-hotels-delivery` sobre `main` 52d6dcf (la misma base que `PD.patch`). *
 |---|---|
 | `node --test tests/` | 67/67 |
 | E2E nuevo (`e2e6`, local con Stripe/Resend simulados) | 32/32 |
-| E2E V5 (regresión) | ver abajo |
+| E2E V5 (regresión, 37) | 36/37. Las 2 pruebas del catálogo anterior se adaptaron al «− / +». La que falla es la respuesta al toque de Book Now (ver nota) |
+| E2E en la **Preview** (sin enviar nada: POST a `/api/book` y `/api/pay` bloqueados) | 27/28. La que falla es esperada: la Preview no tiene claves de Stripe, así que los sueros se piden como solicitud sin total |
+| Preview: páginas, redirección, 404, canonical, `noindex` | 200 en las páginas clave y las nuevas; 308 a la barra final; 404 correcto; canonical a producción; `X-Robots-Tag: noindex` solo en la Preview |
 | Anchos 320–1440 (21 vistas, incluidas las páginas nuevas, el carrito, el hotel prellenado y Sofía en IV) | sin desborde horizontal |
 | SEO `main` vs V6 | 0 cambios en H1, canonical, hreflang, JSON-LD y robots; 0 enlaces rotos; 0 huérfanas; 92/92 indexables en el sitemap |
 
@@ -57,6 +59,18 @@ El E2E nuevo cubre:
 - cotización de farmacia enviada sin Stripe;
 - Sofía en IV, farmacia y doctor pone primero el servicio de la página; «Cotizar en línea» abre el formulario.
 - **Eventos sin duplicar:** `select_iv` 2 veces para 2 sueros, `iv_cart_continue` 1 y `pharmacy_request` 1.
+
+**Nota sobre el toque en Book Now.** Comparé `main` y V6 en la misma corrida, alternando sus archivos JS y CSS, 5 toques cada uno, con la CPU ralentizada 4×:
+
+| Toque | main (mediana) | V6 (mediana) |
+|---|---|---|
+| Book Now | 168 ms | 200 ms |
+| Sofía | 208 ms | 184 ms |
+| Book Now en IV | 16 ms | 16 ms |
+
+Ambas versiones varían entre 56 y 312 ms porque el equipo estaba cargado. No hay una diferencia atribuible al parche, que no toca lo que hace ese botón. Conviene repetir la medición en la Preview o en producción con el equipo libre.
+
+**Stripe.** Los pagos se validaron contra la simulación local, que usa el mismo código del servidor: importe $714.00 y cancelación. La Preview **no tiene claves de prueba de Stripe** (`mode: null`). Para probar con el backend real de pruebas de Stripe hay que añadir las claves `sk_test` en las variables de Preview de Vercel. No lo hice porque son secretos y requieren tu autorización.
 
 ## Cambios de SEO que conviene que decidas tú
 
