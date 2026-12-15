@@ -186,23 +186,56 @@
       : w === 'clinic' ? t('Price per guest at our downtown clinic (9 AM–11 PM). NAD+ requires an assessment.', 'Precio por persona en nuestra clínica del centro (9:00–23:00). El NAD+ requiere valoración.')
       : t('Price per guest. NAD+ requires an assessment.', 'Precio por persona. El NAD+ requiere valoración.');
     bodyEl.appendChild(note);
+    var cart = v.cart || (v.cart = {});
     var grid = d.createElement('ul'); grid.className = 'bx5-ivg';
-    IV.forEach(function (x) {
-      var price = x.nad ? 279 : IV_WHERE[w];
+    var bar = d.createElement('div'); bar.className = 'pd-total';
+    bar.innerHTML = '<span aria-live="polite"></span><button type="button" class="b5">' + t('Continue','Continuar') + ' →</button>';
+    var next = $('button',bar);
+    var rows = [];
+    function refresh() {
+      var n = IV.reduce(function(sum,x){return sum + (cart[x.id] || 0);},0);
+      var group = w !== 'clinic' && n >= 6;
+      var price = IV_WHERE[group ? 'group' : w === 'clinic' ? 'clinic' : 'door'];
+      rows.forEach(function(row){
+        var count = cart[row.id] || 0;
+        row.minus.disabled = !count;
+        row.plus.disabled = n >= 30;
+        row.li.classList.toggle('pd-picked', count > 0);
+        $('output',row.li).textContent = count;
+        $('.bx5-pr b',row.li).textContent = '$' + price;
+      });
+      next.disabled = !n;
+      $('span',bar).textContent = n + ' × $' + price + ' = $' + (n * price) + ' USD' +
+        (group ? t(' · Group rate',' · Precio grupal') : w === 'group' ? t(' · Add ',' · Agrega ') + (6-n) + t(' for $119 each',' para $119 c/u') : '');
+    }
+    next.onclick = function(){
+      ev('iv_cart_continue',{where:w});
+      go({service:'iv',where:w === 'clinic' ? 'clinic':'door', drips:Object.assign({},cart)});
+    };
+    IV.forEach(function(x){
       var li = d.createElement('li'); li.className = 'bx5-iv';
-      li.innerHTML = '<img src="/assets/iv/' + x.id + '-iv-pharmacydoctors.webp" alt="" width="320" height="320" loading="lazy" decoding="async">'
-        + '<div class="bx5-ivt"><h3>' + esc(x.name) + '</h3><p>' + esc(x[ES ? 'es' : 'en']) + '</p>'
-        + '<p class="bx5-pr"><b>$' + price + '</b> USD' + (x.nad ? '<small>' + t('assessment first', 'valoración primero') + '</small>' : w === 'group' ? '<small>' + t('per guest · 6+', 'por persona · 6+') + '</small>' : '') + '</p>'
-        + '<button type="button" class="b5 bx5-go">' + t('Book Now', 'Reservar') + '</button>'
-        + '<a class="bx5-det" href="' + x.url + '">' + t('Details', 'Detalles') + '<span class="sr5"> · ' + esc(x.name) + '</span></a></div>';
-      $('button', li).onclick = function () {
-        ev('select_iv', { drip: x.id, where: w });
-        go({ service: 'iv', drip: x.id, where: w === 'clinic' ? 'clinic' : 'door', qty: w === 'group' && !x.nad ? 6 : 1, group: w === 'group' });
-      };
+      li.innerHTML = '<img src="/assets/iv/'+x.id+'-iv-pharmacydoctors.webp" alt="" width="320" height="320" loading="lazy">'+
+        '<div class="bx5-ivt"><h3>'+esc(x.name)+'</h3><p>'+esc(x[ES?'es':'en'])+'</p>'+
+        '<p class="bx5-pr"><b>$279</b> USD</p>'+
+        (x.nad ? '<button type="button" class="b5 bx5-go">'+t('Assessment','Valoración')+'</button>' :
+        '<div class="pd-qty"><button type="button" aria-label="'+t('Remove ','Quitar ')+esc(x.name)+'">−</button><output>0</output><button type="button" aria-label="'+t('Add ','Agregar ')+esc(x.name)+'">+</button></div>')+
+        '<a class="bx5-det" href="'+x.url+'">'+t('Details','Detalles')+'<span class="sr5"> '+esc(x.name)+'</span></a></div>';
+      var btn = $$('button',li);
+      if(x.nad) btn[0].onclick = function(){go({service:'iv',drip:x.id,where:w==='clinic'?'clinic':'door'});};
+      else {
+        rows.push({id:x.id,li:li,minus:btn[0],plus:btn[1]});
+        btn.forEach(function(b,i){b.onclick = function(){
+          cart[x.id] = (cart[x.id] || 0) + (i ? 1 : -1);
+          if(i) ev('select_iv',{drip:x.id,where:w});
+          refresh();
+        };});
+      }
       grid.appendChild(li);
     });
     bodyEl.appendChild(grid);
+    refresh();
     foot(t('USD, tax included. IV drips are paid when you book; if we cannot attend you, we refund 100%.', 'USD, IVA incluido. Los sueros se pagan al reservar; si no podemos atenderte, te reembolsamos el 100 %.'));
+    bodyEl.appendChild(bar);
   };
   VIEWS.aesthetic = function () {
     setHead(t('Consultation first', 'Valoración primero'), t('Aesthetic Medicine', 'Medicina estética'));
@@ -281,7 +314,7 @@
     if (svc === 'pharmacy' && !o.form) return { type: 'pharmacy' };
     if (svc === 'clinic') return { type: 'form', opts: { service: 'doctor', where: 'clinic' } };
     if (['doctor', 'video', 'nurse', 'imaging', 'aesthetic', 'pharmacy', 'iv'].indexOf(svc) >= 0 || o.drip || o.drips) {
-      var p = {}; ['service', 'drip', 'drips', 'where', 'qty', 'area', 'treatment', 'group'].forEach(function (k) { if (o[k] != null && o[k] !== '') p[k] = o[k]; });
+      var p = {}; ['service', 'drip', 'drips', 'where', 'qty', 'area', 'treatment', 'group', 'stay'].forEach(function (k) { if (o[k] != null && o[k] !== '') p[k] = o[k]; });
       if (!p.service) p.service = 'iv';
       return { type: 'form', opts: p };
     }
@@ -373,6 +406,11 @@
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest('[data-book], a[href]');
     if (!a) return;
+    if (a.hasAttribute('data-stay')) {
+      e.preventDefault();
+      open({service:'pharmacy',form:true,stay:a.getAttribute('data-stay')},a);
+      return;
+    }
     var o = null;
     if (a.hasAttribute('data-book')) {
       var spec = a.getAttribute('data-book');

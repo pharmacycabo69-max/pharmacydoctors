@@ -771,3 +771,28 @@ h3>a:only-child{display:inline-block;padding:4px 0}
 .bk5-tipadd:hover{border-color:var(--green);color:var(--green-d)}
 .bk5-tipadd span{font-size:1.3rem;line-height:1;color:var(--green)}
 .bk5-tips[hidden]{display:none}
+
+/* Booking and accommodation directory */
+.pd-qty,.pd-total{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pd-qty{margin-top:auto;background:#edf7f5;border-radius:14px;color:#063955;font-weight:700}
+.pd-qty button{border:0;background:#075e59;color:white;font-weight:600;font-size:22px;width:44px;height:44px;border-radius:13px;cursor:pointer}
+.pd-qty button:disabled,.pd-total button:disabled{opacity:.5;cursor:default}
+.pd-picked{border-color:#087970;box-shadow:inset 0 0 0 1px #087970}
+.pd-total{position:sticky;bottom:0;z-index:2;background:#082940;color:white;padding:12px;border-radius:18px;font-size:15px;font-weight:700;box-shadow:0 4px 20px #08294026}
+.pd-total button.b5{background:#acf5da;color:#082940;flex:none;min-height:44px;padding:9px 12px}
+.bx5-ivg .bx5-iv img{height:auto;max-height:174px;object-fit:contain}
+.pd-guide{padding-block:26px;color:#082940}
+.pd-guide p{max-width:68ch;line-height:1.6;margin:12px 0}
+.pd-links{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.pd-links a,.pd-stays a{display:flex;align-items:center;padding:12px 14px;background:#edf7f5;color:#075e59;border-radius:12px;font-weight:650;min-height:46px;text-decoration:underline;text-underline-offset:3px}
+.pd-stays{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:14px 0 28px}
+.pd-stays a:after{content:'→';margin-left:auto;padding-left:8px}
+.pd-guide input{display:block;margin:8px 0;padding:14px;border:1px solid #56747d;border-radius:12px;width:min(100%,580px);font:inherit;font-size:16px}
+.pd-guide [hidden]{display:none}
+@media(max-width:360px){.bx5-ivg{gap:5px}.bx5-ivt{padding:6px}.pd-qty{gap:1px}.pd-qty button{width:38px}.pd-total{font-size:13px}}
+.pd-searching>.pd-links:first-of-type{display:none}
+.pd-searching [data-zone]:not([hidden]){display:flex;flex-direction:column;margin-top:20px}
+.pd-searching [data-zone] p{order:2;margin:0 0 18px}
+.pd-searching [data-zone] h2{font-size:1.16rem}
+.pd-searching [data-zone] .pd-stays{margin-bottom:6px}
+.pd-guide [data-zone]{scroll-margin-top:92px}
