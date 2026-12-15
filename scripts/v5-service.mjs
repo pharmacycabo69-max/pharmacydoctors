@@ -18,7 +18,7 @@ const IMG = {
 export const PAGES = {
   'home-doctor-cabo-san-lucas': {
     lang: 'en', img: IMG.doctor, alt: 'English-speaking doctor talking with a guest at a Los Cabos hotel',
-    h1: 'Home Doctor in Cabo San Lucas', sub: 'English-speaking medical visits at your hotel, villa or home.',
+    h1: 'Home Doctor in Cabo San Lucas', h1link: ['/airbnb-doctor-cabo/', 'Staying in an Airbnb? See access tips →'], sub: 'English-speaking medical visits at your hotel, villa or home.',
     price: ['$189', 'per visit, tax included'],
     ticks: ['Next available, or a time you choose', 'Licensed doctor with a verifiable cédula profesional', 'Itemized invoice in English for your travel insurance', 'Same price across Los Cabos, no travel fee'],
     book: { id: 'book', h2: 'Book a hotel doctor', service: 'doctor' },
@@ -36,7 +36,7 @@ export const PAGES = {
   },
   'pharmacy-delivery-cabo-san-lucas': {
     lang: 'en', img: IMG.pharmacy, alt: 'PharmacyDoctors team member handing a pharmacy bag to a guest',
-    h1: 'Pharmacy Delivery in Cabo San Lucas', sub: 'We confirm stock, price and delivery time before you pay.',
+    h1: 'Pharmacy Delivery in Cabo San Lucas', h1link: ['/pharmacy-delivery-cabo-hotels/', '<b>Find your hotel or villa →</b>'], sub: 'We confirm stock, price and delivery time before you pay.',
     price: ['Free', 'delivery on orders over $99 USD in Los Cabos'],
     ticks: ['Nothing is charged until you approve the price', 'Prescription medicines only with a valid prescription', 'Hotels, villas, homes and the marina, every day', 'Pay by secure link or on delivery: card, USD or pesos'],
     book: { id: 'quote', h2: 'Get a pharmacy quote', service: 'pharmacy' },
@@ -174,7 +174,7 @@ export function top(c) {
   const head = `<section class="s5 sp5" aria-labelledby="pg-h"><div class="w5"><div class="sp5-top">
   <figure class="sp5-img">${picture(c, true)}</figure>
   <div class="sp5-head">
-    <h1 id="pg-h">${c.h1}</h1>
+    <h1 id="pg-h">${c.h1}</h1>${c.h1link ? `<p><a href="${c.h1link[0]}">${c.h1link[1]}</a></p>` : ''}
     <p class="lead5">${c.sub}</p>
     ${c.price ? `<p class="price5"><b>${c.price[0]}${/^\$\d/.test(c.price[0]) ? '<small>USD</small>' : ''}</b><span>${c.price[1]}</span></p>` : ''}
     ${c.ticks ? `<ul class="ticks5">${c.ticks.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}

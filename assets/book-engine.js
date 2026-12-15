@@ -225,8 +225,9 @@
       else {
         rows.push({id:x.id,li:li,minus:btn[0],plus:btn[1]});
         btn.forEach(function(b,i){b.onclick = function(){
-          cart[x.id] = (cart[x.id] || 0) + (i ? 1 : -1);
-          if(i) ev('select_iv',{drip:x.id,where:w});
+          cart[x.id] = Math.max(0, (cart[x.id] || 0) + (i ? 1 : -1));
+          // One select_iv per drip chosen (0 → 1), not one per tap on +.
+          if (i && cart[x.id] === 1) ev('select_iv', { drip: x.id, where: w });
           refresh();
         };});
       }
