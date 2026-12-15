@@ -796,3 +796,4 @@ h3>a:only-child{display:inline-block;padding:4px 0}
 .pd-searching [data-zone] h2{font-size:1.16rem}
 .pd-searching [data-zone] .pd-stays{margin-bottom:6px}
 .pd-guide [data-zone]{scroll-margin-top:92px}
+.pd-guide>a:not(.b5){display:inline-flex;align-items:center;min-height:44px}
