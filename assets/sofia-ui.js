@@ -167,6 +167,7 @@
         x.addEventListener('click', function () {
           if (a.action === 'open_whatsapp') { if (a.topic === 'pharmacy') ev('pharmacy_whatsapp_click', { source: 'sofia' }); else if (a.treatment) ev('aesthetic_whatsapp_click', { treatment: a.treatment, source: 'sofia' }); else ev('sofia_human_handoff', { channel: 'whatsapp', topic: a.topic || 'team' }); }
           else if (a.action === 'call') ev('sofia_human_handoff', { channel: a.href === 'tel:911' ? 'emergency' : 'call' });
+          else if (a.action === 'open_link') closeSofia(true);   // a link on this site: the panel must not stay over the page
         });
       } else { x = d.createElement('button'); x.type = 'button'; x.onclick = function () { run(a); }; }
       x.className = 'pdai-a' + (a.primary ? ' pri' : '');

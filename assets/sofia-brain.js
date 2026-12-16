@@ -86,6 +86,14 @@
     greet: /^(hi|hello|hey|hola|buen[oa]s|good (morning|afternoon|evening))\b/
   };
   var GROUP_RE = new RegExp(R.group + '|\\b' + NUM + '\\s+(people|persons|guests|friends|of us|adults|personas|huespedes|amig[oa]s|adultos)\\b');
+  // "eight people at our villa" -> 8 (an estimate only; the booking form and the server set the price).
+  var NUMW = { six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12 };
+  function headcount(s) {
+    var m = new RegExp('\\b' + NUM + '\\s+(people|persons|guests|friends|of us|adults|personas|huespedes|amig[oa]s|adultos)\\b').exec(s);
+    if (!m) return 0;
+    var n = /^\d+$/.test(m[1]) ? parseInt(m[1], 10) : (NUMW[m[1]] || 0);
+    return n > 0 && n <= 30 ? n : 0;
+  }
   function treatment(s) { for (var i = 0; i < AES_T.length; i++) if (AES_T[i][1].test(s)) return AES_T[i][0]; return ''; }
   function drip(s) { for (var i = 0; i < DRIP.length; i++) if (DRIP[i][1].test(s)) return DRIP[i][0]; return ''; }
 
@@ -96,7 +104,7 @@
     if (R.human.test(s)) return { intent: 'human' };
     if (R.aesthetic.test(s) && !/\bglow\b/.test(s)) return { intent: 'aesthetic', treatment: treatment(s) };
     if (R.nad.test(s)) return { intent: 'nad' };
-    if (GROUP_RE.test(s)) return { intent: 'group' };
+    if (GROUP_RE.test(s)) return { intent: 'group', n: headcount(s) };
     // A doctor visit with a price question is the doctor's price, not the general list.
     var doc = R.doctor.test(s), iv = R.iv.test(s);
     if (R.video.test(s)) return { intent: 'video' };
@@ -158,6 +166,9 @@
         break;
       case 'group':       // F.
         r.reply = t('For ' + P.groupMin + ' or more IVs at one address, each IV is $' + P.group + ' USD, tax included. Guests can mix drips; NAD+ is not part of the group rate.', 'Con ' + P.groupMin + ' sueros o más en un mismo domicilio, cada suero cuesta $' + P.group + ' USD, IVA incluido. Pueden combinarlos; el NAD+ no entra en el precio de grupo.');
+        if (c.n >= P.groupMin) r.reply += ' ' + t('For ' + c.n + ' guests that is about $' + (c.n * P.group) + ' USD in total if everyone has one standard drip; the form shows the exact total.', 'Para ' + c.n + ' personas son unos $' + (c.n * P.group) + ' USD en total si cada una recibe un suero estándar; el formulario muestra el total exacto.');
+        else if (c.n > 0) r.reply += ' ' + t('With ' + c.n + ', each IV is $' + P.iv + ' USD at your hotel or villa.', 'Con ' + c.n + ', cada suero cuesta $' + P.iv + ' USD en tu hotel o villa.');
+        r.guests = c.n || 0;
         act({ action: 'open_group_catalog', label: t('Choose group IVs', 'Elegir sueros para el grupo'), primary: true }); act({ action: 'open_whatsapp', topic: 'group', href: waUrl('group', L), label: t('Ask on WhatsApp', 'Preguntar por WhatsApp') });
         break;
       case 'video':       // G.
@@ -168,6 +179,7 @@
         r.reply = t('We can help arrange pharmacy delivery to your hotel or villa. Our team will confirm availability, the total and delivery time before payment. Free delivery on orders over $' + P.freeDelivery + ' USD.', 'Podemos llevar tu pedido de farmacia a tu hotel o villa. El equipo confirma disponibilidad, el total y el tiempo de entrega antes del pago. Envío gratis en pedidos de más de $' + P.freeDelivery + ' USD.');
         act({ action: 'open_whatsapp', topic: 'pharmacy', href: waUrl('pharmacy', L), label: t('Request on WhatsApp', 'Pedir por WhatsApp'), primary: true });
         act({ action: 'open_booking', service: 'pharmacy', form: true, label: t('Send a list online', 'Enviar una lista en línea') });
+        act({ action: 'open_link', href: (L === 'es' ? '/es/farmacia-a-domicilio-cabo/' : '/pharmacy-delivery-cabo-san-lucas/') + '#list', label: t('Search the pharmacy list', 'Buscar en la lista de farmacia') });
         break;
       case 'insurance':   // K.
         r.reply = t('We accept international travel and medical insurance from the US and Canada, subject to verifying your policy and coverage. You receive an itemized invoice in English for your claim.', 'Aceptamos seguros internacionales de viaje y gastos médicos de EE. UU. y Canadá, sujetos a verificar tu póliza y cobertura. Te damos una factura detallada en inglés para tu reclamo.');

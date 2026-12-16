@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { listHtml } from './data/catalog.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const esc = (s) => String(s).replace(/&(?![a-z#0-9]+;)/gi, '&amp;').replace(/"/g, '&quot;');
@@ -39,7 +40,7 @@ export const PAGES = {
     h1: 'Pharmacy Delivery in Cabo San Lucas', h1link: ['/pharmacy-delivery-cabo-hotels/', '<b>Find your hotel or villa →</b>'], sub: 'We confirm stock, price and delivery time before you pay.',
     price: ['Free', 'delivery on orders over $99 USD in Los Cabos'],
     ticks: ['Nothing is charged until you approve the price', 'Prescription medicines only with a valid prescription', 'Hotels, villas, homes and the marina, every day', 'Pay by secure link or on delivery: card, USD or pesos'],
-    book: { id: 'quote', h2: 'Get a pharmacy quote', service: 'pharmacy' },
+    list: true, book: { id: 'quote', h2: 'Get a pharmacy quote', service: 'pharmacy' },
     altsH: 'Need a doctor first?',
     alts: [['Hotel doctor visit', '$189', '/home-doctor-cabo-san-lucas/'], ['Video consultation', '$59', '/video-doctor-consultation-cabo/']],
   },
@@ -48,7 +49,7 @@ export const PAGES = {
     h1: 'Farmacia a domicilio en Cabo San Lucas y San José del Cabo', sub: 'Confirmamos existencias, precio y hora de entrega antes de que pagues.',
     price: ['Gratis', 'el envío en pedidos de más de $99 USD en Los Cabos'],
     ticks: ['No se cobra nada hasta que apruebas el precio', 'Medicamentos con receta solo con receta válida', 'Hoteles, villas, casas y la marina, todos los días', 'Pagas con enlace seguro o al recibir: tarjeta, USD o pesos'],
-    book: { id: 'quote', h2: 'Pide tu cotización de farmacia', service: 'pharmacy' },
+    list: true, book: { id: 'quote', h2: 'Pide tu cotización de farmacia', service: 'pharmacy' },
     altsH: '¿Necesitas primero un doctor?',
     alts: [['Doctor a domicilio', '$189', '/es/doctor-a-domicilio-cabo/'], ['Videoconsulta', '$59', '/video-doctor-consultation-cabo/']],
   },
@@ -182,8 +183,9 @@ export function top(c) {
   </div>
 </div></div></section>`;
   if (c.cards) return `<!--pd5:top-->\n${head}\n<!--/pd5:top-->`;
+  // V7: the pharmacy request list (scripts/data/catalog.mjs) sits between the top and the quote form it fills.
   return `<!--pd5:top-->
-${head}
+${head}${c.list ? '\n' + listHtml(c.lang, 'inline') : ''}
 <section class="s5 s5-alt bk5-sec" id="${c.book.id}" aria-labelledby="${c.book.id}-h"><div class="w5">
   <h2 id="${c.book.id}-h" class="bk5-h2">${c.book.h2}</h2>
   <div id="bk-app" data-service="${c.book.service}"${c.area ? ` data-area="${c.area}"` : ''} data-embed><noscript><p>${es ? 'Activa JavaScript para reservar en línea, o escríbenos por' : 'Turn on JavaScript to book online, or message us on'} <a href="https://wa.me/526242261023">WhatsApp</a>.</p></noscript></div>

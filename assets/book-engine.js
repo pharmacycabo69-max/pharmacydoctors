@@ -315,7 +315,7 @@
     if (svc === 'pharmacy' && !o.form) return { type: 'pharmacy' };
     if (svc === 'clinic') return { type: 'form', opts: { service: 'doctor', where: 'clinic' } };
     if (['doctor', 'video', 'nurse', 'imaging', 'aesthetic', 'pharmacy', 'iv'].indexOf(svc) >= 0 || o.drip || o.drips) {
-      var p = {}; ['service', 'drip', 'drips', 'where', 'qty', 'area', 'treatment', 'group', 'stay'].forEach(function (k) { if (o[k] != null && o[k] !== '') p[k] = o[k]; });
+      var p = {}; ['service', 'drip', 'drips', 'where', 'qty', 'area', 'treatment', 'group', 'stay', 'items'].forEach(function (k) { if (o[k] != null && o[k] !== '') p[k] = o[k]; });
       if (!p.service) p.service = 'iv';
       return { type: 'form', opts: p };
     }
@@ -395,6 +395,8 @@
   window.openBooking = function (o) { open(o || { view: 'chooser' }, null); };
   window.closeBooking = function (silent) { close(silent); };
   window.pdBookOpen = function () { return isOpen; };
+  // V7: the site search and the request list open the sheet directly (o: the same options as data-book, plus items).
+  window.pdBookGo = function (o, from) { open(o, from); };
 
   // ---------- triggers: links to the booking page and [data-book] ----------
   function optsFromQuery(q) {
@@ -409,7 +411,10 @@
     if (!a) return;
     if (a.hasAttribute('data-stay')) {
       e.preventDefault();
-      open({service:'pharmacy',form:true,stay:a.getAttribute('data-stay')},a);
+      var st = a.getAttribute('data-stay');
+      // The hotel directory also sets where the guest is staying for this visit (name only; assets/v7.js shows it).
+      if (st) try { sessionStorage.setItem('pd-stay', JSON.stringify({ n: st, z: (a.closest('[data-zone]') || {}).id || '' })); } catch (x) {}
+      open({ service: 'pharmacy', form: true, stay: st }, a);
       return;
     }
     var o = null;
