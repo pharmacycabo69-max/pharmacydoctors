@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { listHtml } from './data/catalog.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const esc = (s) => String(s).replace(/&(?![a-z#0-9]+;)/gi, '&amp;').replace(/"/g, '&quot;');
@@ -18,7 +19,7 @@ const IMG = {
 export const PAGES = {
   'home-doctor-cabo-san-lucas': {
     lang: 'en', img: IMG.doctor, alt: 'English-speaking doctor talking with a guest at a Los Cabos hotel',
-    h1: 'Home Doctor in Cabo San Lucas', sub: 'English-speaking medical visits at your hotel, villa or home.',
+    h1: 'Home Doctor in Cabo San Lucas', h1link: ['/airbnb-doctor-cabo/', 'Staying in an Airbnb? See access tips →'], sub: 'English-speaking medical visits at your hotel, villa or home.',
     price: ['$189', 'per visit, tax included'],
     ticks: ['Next available, or a time you choose', 'Licensed doctor with a verifiable cédula profesional', 'Itemized invoice in English for your travel insurance', 'Same price across Los Cabos, no travel fee'],
     book: { id: 'book', h2: 'Book a hotel doctor', service: 'doctor' },
@@ -36,10 +37,10 @@ export const PAGES = {
   },
   'pharmacy-delivery-cabo-san-lucas': {
     lang: 'en', img: IMG.pharmacy, alt: 'PharmacyDoctors team member handing a pharmacy bag to a guest',
-    h1: 'Pharmacy Delivery in Cabo San Lucas', sub: 'We confirm stock, price and delivery time before you pay.',
+    h1: 'Pharmacy Delivery in Cabo San Lucas', h1link: ['/pharmacy-delivery-cabo-hotels/', '<b>Find your hotel or villa →</b>'], sub: 'We confirm stock, price and delivery time before you pay.',
     price: ['Free', 'delivery on orders over $99 USD in Los Cabos'],
     ticks: ['Nothing is charged until you approve the price', 'Prescription medicines only with a valid prescription', 'Hotels, villas, homes and the marina, every day', 'Pay by secure link or on delivery: card, USD or pesos'],
-    book: { id: 'quote', h2: 'Get a pharmacy quote', service: 'pharmacy' },
+    list: true, book: { id: 'quote', h2: 'Get a pharmacy quote', service: 'pharmacy' },
     altsH: 'Need a doctor first?',
     alts: [['Hotel doctor visit', '$189', '/home-doctor-cabo-san-lucas/'], ['Video consultation', '$59', '/video-doctor-consultation-cabo/']],
   },
@@ -48,7 +49,7 @@ export const PAGES = {
     h1: 'Farmacia a domicilio en Cabo San Lucas y San José del Cabo', sub: 'Confirmamos existencias, precio y hora de entrega antes de que pagues.',
     price: ['Gratis', 'el envío en pedidos de más de $99 USD en Los Cabos'],
     ticks: ['No se cobra nada hasta que apruebas el precio', 'Medicamentos con receta solo con receta válida', 'Hoteles, villas, casas y la marina, todos los días', 'Pagas con enlace seguro o al recibir: tarjeta, USD o pesos'],
-    book: { id: 'quote', h2: 'Pide tu cotización de farmacia', service: 'pharmacy' },
+    list: true, book: { id: 'quote', h2: 'Pide tu cotización de farmacia', service: 'pharmacy' },
     altsH: '¿Necesitas primero un doctor?',
     alts: [['Doctor a domicilio', '$189', '/es/doctor-a-domicilio-cabo/'], ['Videoconsulta', '$59', '/video-doctor-consultation-cabo/']],
   },
@@ -174,7 +175,7 @@ export function top(c) {
   const head = `<section class="s5 sp5" aria-labelledby="pg-h"><div class="w5"><div class="sp5-top">
   <figure class="sp5-img">${picture(c, true)}</figure>
   <div class="sp5-head">
-    <h1 id="pg-h">${c.h1}</h1>
+    <h1 id="pg-h">${c.h1}</h1>${c.h1link ? `<p><a href="${c.h1link[0]}">${c.h1link[1]}</a></p>` : ''}
     <p class="lead5">${c.sub}</p>
     ${c.price ? `<p class="price5"><b>${c.price[0]}${/^\$\d/.test(c.price[0]) ? '<small>USD</small>' : ''}</b><span>${c.price[1]}</span></p>` : ''}
     ${c.ticks ? `<ul class="ticks5">${c.ticks.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
@@ -182,8 +183,9 @@ export function top(c) {
   </div>
 </div></div></section>`;
   if (c.cards) return `<!--pd5:top-->\n${head}\n<!--/pd5:top-->`;
+  // V7: the pharmacy request list (scripts/data/catalog.mjs) sits between the top and the quote form it fills.
   return `<!--pd5:top-->
-${head}
+${head}${c.list ? '\n' + listHtml(c.lang, 'inline') : ''}
 <section class="s5 s5-alt bk5-sec" id="${c.book.id}" aria-labelledby="${c.book.id}-h"><div class="w5">
   <h2 id="${c.book.id}-h" class="bk5-h2">${c.book.h2}</h2>
   <div id="bk-app" data-service="${c.book.service}"${c.area ? ` data-area="${c.area}"` : ''} data-embed><noscript><p>${es ? 'Activa JavaScript para reservar en línea, o escríbenos por' : 'Turn on JavaScript to book online, or message us on'} <a href="https://wa.me/526242261023">WhatsApp</a>.</p></noscript></div>

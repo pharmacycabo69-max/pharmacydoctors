@@ -104,7 +104,17 @@
       + '<p class="pdai-va">' + t('I’m a virtual assistant. Choose an option or type your question.', 'Soy una asistente virtual. Elige una opción o escribe tu pregunta.') + '</p>';
     body.appendChild(hi);
     var ul = d.createElement('ul'); ul.className = 'pdai-menu';
-    MENU.forEach(function (m) {
+    var main = d.querySelector('main[data-service]');
+    var topic = main && main.dataset.service;
+    var hint = {
+      iv:t('Mix drips for one address. Six eligible mobile IVs cost $714 USD. NAD+ needs a separate review.', 'Combina sueros en un domicilio. Seis sueros participantes cuestan $714 USD. NAD+ requiere valoración aparte.'),
+      pharmacy:t('Use your hotel name or rental address. We check stock, delivery fees and timing before payment.', 'Escribe tu hotel o dirección. Confirmamos existencias, envío y horario antes de cobrar.'),
+      doctor:t('At a vacation rental? Have the map pin and gate instructions ready for the team.', '¿Estás en una casa de vacaciones? Ten a la mano la ubicación y los datos de acceso para el equipo.')
+    };
+    if(hint[topic]) bubble(hint[topic],'bot');
+    var menu = MENU.filter(function(m){return m.id===topic;}).concat(MENU.filter(function(m){return m.id!==topic;}));
+    if(topic==='pharmacy') menu.splice(1,0,{id:'quote',icon:'pharmacy',label:t('Get a quote online','Cotizar en línea'),sub:t('No payment required','Sin pago anticipado'),act:{action:'open_booking',service:'pharmacy',form:true}});
+    menu.forEach(function (m) {
       var li = d.createElement('li'), btn = d.createElement('button');
       btn.type = 'button'; btn.className = 'pdai-opt'; btn.setAttribute('data-act', m.id);
       btn.innerHTML = '<span class="pdai-oi">' + ic(m.icon) + '</span><span class="pdai-ot"><b>' + esc(m.label) + '</b><small>' + esc(m.sub) + '</small></span>' + ic('chev');
@@ -157,6 +167,7 @@
         x.addEventListener('click', function () {
           if (a.action === 'open_whatsapp') { if (a.topic === 'pharmacy') ev('pharmacy_whatsapp_click', { source: 'sofia' }); else if (a.treatment) ev('aesthetic_whatsapp_click', { treatment: a.treatment, source: 'sofia' }); else ev('sofia_human_handoff', { channel: 'whatsapp', topic: a.topic || 'team' }); }
           else if (a.action === 'call') ev('sofia_human_handoff', { channel: a.href === 'tel:911' ? 'emergency' : 'call' });
+          else if (a.action === 'open_link') closeSofia(true);   // a link on this site: the panel must not stay over the page
         });
       } else { x = d.createElement('button'); x.type = 'button'; x.onclick = function () { run(a); }; }
       x.className = 'pdai-a' + (a.primary ? ' pri' : '');

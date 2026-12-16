@@ -57,7 +57,7 @@ function block(c, keep) {
   <div class="ivh5-in"><h1 id="hub-h">${c.h1}</h1><p>${c.sub}</p></div>
 </section>
 <section class="s5 ivx5" id="iv-menu" aria-labelledby="menu-h"><div class="w5">
-  <h2 id="menu-h" class="sr5">${t('Choose your IV', 'Elige tu suero')}</h2>
+  ${c.lang === 'en' ? `<h2 id="menu-h">Mobile IV drips in Cabo</h2><a class="b5" href="/book/?service=iv">Mix drips &amp; see your total →</a>` : `<h2 id="menu-h" class="sr5">Elige tu suero</h2>`}
   <div class="seg5" role="group" aria-label="${t('Where and how many', 'Dónde y cuántos')}" data-cat>
     <button type="button" data-w="door" aria-pressed="true">${t('Hotel or villa', 'Hotel o villa')}<small>$159</small></button>
     <button type="button" data-w="clinic" aria-pressed="false">${t('Clinic', 'Clínica')}<small>$129</small></button>

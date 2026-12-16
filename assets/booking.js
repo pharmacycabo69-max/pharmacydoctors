@@ -229,8 +229,33 @@
     input.setAttribute('aria-describedby', (hint ? 'bk-' + key + '-hint ' : '') + 'bk-' + key + '-err');
     return li;
   }
+  // Hotel and villa names the address field suggests: one list with the hotel directory (scripts/data/stays.mjs),
+  // fetched only when an address field is drawn.
+  var staysP = null;
+  function stays(cb) {
+    staysP = staysP || fetch('/assets/stays.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+    staysP.then(cb);
+  }
+  if (MODAL && init.stay) F.address = init.stay;
+  // V7: the request list (assets/v7.js) hands its lines to the pharmacy form; the hotel the guest chose on this visit
+  // (sessionStorage pd-stay, a property name only) fills an empty address. Both stay editable.
+  if (MODAL && init.items) F.items = String(init.items);
+  if (!F.address) { try { var ctx = JSON.parse(sessionStorage.getItem('pd-stay') || 'null'); if (ctx && ctx.n) F.address = String(ctx.n); } catch (e) {} }
+  if (!MODAL) document.addEventListener('pd7-items', function (e) {
+    if (!isPharm() || !form || !root.contains(form)) return;
+    F.items = String(e.detail || '');
+    var ta = form.querySelector('[name="items"]');
+    if (ta) { ta.value = F.items; if (F.items) { markStarted('items'); clearErr('items'); } }
+  });
   function textInput(key, type, ac, extra) {
     var i = el(type === 'textarea' ? 'textarea' : 'input', Object.assign({ id: 'bk-' + key, class: 'in5', name: key, autocomplete: ac }, type === 'textarea' ? { rows: '3' } : { type: type }, extra || {}));
+    if (key === 'address') {
+      var list = document.createElement('datalist');
+      list.id = MODAL ? 'pd-modal-stays' : 'pd-page-stays';
+      form.appendChild(list);
+      i.setAttribute('list', list.id);
+      stays(function (names) { if (!list.firstChild) names.forEach(function (n) { list.appendChild(new Option(n, n)); }); });
+    }
     i.value = F[key] || '';
     i.addEventListener('input', function () { F[key] = i.value; markStarted(key); clearErr(key); if (key === 'address') { paintCard(); paintPay(); } });
     return i;
