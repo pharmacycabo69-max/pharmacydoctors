@@ -28,7 +28,8 @@ Fuentes leídas completas: `PharmacyDoctors_Design_y_Estrategia.pdf` (18 página
 | `node --test tests/` (incluye 8 nuevas en `tests/v7.test.mjs`: datos sin precios ni medicamentos de receta, búsqueda con acentos/plurales/errores, find.json al día, precios publicados, idempotencia de generadores, Sofía 8 → $952 y emergencia primero) | 75/75 |
 | E2E V7 local, Edge sin interfaz, 390 px táctil (`e2e7.mjs`): buscador, teclado, lista, hotel → doctor con dirección, suero desde el buscador, San José, español, Sofía, anchos 320–1440 en 5 páginas | 55/55 |
 | Regresión V6 (`e2e6.mjs`, carrito de sueros, Stripe simulado $714, NAD+, directorio, Sofía) | 32/32 |
-| Regresión V5 (`e2e5.mjs`) | ver nota al final |
+| Regresión V5 (`e2e5.mjs`: doctor → Stripe simulado, errores, teclado, toque en Book Now). La prueba 2 se actualizó porque la tarjeta del doctor ahora es un acceso (`.pd7-tile`) | 37/37 |
+| E2E V7 sobre la preview de Vercel (sin enviar reservas) | 55/55 |
 | SEO frente a producción (`seo-inventory.mjs`): H1, canonical, hreflang, JSON-LD, robots, enlaces rotos y huérfanas | Sin cambios; solo los 3 títulos de la V6 ya pendientes |
 | Preview: páginas 200, sin barra 308, 404, `/hotels/` 307, `X-Robots-Tag: noindex`, canonical a producción | Correcto |
 
