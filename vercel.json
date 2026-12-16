@@ -173,6 +173,7 @@
     { "source": "/english-speaking-concierge-doctor-los-cabos/", "destination": "/home-doctor-cabo-san-lucas/", "permanent": true },
     { "source": "/house-call-doctor-cabo", "destination": "/home-doctor-cabo-san-lucas/", "permanent": true },
     { "source": "/house-call-doctor-cabo/", "destination": "/home-doctor-cabo-san-lucas/", "permanent": true },
+    { "source": "/hotels/", "destination": "/pharmacy-delivery-cabo-hotels/", "permanent": false },
     { "source": "/product/:path(.*)", "destination": "/pharmacy-delivery-cabo-san-lucas/", "permanent": true },
     { "source": "/product-category/:path(.*)", "destination": "/pharmacy-delivery-cabo-san-lucas/", "permanent": true },
     { "source": "/sitemap_index.xml", "destination": "/sitemap.xml", "permanent": true },
