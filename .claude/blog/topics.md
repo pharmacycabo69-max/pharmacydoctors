@@ -30,7 +30,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Mexican pharmacy names for common US medications (generic names guide) — 2026-12-13 /mexican-pharmacy-medication-names-cabo/
 - [x] Can I buy antibiotics in Cabo? Prescription rules for tourists — 2026-12-14 /antibiotics-in-cabo-prescription-rules/
 - [x] Hotel doctor vs. house-call doctor vs. hospital in Cabo — 2026-12-15 /hotel-doctor-vs-house-call-vs-hospital-cabo/
-- [ ] What to pack in a Cabo vacation first-aid kit
+- [x] What to pack in a Cabo vacation first-aid kit — 2026-12-17 /cabo-first-aid-kit-packing-list/
 - [ ] Is Cabo safe for medical care? What US travelers should know
 - [ ] Bringing prescription medications into Mexico: what to know
 
