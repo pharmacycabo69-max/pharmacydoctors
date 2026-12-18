@@ -84,11 +84,11 @@ test('home pages: search and six tiles; pharmacy hubs: list above the quote form
   assert.match(read('san-jose-del-cabo/index.html'), /data-form="sheet"/);
 });
 
-test('generators are idempotent (a second run changes nothing)', () => {
-  const files = ['index.html', 'pharmacy-delivery-cabo-san-lucas/index.html', 'es/farmacia-a-domicilio-cabo/index.html', 'san-jose-del-cabo/index.html', 'assets/find.json'];
+test('generators V5–V8 are idempotent (a second run changes nothing)', () => {
+  const files = ['index.html', 'pharmacy-delivery-cabo-san-lucas/index.html', 'es/farmacia-a-domicilio-cabo/index.html', 'san-jose-del-cabo/index.html', 'assets/find.json', 'iv-therapy-cabo/index.html', 'home-doctor-cabo-san-lucas/index.html', 'robots.txt', 'llms.txt', 'api/_lib/catalog-data.mjs'];
   const before = files.map(read);
   const run = (s) => execFileSync(process.execPath, [fileURLToPath(new URL('scripts/' + s, root))], { cwd: fileURLToPath(root) });
-  run('v5-service.mjs'); run('v6-stays.mjs'); run('v7-concierge.mjs');
+  run('v5-service.mjs'); run('v6-stays.mjs'); run('v7-concierge.mjs'); run('v8-sales.mjs');
   files.forEach((f, i) => assert.equal(read(f), before[i], f));
 });
 

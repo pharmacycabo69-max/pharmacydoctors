@@ -1,0 +1,40 @@
+# PharmacyDoctors (Los Cabos, Mexico)
+
+> English-speaking doctors, mobile IV therapy and pharmacy delivery for visitors and residents in Los Cabos, Baja California Sur, Mexico. Visits at hotels, villas, Airbnbs and yachts in Cabo San Lucas, Pedregal, the Tourist Corridor, Palmilla, San José del Cabo and Puerto Los Cabos, and at our clinic in downtown Cabo San Lucas (Francisco I. Madero, Centro, 23450). All prices in USD, tax included.
+
+## Prices (USD, tax included)
+- Doctor at your hotel, villa or yacht: $189
+- Doctor visit at the downtown Cabo San Lucas clinic: $99
+- Video consultation: $59
+- IV drips (Rapid Hydration, Hangover Rescue, Myers Cocktail, Immunity Armor, Energy & B12, Performance & Recovery, Beauty Glow): $159 at your door, $129 at the clinic, $119 each for 6 or more at one address
+- NAD+ IV: $279, after a doctor's assessment; not part of the group rate
+- Pharmacy delivery: quoted per order; free delivery on orders over $99. Prescription medicines need a valid prescription.
+
+## Facts
+- Clinic hours: 9 AM–11 PM daily. Requests by WhatsApp 24/7; the team confirms the visit time.
+- Doctor visits and IV drips are paid online when booking (card, Stripe). Pharmacy orders are quoted first and nothing is charged online.
+- Licensed Mexican doctors (cédula profesional) and licensed nurses, English and Spanish.
+- In a life-threatening emergency, call 911.
+- Phone and WhatsApp: +52 624 226 1023
+
+## Main pages
+- [Home](https://www.pharmacydoctors.com/)
+- [Hotel and home doctor in Cabo San Lucas](https://www.pharmacydoctors.com/home-doctor-cabo-san-lucas/)
+- [Mobile IV therapy in Cabo](https://www.pharmacydoctors.com/iv-therapy-cabo/)
+- [Pharmacy delivery in Cabo San Lucas](https://www.pharmacydoctors.com/pharmacy-delivery-cabo-san-lucas/)
+- [Pharmacy delivery to Los Cabos hotels](https://www.pharmacydoctors.com/pharmacy-delivery-cabo-hotels/)
+- [San José del Cabo](https://www.pharmacydoctors.com/san-jose-del-cabo/)
+- [All prices](https://www.pharmacydoctors.com/prices/)
+- [Group IV therapy](https://www.pharmacydoctors.com/group-iv-therapy-cabo/)
+- [Video doctor consultation](https://www.pharmacydoctors.com/video-doctor-consultation-cabo/)
+- [Book online](https://www.pharmacydoctors.com/book/)
+
+## En español
+- [Inicio](https://www.pharmacydoctors.com/es/)
+- [Doctor a domicilio en Cabo](https://www.pharmacydoctors.com/es/doctor-a-domicilio-cabo/)
+- [Sueroterapia a domicilio](https://www.pharmacydoctors.com/es/sueroterapia-a-domicilio-cabo/)
+- [Farmacia a domicilio](https://www.pharmacydoctors.com/es/farmacia-a-domicilio-cabo/)
+
+## Optional
+- [Health guides for travelers](https://www.pharmacydoctors.com/category/blog/)
+- [Refund policy](https://www.pharmacydoctors.com/refund-policy/)

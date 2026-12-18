@@ -128,19 +128,44 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // The request list as static HTML: crawlable, works as a plain list without JavaScript; assets/v7.js adds search,
 // filters and quantities. `form` says what the "Use this list" button does: 'inline' fills the quote form on the
 // page (#quote), 'sheet' opens the pharmacy form in the booking sheet.
+
+// V8 visual catalog: one line icon per category (24×24, stroke), drawn once per page as an SVG sprite.
+export const ICONS = {
+  pain: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
+  cold: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/>',
+  stomach: '<path d="M8 3v4a4 4 0 0 0 4 4h1a5 5 0 0 1 0 10H9a5 5 0 0 1-5-5v-1"/>',
+  allergy: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5V3M12 21v-6.5M9.5 12H3M21 12h-6.5M7 7l3 3M17 17l-3-3M7 17l3-3M17 7l-3 3"/>',
+  motion: '<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M5 14l1.5-6h11L19 14M12 8V3l4 2.5"/>',
+  hydration: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9 14a3 3 0 0 0 3 3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  aftersun: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l8-8"/>',
+  firstaid: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M12 10.5v6M9 13.5h6"/>',
+  baby: '<path d="M9.5 3h5M10.5 3v3L8 9.5V19a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V9.5L13.5 6V3M8 13h8"/>',
+  women: '<circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>',
+  personal: '<path d="M9 9h6v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1zM12 9V5h4M10 14h4"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  travel: '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4h6v3M4 12.5h16"/>',
+  skin: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  equipment: '<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-1.5"/><circle cx="20" cy="11.5" r="2"/>',
+};
+export function iconSprite() {
+  return '<svg class="pd8-sprite" width="0" height="0" aria-hidden="true" focusable="false">' + Object.entries(ICONS).map(([id, p]) => `<symbol id="pd8-${id}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p}</symbol>`).join('') + '</svg>';
+}
+const icon = (id) => `<svg class="pd8-ic" aria-hidden="true" focusable="false"><use href="#pd8-${id}"/></svg>`;
+
 export function listHtml(lang, form) {
   const es = lang === 'es', t = (en, sp) => (es ? sp : en);
-  const cats = CATS.map(([id, en, sp]) => `<button type="button" class="pd7-chip" data-cat="${id}" aria-pressed="false">${esc(t(en, sp))}</button>`).join('');
+  const cats = CATS.map(([id, en, sp]) => `<button type="button" class="pd7-chip pd8-cat" data-cat="${id}" aria-pressed="false">${icon(id)}<span>${esc(t(en, sp))}</span></button>`).join('');
   const items = ITEMS.map(([c, en, sp, al]) => {
     const name = t(en, sp), other = es ? en : sp;
-    return `<li data-cat="${c}" data-k="${esc(`${en} ${sp} ${al}`.toLowerCase())}"><span class="pd7-n">${esc(name)}</span><small>${esc(other === name ? '' : other)}</small><button type="button" class="pd7-add" data-n="${esc(name)}">${t('Add', 'Agregar')}<span class="sr"> ${esc(name)}</span></button></li>`;
+    return `<li data-cat="${c}" data-k="${esc(`${en} ${sp} ${al}`.toLowerCase())}"><span class="pd8-th" aria-hidden="true">${icon(c)}</span><span class="pd7-n">${esc(name)}</span><small>${esc(other === name ? '' : other)}</small><button type="button" class="pd7-add" data-n="${esc(name)}">${t('Add', 'Agregar')}<span class="sr"> ${esc(name)}</span></button></li>`;
   }).join('');
   return `<section class="s5 pd7-list" id="list" aria-labelledby="list-h" data-form="${form}" data-lang="${lang}"><div class="w5">
 <h2 id="list-h">${t('Build your list', 'Arma tu lista')}</h2>
 <p class="pd7-lead">${t('Search by brand or ingredient, in English or Spanish. This is not a stock list: we confirm the exact product, availability, any prescription needed, the price and the delivery time before you pay.', 'Busca por marca o ingrediente, en inglés o español. No es una lista de existencias: confirmamos el producto exacto, la disponibilidad, si necesita receta, el precio y el tiempo de entrega antes de que pagues.')}</p>
 <div class="pd7-stay" data-pd7-stay></div>
 <form class="pd7-q" role="search" onsubmit="return false"><label class="sr" for="pd7-q">${t('Search the pharmacy list', 'Buscar en la lista de farmacia')}</label><input id="pd7-q" class="in5" type="search" autocomplete="off" enterkeyhint="search" placeholder="${t('Tylenol, Pedialyte, sunscreen…', 'Paracetamol, Electrolit, bloqueador…')}"></form>
-<div class="pd7-chips" role="group" aria-label="${t('Categories', 'Categorías')}"><button type="button" class="pd7-chip" data-cat="" aria-pressed="true">${t('All', 'Todo')}</button>${cats}</div>
+${iconSprite()}<h3 class="pd8-by">${t('Shop by need', 'Compra por necesidad')}</h3><div class="pd7-chips pd8-cats" role="group" aria-label="${t('Categories', 'Categorías')}"><button type="button" class="pd7-chip pd8-cat" data-cat="" aria-pressed="true"><svg class="pd8-ic" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>${t('All', 'Todo')}</span></button>${cats}</div>
 <ul class="pd7-items">${items}</ul>
 <div class="pd7-none" hidden><p>${t('Not on the list? Add the exact name and our pharmacist checks it.', '¿No está en la lista? Agrega el nombre exacto y el farmacéutico lo revisa.')}</p><button type="button" class="b5 b5-ghost pd7-free"></button></div>
 <div class="pd7-cart" hidden aria-live="polite"><h3>${t('Your list', 'Tu lista')}</h3><ul class="pd7-lines"></ul><button type="button" class="b5 pd7-use">${t('Get a quote for this list', 'Cotizar esta lista')}</button><p class="fine5">${t('No payment now. Prescription medicines need a valid prescription; we never substitute a brand or strength without asking you.', 'No pagas ahora. Los medicamentos con receta requieren una receta válida; nunca cambiamos marca ni concentración sin preguntarte.')}</p></div>

@@ -185,7 +185,8 @@
     shown.then(function (x) {
       typing = null; dots.remove();
       var B = x[0];
-      answer(B ? B.reply(text, { lang: LANG }) : null);
+      var stay = ''; try { var sc = JSON.parse(sessionStorage.getItem('pd-stay') || 'null'); if (sc && sc.n) stay = String(sc.n); } catch (e) {}
+      answer(B ? B.reply(text, { lang: LANG, stay: stay }) : null);
     });
   }
   function answer(r) {
