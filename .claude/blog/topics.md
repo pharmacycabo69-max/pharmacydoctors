@@ -31,7 +31,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Can I buy antibiotics in Cabo? Prescription rules for tourists — 2026-12-14 /antibiotics-in-cabo-prescription-rules/
 - [x] Hotel doctor vs. house-call doctor vs. hospital in Cabo — 2026-12-15 /hotel-doctor-vs-house-call-vs-hospital-cabo/
 - [x] What to pack in a Cabo vacation first-aid kit — 2026-12-17 /cabo-first-aid-kit-packing-list/
-- [ ] Is Cabo safe for medical care? What US travelers should know
+- [x] Is Cabo safe for medical care? What US travelers should know — 2026-12-18 /is-medical-care-in-cabo-safe/
 - [ ] Bringing prescription medications into Mexico: what to know
 
 ## Groups & occasions
