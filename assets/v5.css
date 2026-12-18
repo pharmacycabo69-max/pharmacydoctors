@@ -885,7 +885,9 @@ h3>a:only-child{display:inline-block;padding:4px 0}
 .pd7-add{grid-column:3}
 
 .pd8-facts{padding:22px 0 6px}
-.pd8-facts dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin:12px 0 0}
+.pd8-facts dl{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0 0}
+@media(min-width:640px){.pd8-facts dl{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.pd8-facts dl{grid-template-columns:repeat(3,1fr)}}
 .pd8-facts dl div{padding:12px 14px;border:1px solid var(--line5);border-radius:14px;background:#fff}
 .pd8-facts dt{font:700 .78rem/1.2 var(--f5);letter-spacing:.06em;text-transform:uppercase;color:var(--green)}
 .pd8-facts dd{margin:4px 0 0;color:var(--navy);font-weight:600;line-height:1.35}
