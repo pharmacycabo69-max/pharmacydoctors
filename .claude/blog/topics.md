@@ -32,7 +32,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Hotel doctor vs. house-call doctor vs. hospital in Cabo — 2026-12-15 /hotel-doctor-vs-house-call-vs-hospital-cabo/
 - [x] What to pack in a Cabo vacation first-aid kit — 2026-12-17 /cabo-first-aid-kit-packing-list/
 - [x] Is Cabo safe for medical care? What US travelers should know — 2026-12-18 /is-medical-care-in-cabo-safe/
-- [ ] Bringing prescription medications into Mexico: what to know
+- [x] Bringing prescription medications into Mexico: what to know — 2026-12-19 /bringing-prescription-medications-to-mexico-cabo/
 
 ## Groups & occasions
 - [ ] Cabo bachelor party: IV recovery and doctor-on-call plan
@@ -82,6 +82,6 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [ ] Sprained ankle or a fall in Cabo: do you need an X-ray?
 - [ ] Kidney stone pain on vacation in Cabo
 - [ ] Bronchitis and chest cold in Cabo
-- [ ] Bringing prescription medicine to Mexico: what travelers should know
+- [x] Bringing prescription medicine to Mexico: what travelers should know — skipped, same intent as 2026-12-19 /bringing-prescription-medications-to-mexico-cabo/
 - [ ] Pregnant in Cabo: seeing a doctor on vacation
 - [ ] Spa day vs. IV drip in Cabo: which helps more after a party weekend
