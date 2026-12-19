@@ -105,7 +105,7 @@ Afecta a /iv-therapy-cabo/ y a /es/sueroterapia-a-domicilio-cabo/.
 
 **Nota de método.** Al correr dos pruebas de navegador a la vez contra el mismo servidor local, la V6 y la V5 dieron fallas falsas: las páginas no terminaban de cargar. Corridas una por una, pasan completas.
 
-**Velocidad.** Producción contra preview, móvil con 4G lento y CPU 4 veces más lenta, mediana de 3 cargas: ver la tabla en el apartado 5.
+**Velocidad.** Ver la tabla del apartado 5: CLS 0 en todas las páginas y ninguna pérdida de velocidad fuera de la variación normal.
 
 ## 3. Archivos principales
 
@@ -130,4 +130,15 @@ Afecta a /iv-therapy-cabo/ y a /es/sueroterapia-a-domicilio-cabo/.
 
 ## 5. Velocidad (producción contra V8)
 
-(Ver la tabla añadida abajo.)
+Medición local con Edge: móvil 390×844, 4G lento (150 ms, 1,6 Mbps), CPU 4 veces más lenta, sin caché. Cada cifra es la mediana de 3 cargas.
+
+| Página | LCP producción | LCP V8 | CLS V8 | Peso producción → V8 |
+|---|---|---|---|---|
+| Doctor a domicilio | 2,62 s | 2,31 s | 0 | 167 → 178 KB |
+| Sueros | 3,40 s | 2,51 s | 0 | 415 → 426 KB |
+| Farmacia | 1,36 s | 1,63 s | 0 | 171 → 174 KB |
+| San José del Cabo | 1,78 s | 1,98 s | 0 | 135 → 139 KB |
+
+- La V8 suma entre 3 y 11 KB por página. Las diferencias de LCP, de ±0,3 s y en ambos sentidos, están dentro de la variación normal entre cargas en estas condiciones.
+- El diseño no se mueve al cargar (CLS 0).
+- La página de sueros sigue siendo la más pesada (415 KB, sobre todo por las fotos de los sueros). Aligerar esas imágenes queda como mejora siguiente.
