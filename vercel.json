@@ -1,5 +1,10 @@
 {
   "trailingSlash": true,
+  "rewrites": [
+    { "source": "/tienda", "destination": "https://pharmacy-inventory-core.vercel.app/store/pharmacydoctors" },
+    { "source": "/tienda/", "destination": "https://pharmacy-inventory-core.vercel.app/store/pharmacydoctors" },
+    { "source": "/tienda/:path*", "destination": "https://pharmacy-inventory-core.vercel.app/store/pharmacydoctors/:path*" }
+  ],
   "redirects": [
     { "source": "/comments/feed", "destination": "/category/blog/", "permanent": true },
     { "source": "/comments/feed/", "destination": "/category/blog/", "permanent": true },
