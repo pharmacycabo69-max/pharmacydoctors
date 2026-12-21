@@ -35,7 +35,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Bringing prescription medications into Mexico: what to know — 2026-12-19 /bringing-prescription-medications-to-mexico-cabo/
 
 ## Groups & occasions
-- [ ] Cabo bachelor party: IV recovery and doctor-on-call plan
+- [x] Cabo bachelor party: IV recovery and doctor-on-call plan — 2026-12-21 /cabo-bachelor-party-iv-doctor-plan/
 - [ ] Cabo destination wedding: IV and wellness plan for the bridal party
 - [ ] Spring break in Cabo: staying healthy (for parents and students)
 - [ ] Cabo golf trip: hydration and recovery for golfers
