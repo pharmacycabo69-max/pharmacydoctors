@@ -3,6 +3,7 @@
   "rewrites": [
     { "source": "/tienda", "destination": "https://pharmacy-inventory-core.vercel.app/store/pharmacydoctors" },
     { "source": "/tienda/", "destination": "https://pharmacy-inventory-core.vercel.app/store/pharmacydoctors" },
+    { "source": "/tienda/:path*/", "destination": "https://pharmacy-inventory-core.vercel.app/store/pharmacydoctors/:path*" },
     { "source": "/tienda/:path*", "destination": "https://pharmacy-inventory-core.vercel.app/store/pharmacydoctors/:path*" }
   ],
   "redirects": [
