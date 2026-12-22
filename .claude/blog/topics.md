@@ -36,7 +36,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 
 ## Groups & occasions
 - [x] Cabo bachelor party: IV recovery and doctor-on-call plan — 2026-12-21 /cabo-bachelor-party-iv-doctor-plan/
-- [ ] Cabo destination wedding: IV and wellness plan for the bridal party
+- [x] Cabo destination wedding: IV and wellness plan for the bridal party — 2026-12-22 /cabo-destination-wedding-iv-wellness-plan/
 - [ ] Spring break in Cabo: staying healthy (for parents and students)
 - [ ] Cabo golf trip: hydration and recovery for golfers
 - [ ] Fishing trip in Cabo: sun, seasickness and recovery
