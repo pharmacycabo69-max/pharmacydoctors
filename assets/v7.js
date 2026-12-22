@@ -196,6 +196,9 @@
       last = q;
       if (!q) { items = []; close(); return; }
       items = search(q, 7);
+      // catálogo completo del sistema central en /tienda/ (dueño, 2026-12-22); va primero solo si la lista corta no encontró nada
+      var all = { k: 'all', label: t('Search “', 'Buscar “') + q + t('” in the full catalog', '” en el catálogo completo'), sub: t('Every product we carry', 'Todo lo que manejamos') };
+      if (items.length) items.push(all); else items.unshift(all);
       items.push({ k: 'free', label: items.length ? t('Not listed? Ask the pharmacy for “', '¿No aparece? Pide a la farmacia “') + q + '”' : t('Ask the pharmacy for “', 'Pide a la farmacia “') + q + '”', sub: t('We check it for you', 'Lo revisamos por ti') });
       if (!items.some(function (x) { return x.k === 's'; })) items.push({ k: 'sofia', label: t('Ask Sofía, our virtual assistant', 'Pregunta a Sofía, nuestra asistente virtual'), sub: t('Not a doctor', 'No es médico') });
       box.innerHTML = items.map(function (x, i) {
@@ -213,9 +216,10 @@
       if (!x) return;
       var q = inp.value.trim();
       close();
-      ev('search_used', { result_type: { p: 'product', c: 'category', s: 'service', h: 'hotel', free: 'no_match', sofia: 'assistant' }[x.k], page_path: location.pathname });
+      ev('search_used', { result_type: { all: 'catalog', p: 'product', c: 'category', s: 'service', h: 'hotel', free: 'no_match', sofia: 'assistant' }[x.k], page_path: location.pathname });
       if (x.k === 'p') { store('pd7-add', { n: x.label, c: x.cat }); go(HUB + '#list'); }
       else if (x.k === 'c') { store('pd7-cat', x.id); go(HUB + '#list'); }
+      else if (x.k === 'all') { go('/tienda/?' + new URLSearchParams(ES ? { q: q.slice(0, 80), l: 'es' } : { q: q.slice(0, 80) })); }
       else if (x.k === 'free') { store('pd7-add', { n: q.slice(0, 80), c: '' }); go(HUB + '#list'); }
       else if (x.k === 'sofia') { if (w.pdSofiaOpen) w.pdSofiaOpen(inp); }
       else if (x.k === 'h') { setStay(x.label, x.zone); openServices(inp); }
