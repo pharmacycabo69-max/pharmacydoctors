@@ -20,6 +20,8 @@ const files = [];
 
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 const redirects = new Set((vercel.redirects || []).map((r) => r.source.replace(/\/?$/, '/')));
+// Rewritten paths such as /tienda/ are served by another project: they exist even without a local page.
+const rewrites = (vercel.rewrites || []).map((r) => new RegExp('^' + r.source.replace(/\/$/, '').replace(/\/:\w+\*/g, '(?:/.*)?') + '/?$'));
 const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
 const inSitemap = new Set([...sitemap.matchAll(/<loc>https:\/\/www\.pharmacydoctors\.com([^<]*)<\/loc>/g)].map((m) => m[1]));
 const urlOf = (f) => '/' + path.relative(root, path.dirname(f)).replace(/\\/g, '/').replace(/^\.?$/, '') + (path.dirname(f) === root ? '' : '/');
@@ -54,7 +56,7 @@ for (const f of files) {
   const broken = [...new Set(links.filter((h) => {
     if (/\.(pdf|jpg|png|webp|svg|xml|txt|ico)$/i.test(h)) return !fs.existsSync(path.join(root, h));
     const n = h.endsWith('/') ? h : h + '/';
-    return !pages.has(n) && !redirects.has(n);
+    return !pages.has(n) && !redirects.has(n) && !rewrites.some((r) => r.test(n));
   }))];
   for (const h of new Set(links)) { const n = h.endsWith('/') ? h : h + '/'; if (n !== url) inbound[n] = (inbound[n] || 0) + 1; }
   const imgs = [...body.matchAll(/<img\s[^>]*>/gi)].map((m) => m[0]);

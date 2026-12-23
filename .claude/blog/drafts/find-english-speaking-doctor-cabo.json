@@ -1,0 +1,101 @@
+{
+  "status": "DRAFT - needs review by a licensed physician before publishing",
+  "slug": "find-english-speaking-doctor-cabo",
+  "date": "2026-12-23",
+  "title": "How to Find an English-Speaking Doctor in Cabo",
+  "description": "How to find an English-speaking doctor in Cabo: where to look, what to ask before you agree, and how to check a Mexican medical license online for free.",
+  "h1": "How to find an English-speaking doctor in Cabo San Lucas",
+  "eyebrow": "Patient guide",
+  "image": "/wp-content/uploads/2026/08/house-call-doctor-cabo.jpg",
+  "image_alt": "Doctor visit at a rental in Cabo San Lucas",
+  "whatsapp": "Hi! I'm looking for an English-speaking doctor in Cabo. My symptoms and location are: ",
+  "book": "/book/?service=doctor",
+  "book_label": "Request a doctor visit",
+  "intro": [
+    "Many people who work with visitors in Los Cabos speak English. A medical visit asks for more: you need to describe symptoms precisely, understand the plan, and leave with instructions you can follow and paperwork your insurer can read.",
+    "This guide covers where to look, what to ask in the first message, and how to check a Mexican medical license in a few minutes."
+  ],
+  "sections": [
+    {
+      "h2": "Four places to start",
+      "list": [
+        "<strong>Your travel insurer.</strong> If you have a policy, call the assistance number first. They may have a list of providers and will tell you what documents they want.",
+        "<strong>Your hotel or property manager.</strong> The front desk usually knows a doctor. Ask who the doctor is and what the visit costs, because you are free to choose someone else.",
+        "<strong>A doctor who makes house calls.</strong> You contact the practice yourself and the doctor comes to your room or rental. Here is <a href=\"/home-doctor-cabo-san-lucas/\">how our hotel doctor visits work</a>.",
+        "<strong>A clinic or a video visit.</strong> Useful when you can go out, or when the problem is mild. Compare the <a href=\"/walk-in-clinic-cabo-san-lucas/\">downtown clinic</a> and the <a href=\"/video-doctor-consultation-cabo/\">video consultation</a>."
+      ]
+    },
+    {
+      "h2": "What to ask before you agree",
+      "p": [
+        "Send these questions in writing so you have the answers on your phone:"
+      ],
+      "list": [
+        "What is the full name of the doctor who will see me?",
+        "What is the doctor&rsquo;s <em>cédula profesional</em> (license) number?",
+        "Will the doctor speak English with me directly, or through someone else?",
+        "What is the total price in US dollars, with tax, and what is not included?",
+        "What time can the doctor come, and who confirms it?",
+        "Will I get an itemized invoice and a written medical note?"
+      ],
+      "p_after": [
+        "A practice that answers all six clearly is easier to deal with later, whatever language you speak."
+      ]
+    },
+    {
+      "h2": "How to check a Mexican medical license",
+      "p": [
+        "Physicians in Mexico hold a professional license called a <em>cédula profesional</em>. The Ministry of Public Education (SEP) runs a free public registry at <strong>cedulaprofesional.sep.gob.mx</strong>.",
+        "Search by full name or by license number. The result shows the name, the degree, the institution and the year. Compare it with what you were told."
+      ],
+      "list": [
+        "Mexican names usually have two surnames, so ask for the full name.",
+        "A general physician appears with a medical degree. A specialist should also have a separate license for the specialty.",
+        "Our doctors&rsquo; names and license numbers are on our <a href=\"/about-us/\">team page</a>, so you can practice with those."
+      ]
+    },
+    {
+      "h2": "Make the language part easier",
+      "list": [
+        "Write down when the symptoms started, how they changed and what you have taken.",
+        "Bring your medicines in their boxes. Generic names travel better than brand names.",
+        "List your allergies and conditions in one short note.",
+        "Repeat the plan back at the end of the visit, and ask for it in writing."
+      ]
+    },
+    {
+      "h2": "When not to look for a doctor yourself",
+      "p": [
+        "Call 911 or go to a hospital emergency room for chest pain, trouble breathing, signs of a stroke, fainting or confusion, heavy bleeding, a serious injury, or a severe allergic reaction. Do not wait for a hotel visit or a video call."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Do doctors in Cabo speak English?",
+      "a": "Many who work with visitors do, but it varies. Ask whether the doctor who will examine you speaks English, not only the person answering the phone."
+    },
+    {
+      "q": "How much does an English-speaking doctor cost in Cabo?",
+      "a": "With us, a visit at your hotel or villa is $189 USD, our downtown clinic is $99 and a video consultation is $59, tax included. Other providers set their own fees. See <a href=\"/prices/\">all prices</a>."
+    },
+    {
+      "q": "Will my travel insurance cover the visit?",
+      "a": "That depends on your policy. We accept international health and travel insurance from the United States and Canada, subject to policy verification and coverage confirmation. Start with <a href=\"/travel-insurance-doctor-cabo/\">verifying your policy</a>."
+    }
+  ],
+  "related": [
+    [
+      "/is-medical-care-in-cabo-safe/",
+      "Is medical care in Cabo safe?"
+    ],
+    [
+      "/hotel-doctor-vs-house-call-vs-hospital-cabo/",
+      "Hotel doctor, house call or hospital?"
+    ],
+    [
+      "/home-doctor-cabo-san-lucas/",
+      "Doctor house calls in Cabo"
+    ]
+  ]
+}

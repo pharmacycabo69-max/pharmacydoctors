@@ -864,3 +864,25 @@ h3>a:only-child{display:inline-block;padding:4px 0}
 .pd7-svc button:hover,.pd7-svc button:focus-visible{border-color:var(--green);background:var(--mint)}
 .pd7-svc span{flex:none;color:var(--green);font-weight:700}
 @media(max-width:640px){.pd7-dlg{margin:auto auto 0;width:100%;max-width:100%;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}}
+
+/* v8: on desktop widths the menu ran over the logo ("PharmacyDoctors" / "Hotel Doctor") */
+@media (min-width:1120px){
+  .h5 .lg5{flex:none}
+  .h5-in{max-width:1420px}
+  .h5-book{white-space:nowrap}
+}
+@media (min-width:1120px) and (max-width:1439px){
+  .h5 .lg5 svg{width:42px;height:42px}
+  .h5 .lg5 b{font-size:1.18rem}
+  .h5 .lg5 small{letter-spacing:.12em}
+  .h5-nav{margin-right:0;gap:0}
+  .h5-nav>li>a,.h5-nav>li>button{padding:0 8px;font-size:.94rem;gap:3px}
+  .h5-sep{margin:0 4px}
+  .h5-wa,.h5-book{padding:8px 12px;margin-left:4px;font-size:.94rem;gap:6px}
+}
+@media (min-width:1120px) and (max-width:1219px){
+  .h5-in{padding:0 12px;gap:4px}
+  .h5-sep,.h5-wa svg,.h5-book svg{display:none}
+  .h5-nav>li>a,.h5-nav>li>button{padding:0 6px;font-size:.88rem}
+  .h5-wa,.h5-book{padding:8px 10px;font-size:.88rem}
+}

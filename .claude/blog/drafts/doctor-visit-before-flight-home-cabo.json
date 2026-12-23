@@ -1,0 +1,104 @@
+{
+  "status": "DRAFT - needs review by a licensed physician before publishing",
+  "slug": "doctor-visit-before-flight-home-cabo",
+  "date": "2026-12-23",
+  "title": "Sick Before Your Flight Home From Cabo?",
+  "description": "Sick in Cabo right before your flight home? When to see a doctor, what to ask your airline, and what to have ready so you can decide in time.",
+  "h1": "Sick before your flight home from Cabo: how to arrange a medical visit",
+  "eyebrow": "Patient guide",
+  "image": "/wp-content/uploads/2026/10/medical-tips-tourists-cabo-san-lucas.jpg",
+  "image_alt": "Travel health planning in Cabo San Lucas",
+  "whatsapp": "Hi! I'm sick in Cabo and my flight home is on (date and time). My symptoms and location are: ",
+  "book": "/book/?service=doctor",
+  "book_label": "Request a doctor visit",
+  "intro": [
+    "Waking up ill the day before you fly raises two questions at once: what is wrong, and can I travel? The first needs a doctor. The second involves the doctor, your airline and you.",
+    "The earlier you ask, the more options you have. This guide helps you plan the visit around your departure. It is general information and cannot tell you whether you are fit to fly."
+  ],
+  "sections": [
+    {
+      "h2": "Give yourself time",
+      "p": [
+        "Contact a doctor as soon as you notice the problem, and include your flight date and time in the first message. Visits depend on availability and we confirm the time after you book, so we cannot promise a visit before a departure that is only hours away."
+      ],
+      "list": [
+        "<strong>A day or more before the flight:</strong> a <a href=\"/home-doctor-cabo-san-lucas/\">hotel visit</a> or our <a href=\"/walk-in-clinic-cabo-san-lucas/\">downtown clinic</a> leaves time for medicine and a follow-up question.",
+        "<strong>Mild symptoms and questions:</strong> a <a href=\"/video-doctor-consultation-cabo/\">video consultation</a> may be enough, or it may end with a recommendation to be examined.",
+        "<strong>Hours before the flight:</strong> message us and also call your airline about changing the ticket, so you are not depending on one plan."
+      ]
+    },
+    {
+      "h2": "Problems worth asking about before you fly",
+      "p": [
+        "The CDC&rsquo;s <a href=\"https://www.cdc.gov/yellow-book/hcp/travel-air-sea/air-travel.html\">guidance on air travel</a> describes situations where flying may need to wait or needs medical advice first. Ask a doctor if you have:"
+      ],
+      "list": [
+        "A fever or a respiratory infection that you could pass to others",
+        "An ear, nose or sinus infection, or severe congestion, because of the pressure changes",
+        "Recent surgery or a procedure",
+        "Scuba diving in the last days: follow the no-fly interval for your dives",
+        "A chronic condition that is not under control",
+        "A pregnancy with any new symptom"
+      ]
+    },
+    {
+      "h2": "What to have ready",
+      "list": [
+        "Flight number, date and departure time",
+        "When each symptom started and your temperature readings",
+        "Your medicines, allergies and medical conditions",
+        "The phone number of your travel insurer and your policy number",
+        "Your airline&rsquo;s contact for medical questions"
+      ]
+    },
+    {
+      "h2": "What a doctor can and cannot do",
+      "p": [
+        "A doctor can examine you, explain the risks of traveling with your symptoms, treat what is appropriate and write a medical note about the consultation. The airline makes its own decision about boarding and may ask for its own form. No doctor can promise that you will be able to fly, and an IV or a medicine is not a way to become fit to travel."
+      ]
+    },
+    {
+      "h2": "If you need to change your plans",
+      "list": [
+        "Ask the airline about its policy for illness before the flight leaves.",
+        "Call your insurer before you spend money on a new ticket, and ask which documents they require.",
+        "Keep the itemized invoice and the medical note from your visit.",
+        "Check that you have enough of your regular medicines for the extra days. See <a href=\"/prescription-refill-cabo-san-lucas/\">prescription refills in Cabo</a>."
+      ]
+    },
+    {
+      "h2": "Do not wait for a visit with these symptoms",
+      "p": [
+        "Call 911 or go to a hospital for chest pain, trouble breathing, stroke symptoms, fainting, confusion, severe or one-sided leg swelling with pain, heavy bleeding, or if you cannot keep any fluid down. Missing a flight is the smaller problem."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Can I get a fit-to-fly certificate in Cabo?",
+      "a": "A doctor can examine you and write a medical note. Ask your airline first which document it needs, because requirements differ. The content depends on what the doctor finds."
+    },
+    {
+      "q": "How much does a doctor visit cost before my flight?",
+      "a": "The price does not change: $189 USD at your hotel, $99 at our downtown clinic or $59 by video, tax included."
+    },
+    {
+      "q": "Will an IV help me feel better for the flight?",
+      "a": "IV fluids can treat dehydration, but how you feel afterward varies, and fluids do not treat an infection. If you are ill, see a doctor first. More about <a href=\"/iv-therapy-cabo/\">IV hydration</a>."
+    }
+  ],
+  "related": [
+    [
+      "/sick-in-cabo-what-to-do/",
+      "Sick in Cabo: what to do"
+    ],
+    [
+      "/flu-cold-covid-symptoms-cabo/",
+      "Flu and cold symptoms in Cabo"
+    ],
+    [
+      "/bringing-prescription-medications-to-mexico-cabo/",
+      "Traveling with prescription medicines"
+    ]
+  ]
+}

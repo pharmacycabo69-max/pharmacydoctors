@@ -1,0 +1,96 @@
+{
+  "status": "DRAFT - needs review by a licensed physician before publishing",
+  "slug": "what-to-expect-hotel-doctor-visit-cabo",
+  "date": "2026-12-23",
+  "title": "Hotel Doctor Visit in Cabo: What to Expect",
+  "description": "What happens when a doctor visits your hotel room in Cabo: how to prepare, what the exam covers, prescriptions, paperwork and what is quoted separately.",
+  "h1": "What to expect from a hotel doctor visit in Cabo",
+  "eyebrow": "Patient guide",
+  "image": "/wp-content/uploads/2026/08/benefits-in-home-medical-services-cabo-san-lucas.jpg",
+  "image_alt": "In-room medical visit in Cabo San Lucas",
+  "whatsapp": "Hi! I'd like a doctor to visit me at my hotel in Cabo. My hotel, room and symptoms are: ",
+  "book": "/book/?service=doctor",
+  "book_label": "Request a hotel visit",
+  "intro": [
+    "If you have never had a doctor come to your hotel room, it can feel like a big step for a sore throat or a bad stomach. In practice it is close to a normal office visit, without the waiting room.",
+    "Here is what happens with our doctors, step by step, so you know what to have ready and what you will leave with."
+  ],
+  "sections": [
+    {
+      "h2": "Before the visit",
+      "list": [
+        "You request the visit online or by WhatsApp, with your symptoms, hotel and room number. The $189 USD fee is paid when you book, and it is refunded in full if we cannot attend you.",
+        "The time you pick is a preference. Our team confirms the real arrival time, which depends on availability and on where you are staying.",
+        "Tell the front desk you are expecting a doctor. Some resorts ask for a name before they let a visitor through.",
+        "Have your ID, your medicines, a list of allergies and your insurance details within reach."
+      ]
+    },
+    {
+      "h2": "During the visit",
+      "p": [
+        "The doctor introduces themselves in English, asks about your symptoms and history, and examines you. What the exam includes depends on the problem.",
+        "Ask anything you would ask at home: what the doctor thinks is going on, what else it could be, what would make it urgent, and when you can expect to feel different."
+      ],
+      "list": [
+        "A parent or guardian stays with a child for the whole visit.",
+        "You can have a companion in the room.",
+        "If the doctor finds signs of something serious, the next step is a hospital, and the doctor will tell you so."
+      ]
+    },
+    {
+      "h2": "Prescriptions, tests and other extras",
+      "p": [
+        "The visit fee covers the consultation. Medicines and tests are separate, and they are quoted before anything is done."
+      ],
+      "list": [
+        "<strong>Medicines.</strong> If you need a prescription, our pharmacy can <a href=\"/medication-delivery-cabo-san-lucas/\">deliver it to your hotel</a> after you approve the price.",
+        "<strong>X-ray.</strong> We <a href=\"/x-ray-imaging-cabo-san-lucas/\">coordinate imaging</a> when the doctor recommends it, with a written quote first.",
+        "<strong>IV fluids.</strong> Some people need them and many do not. The doctor decides after examining you. See <a href=\"/iv-therapy-cabo/\">how IV hydration works</a>."
+      ]
+    },
+    {
+      "h2": "What you should leave with",
+      "list": [
+        "A clear explanation of the likely cause and the plan",
+        "Instructions in English",
+        "A prescription, when one is needed",
+        "An itemized invoice in US dollars for your insurer",
+        "The warning signs that mean you should go to a hospital, and a way to reach us with questions"
+      ]
+    },
+    {
+      "h2": "When a hotel visit is the wrong choice",
+      "p": [
+        "Call 911 for chest pain, trouble breathing, stroke symptoms, fainting, confusion, heavy bleeding, a severe allergic reaction or a serious injury. A house call is for problems that are uncomfortable but not life-threatening."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "How long does a hotel doctor visit take?",
+      "a": "It depends on the problem and on how many questions you have. Plan to stay in your room until the visit is over."
+    },
+    {
+      "q": "Can the doctor see two people in the same room?",
+      "a": "Tell us when you book. Each person is a separate consultation, and we confirm the total before the visit."
+    },
+    {
+      "q": "Is a hotel visit better than a clinic?",
+      "a": "The consultation is similar. The clinic costs $99 instead of $189 if you are well enough to come in. Compare them on our <a href=\"/prices/\">prices page</a>."
+    }
+  ],
+  "related": [
+    [
+      "/home-doctor-cabo-san-lucas/",
+      "Doctor house calls in Cabo"
+    ],
+    [
+      "/sick-at-resort-cabo-hotel-doctor/",
+      "Sick at your resort in Cabo"
+    ],
+    [
+      "/doctor-house-call-cost-cabo/",
+      "What a house call costs"
+    ]
+  ]
+}
