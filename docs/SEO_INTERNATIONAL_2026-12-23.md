@@ -1,6 +1,6 @@
 # SEO para pacientes internacionales — 23 dic 2026
 
-Rama de revisión. Nada de esto está en producción hasta que se fusione el pull request.
+Publicado el 23 dic 2026 (hora de Los Cabos) con aprobación de Cabo, pull request 20.
 
 ## Página asignada a cada búsqueda
 
@@ -27,7 +27,7 @@ Rama de revisión. Nada de esto está en producción hasta que se fusione el pul
 
 ## Pendiente
 
-- La medición de 28 días iniciada el 9 dic termina el 5 ene 2027. No se cambiaron títulos ni H1 de las páginas principales.
+- La medición de 28 días iniciada el 9 dic termina el 5 ene 2027. No se cambiaron títulos ni H1 de las páginas principales. Al publicar antes de esa fecha, la ventana queda partida: comparar 9–22 dic (antes) con los días posteriores al 23 dic (después), y no leer los 28 días como un solo bloque.
 - Consolidar `health-tips-…`, `essential-health-tips-…`, `medical-tips-…` y `how-to-stay-healthy-…` con 301, solo después de ver sus consultas en Search Console.
 - Proveedor, alcance y precio de laboratorio antes de crear una página propia.
 - Revisar la frase de pediatría que pide seguro de viaje: contradice que se pueda pagar de forma particular.
