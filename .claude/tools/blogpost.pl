@@ -11,7 +11,9 @@ my $SHELL_POST = 'pink-eye-conjunctivitis-cabo/index.html';   # any existing gen
 sub slurp { my $f = shift; open my $i, '<:raw', $f or die "$f: $!"; local $/; my $s = <$i>; close $i; utf8::decode($s); $s }
 sub spit { my ($f, $c) = @_; (my $d = $f) =~ s{/[^/]+$}{}; mkdir $d unless -d $d; open my $o, '>:raw', $f or die "$f: $!"; my $x = $c; utf8::encode($x); print $o $x; close $o }
 sub attr { my $s = shift // ''; $s =~ s/<[^>]+>//g; $s =~ s/&(?![a-z#0-9]+;)/&amp;/g; $s =~ s/"/&quot;/g; $s }
-sub jsn { my $s = shift // ''; $s =~ s/<[^>]+>//g; $s =~ s/&amp;/&/g; $s =~ s/&mdash;/—/g; $s =~ s/&ndash;/–/g; $s =~ s/&rsquo;/'/g; $s =~ s/&[a-z#0-9]+;//g; $s =~ s/\\/\\\\/g; $s =~ s/"/\\"/g; $s =~ s/\s+/ /g; $s }
+# Entities that must survive as characters in JSON-LD (an unknown one is dropped)
+my %ENT = (aacute => 'á', eacute => 'é', iacute => 'í', oacute => 'ó', uacute => 'ú', ntilde => 'ñ', Eacute => 'É', deg => '°', middot => '·', nbsp => ' ', rdquo => '”', ldquo => '“', hellip => '…', frac12 => '½', times => '×', lt => '<', gt => '>', quot => '"');
+sub jsn { my $s = shift // ''; $s =~ s/<[^>]+>//g; $s =~ s/&amp;/&/g; $s =~ s/&mdash;/—/g; $s =~ s/&ndash;/–/g; $s =~ s/&[rl]squo;/'/g; $s =~ s/&#(\d+);/chr($1)/ge; $s =~ s/&([a-zA-Z]+);/$ENT{$1} \/\/ ''/ge; $s =~ s/\\/\\\\/g; $s =~ s/"/\\"/g; $s =~ s/\s+/ /g; $s }
 sub slugify { my $s = lc shift; $s =~ s/<[^>]+>//g; $s =~ s/&[a-z#0-9]+;//g; $s =~ s/[^a-z0-9]+/-/g; $s =~ s/^-|-$//g; substr($s, 0, 60) }
 sub enc { my $m = shift; utf8::encode($m); $m =~ s/([^A-Za-z0-9\-_.~])/sprintf('%%%02X', ord $1)/ge; $m }
 my @MON = qw(January February March April May June July August September October November December);
@@ -30,6 +32,7 @@ for my $file (@ARGV) {
   my $url = "$B/$p->{slug}/";
   my $wa = 'https://wa.me/526242261023?text=' . enc($p->{whatsapp} // "Hi! I read your guide \"" . jsn($p->{h1}) . "\" and need help in Cabo.");
   (my $waA = $wa) =~ s/&/&amp;/g;
+  (my $finalP = $final) =~ s{(<a class="cta-big cta-wa" href=")[^"]*}{$1$waA};   # closing banner: this post's own WhatsApp message, not the shell's
   my $bk = $p->{book} ? qq{<a class="btn btn-dark" href="$p->{book}">} . ($p->{book_label} // 'Book online') . qq{</a>} : '';   # optional, e.g. "book": "/book/?service=doctor"
   my $cta = sub { my ($t, $x) = @_; qq{<div class="art-cta"><div><b>$t</b><span>$x</span></div>$bk<a class="btn btn-wa" href="$waA" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us 24/7</a></div>} };
 
@@ -66,7 +69,7 @@ for my $file (@ARGV) {
   </div>
 </article>
 $svc
-$final};
+$finalP};
 
   # head + schema
   my $faqS = @faq ? ',{"@type":"FAQPage","mainEntity":[' . join(',', map { '{"@type":"Question","name":"' . jsn($_->{q}) . '","acceptedAnswer":{"@type":"Answer","text":"' . jsn($_->{a}) . '"}}' } @faq) . ']}' : '';
