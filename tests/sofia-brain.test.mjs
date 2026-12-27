@@ -91,7 +91,7 @@ test('WhatsApp links carry prepared text only, never what the visitor typed', ()
   const secret = 'my passport 123 and fever 39';
   const r = ask('I need medication delivered ' + secret);
   for (const a of r.actions) if (a.href) assert.ok(!decodeURIComponent(a.href).includes('passport'), a.href);
-  assert.equal(B.waUrl('pharmacy', 'en'), 'https://wa.me/526242261023?text=' + encodeURIComponent('Hi PharmacyDoctors! I need pharmacy delivery in Los Cabos. Could you please confirm availability, the total including delivery, and the estimated delivery time?'));
+  assert.equal(B.waUrl('pharmacy', 'en'), 'https://wa.me/526243186477?text=' + encodeURIComponent('Hi PharmacyDoctors! I need pharmacy delivery in Los Cabos. Could you please confirm availability, the total including delivery, and the estimated delivery time?'));
 });
 
 test('aesthetics: reference prices and an evaluation, nothing charged', () => {

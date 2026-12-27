@@ -155,7 +155,7 @@ const WA_PHARMACY = {
   en: 'Hi PharmacyDoctors! I need pharmacy delivery in Los Cabos. Could you please confirm availability, the total including delivery, and the estimated delivery time?',
   es: '¡Hola, PharmacyDoctors! Necesito una entrega de farmacia en Los Cabos. ¿Me podrían confirmar disponibilidad, precio total con envío y tiempo estimado de entrega?',
 };
-const waPharmacy = (lang) => 'https://wa.me/526242261023?text=' + encodeURIComponent(WA_PHARMACY[lang === 'es' ? 'es' : 'en']).replace(/'/g, '%27');
+const waPharmacy = (lang) => 'https://wa.me/526243186477?text=' + encodeURIComponent(WA_PHARMACY[lang === 'es' ? 'es' : 'en']).replace(/'/g, '%27');
 const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-wa"/></svg>';
 function go(c, es) {
   if (c.book.service === 'pharmacy') return `<div class="sp5-gos"><a class="b5 b5-block b5-lg sp5-go" href="${waPharmacy(c.lang)}" target="_blank" rel="noopener" data-ev="pharmacy_whatsapp_click" data-src="pharmacy_page">${WA_SVG}${es ? 'Cotizar por WhatsApp' : 'Get a quote on WhatsApp'}</a>
@@ -188,7 +188,7 @@ export function top(c) {
 ${head}${c.list ? '\n' + listHtml(c.lang, 'inline') : ''}
 <section class="s5 s5-alt bk5-sec" id="${c.book.id}" aria-labelledby="${c.book.id}-h"><div class="w5">
   <h2 id="${c.book.id}-h" class="bk5-h2">${c.book.h2}</h2>
-  <div id="bk-app" data-service="${c.book.service}"${c.area ? ` data-area="${c.area}"` : ''} data-embed><noscript><p>${es ? 'Activa JavaScript para reservar en línea, o escríbenos por' : 'Turn on JavaScript to book online, or message us on'} <a href="https://wa.me/526242261023">WhatsApp</a>.</p></noscript></div>
+  <div id="bk-app" data-service="${c.book.service}"${c.area ? ` data-area="${c.area}"` : ''} data-embed><noscript><p>${es ? 'Activa JavaScript para reservar en línea, o escríbenos por' : 'Turn on JavaScript to book online, or message us on'} <a href="https://wa.me/526243186477">WhatsApp</a>.</p></noscript></div>
   <div class="bk5-more"><h3>${c.altsH}</h3><div class="alt5">${c.alts.map((x) => `<a href="${x[2]}">${x[0]} <b>${x[1]}</b></a>`).join('')}</div></div>
 </div></section>
 <!--/pd5:top-->`;

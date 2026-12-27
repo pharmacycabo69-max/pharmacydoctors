@@ -13,13 +13,13 @@
   var ES = (d.documentElement.lang || '').toLowerCase().indexOf('es') === 0;
   var LANG = ES ? 'es' : 'en';
   function t(en, es) { return ES ? es : en; }
-  var TEL = '+526242261023';
+  var TEL = '+526243186477';
   function ev(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data || {}); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function brain() { return window.pdSofiaBrain; }
   // Same prepared texts as sofia-brain.js, for a tap that comes before the brain has loaded.
   var WA0 = { pharmacy: t('Hi PharmacyDoctors! I need pharmacy delivery in Los Cabos. Could you please confirm availability, the total including delivery, and the estimated delivery time?', '¡Hola, PharmacyDoctors! Necesito una entrega de farmacia en Los Cabos. ¿Me podrían confirmar disponibilidad, precio total con envío y tiempo estimado de entrega?'), team: t('Hi PharmacyDoctors! I have a question.', '¡Hola, PharmacyDoctors! Tengo una pregunta.') };
-  function wa(topic) { return brain() ? brain().waUrl(topic, LANG) : 'https://wa.me/526242261023?text=' + encodeURIComponent(WA0[topic] || WA0.team); }
+  function wa(topic) { return brain() ? brain().waUrl(topic, LANG) : 'https://wa.me/526243186477?text=' + encodeURIComponent(WA0[topic] || WA0.team); }
   // The brain (assets/sofia-brain.js) is not on the critical path: it loads after the page, or when the chat opens.
   var brainP = null;
   function loadBrain() {
@@ -189,7 +189,7 @@
     });
   }
   function answer(r) {
-    if (!r) { bubble(t('Sorry, something went wrong. Please call or WhatsApp us at +52 624 226 1023.', 'Lo siento, algo falló. Llámanos o escríbenos por WhatsApp al +52 624 226 1023.'), 'bot'); return; }
+    if (!r) { bubble(t('Sorry, something went wrong. Please call or WhatsApp us at +52 624 318 6477.', 'Lo siento, algo falló. Llámanos o escríbenos por WhatsApp al +52 624 318 6477.'), 'bot'); return; }
     LANG = r.lang;                         // a clear switch of language carries on
     bubble(r.reply, 'bot'); actions(r.actions);
     ev('sofia_service_selected', { service: r.intent, source: 'text' });

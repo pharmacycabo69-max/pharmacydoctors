@@ -17,7 +17,7 @@ ranking for high-intent searches and leading readers to book (WhatsApp/phone).
 
 ## Hard rules (medical + legal)
 - Only use these business facts (never invent prices, stats, awards, reviews, doctor names, or hospital partnerships):
-  - Phone/WhatsApp +52 624 226 1023, 24/7, English & Spanish. Email cmccompanydental@gmail.com.
+  - Phone/WhatsApp +52 624 318 6477, 24/7, English & Spanish. Email cmccompanydental@gmail.com.
   - Clinic: Francisco I. Madero S/N, Centro, 23450 Cabo San Lucas, B.C.S. (between Vicente Guerrero and Miguel Hidalgo). NEVER mention COFEPRIS or any authorization number.
   - ALL PRICES IN USD, TAX INCLUDED (never write "+ tax"). Doctor: $189 house call (hotel/villa/yacht), $99 at clinic, $59 video consultation. Never promise arrival minutes: write that the arrival time is confirmed when you book and depends on where the guest is staying.
   - IV drips (Rapid Hydration, Hangover Rescue, Myers Cocktail, Immunity Armor, Energy & B12, Performance & Recovery, Beauty Glow): $159 at your door, $129 at the clinic. NAD+ IV $279. Never give doses or ingredient amounts.

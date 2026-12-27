@@ -30,7 +30,7 @@ for my $file (@ARGV) {
   die "$file: page /$p->{slug}/ already exists\n" if -e "$p->{slug}/index.html" && !$p->{overwrite};
   die "$file: image $p->{image} not found\n" unless -f substr($p->{image}, 1);
   my $url = "$B/$p->{slug}/";
-  my $wa = 'https://wa.me/526242261023?text=' . enc($p->{whatsapp} // "Hi! I read your guide \"" . jsn($p->{h1}) . "\" and need help in Cabo.");
+  my $wa = 'https://wa.me/526243186477?text=' . enc($p->{whatsapp} // "Hi! I read your guide \"" . jsn($p->{h1}) . "\" and need help in Cabo.");
   (my $waA = $wa) =~ s/&/&amp;/g;
   (my $finalP = $final) =~ s{(<a class="cta-big cta-wa" href=")[^"]*}{$1$waA};   # closing banner: this post's own WhatsApp message, not the shell's
   my $bk = $p->{book} ? qq{<a class="btn btn-dark" href="$p->{book}">} . ($p->{book_label} // 'Book online') . qq{</a>} : '';   # optional, e.g. "book": "/book/?service=doctor"
