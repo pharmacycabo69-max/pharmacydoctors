@@ -14,7 +14,7 @@ const block = (c) => `<!--pd5:book-->
 <section class="art-book5" id="book" aria-labelledby="book-h">
   <h2 id="book-h" class="bk5-h2">${c.h2}</h2>
   <p class="bk5-lead">${c.price[0]} USD, ${c.price[1].replace(/^USD, /, '')}</p>
-  <div id="bk-app" data-service="${c.service}" data-embed><noscript><p>Turn on JavaScript to book online, or message us on <a href="https://wa.me/526242261023">WhatsApp</a>.</p></noscript></div>
+  <div id="bk-app" data-service="${c.service}" data-embed><noscript><p>Turn on JavaScript to book online, or message us on <a href="https://wa.me/526243186477">WhatsApp</a>.</p></noscript></div>
 </section>
 <!--/pd5:book-->`;
 

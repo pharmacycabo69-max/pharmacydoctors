@@ -1,7 +1,7 @@
 /* Turns the old Elementor contact forms (which posted to WordPress, now gone)
    into WhatsApp forms: on submit, the filled fields open a prefilled WhatsApp chat. */
 (function () {
-  var WA = '526242261023';
+  var WA = '526243186477';
   function labelFor(form, el) {
     var l = el.id && form.querySelector('label[for="' + el.id + '"]');
     var wrap = !l && el.closest('label');

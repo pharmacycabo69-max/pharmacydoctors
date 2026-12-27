@@ -10,7 +10,7 @@
    The 4-step wizard it replaces is kept as assets/booking-v3-legacy.js for rollback. */
 (function () {
   'use strict';
-  var WA = '526242261023';
+  var WA = '526243186477';
   var ES = (document.documentElement.lang || '').toLowerCase().indexOf('es') === 0;
   function t(en, es) { return ES ? es : en; }
   var BOOK_PATH = ES ? '/es/reservar/' : '/book/';
@@ -802,7 +802,7 @@
       + '<h2>' + (pharm ? t('We\'ll send your quote by WhatsApp.', 'Te enviaremos la cotización por WhatsApp.') : t('We\'ll confirm your visit time by WhatsApp.', 'Confirmaremos la hora de tu visita por WhatsApp.')) + '</h2>'
       + detailRows(v, [[t('Status', 'Estado'), pharm ? t('Our team checks stock, price and delivery time', 'El equipo revisa existencias, precio y hora de entrega') : t('Waiting for our team to confirm', 'Pendiente de confirmación del equipo')], [t('Payment', 'Pago'), payError ? t('We could not open the card checkout. Nothing was charged; we will send you a secure payment link.', 'No pudimos abrir el pago con tarjeta. No se cobró nada; te enviaremos un enlace de pago seguro.') : t('Nothing charged now', 'No se cobró nada')], [t('Reference', 'Folio'), '<b>' + esc(snap.ref) + '</b>']])
       + statusList([[1, t('Request received', 'Solicitud recibida')], [0, pharm ? t('Quote: on its way', 'Cotización: en camino') : t('Time: our team confirms it', 'Horario: lo confirma el equipo')], [0, t('Payment: nothing charged yet', 'Pago: aún sin cobro')]])
-      + '<p class="fine5">' + t('Questions? Call', '¿Dudas? Llama al') + ' <a href="tel:+526242261023">+52 624 226 1023</a> (24/7). ' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</p>');
+      + '<p class="fine5">' + t('Questions? Call', '¿Dudas? Llama al') + ' <a href="tel:+526243186477">+52 624 318 6477</a> (24/7). ' + t('In a life-threatening emergency call 911.', 'En una emergencia que ponga en riesgo la vida llama al 911.') + '</p>');
     $('.bk5-done', root).insertBefore(actions(t('Hi! I just sent a request on your website. Reference: ', '¡Hola! Acabo de enviar una solicitud en su sitio. Folio: ') + snap.ref), $('.fine5', root));
   }
   // Coming back from Stripe proves nothing: "paid" only once the server has checked the session with Stripe.

@@ -11,7 +11,7 @@
    Tests: tests/sofia-brain.test.mjs */
 (function (root) {
   'use strict';
-  var WA = '526242261023', PHONE = '+526242261023', PHONE_TXT = '+52 624 226 1023';
+  var WA = '526243186477', PHONE = '+526243186477', PHONE_TXT = '+52 624 318 6477';
   var MAPS = 'https://www.google.com/maps/search/?api=1&query=Francisco+I.+Madero%2C+Centro%2C+23450+Cabo+San+Lucas%2C+B.C.S.';
   // Prices in USD, tax included: the same figures as /prices/, assets/booking.js and api/_lib/catalog.mjs.
   var P = { doctor: 189, clinic: 99, video: 59, iv: 159, ivClinic: 129, group: 119, groupMin: 6, nad: 279, freeDelivery: 99,
