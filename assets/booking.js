@@ -463,7 +463,7 @@
     if (S.svc === 'doctor') {
       editBox.appendChild(radioGroup('mode', t('Where', 'Dónde'), [
         ['door', t('At your hotel, villa or home', 'En tu hotel, villa o casa'), t('English-speaking doctor comes to you', 'Un doctor bilingüe va a tu ubicación'), '$189'],
-        ['clinic', t('At our downtown clinic', 'En nuestra clínica del centro'), t('Open 9 AM–11 PM', 'Abierta de 9:00 a 23:00'), '$99'],
+        ['clinic', t('At our downtown clinic', 'En nuestra clínica del centro'), t('Cabo Walk-In Clinic · 9 AM–11 PM', 'Cabo Walk-In Clinic · 9:00 a 23:00'), '$99'],
         ['video', t('Video consultation', 'Videoconsulta'), t('From anywhere', 'Desde donde estés'), '$59']
       ], S.mode, function (v) { S.mode = v; changed(); }));
     }
@@ -485,7 +485,7 @@
     if (S.svc === 'iv') {
       ivBox.appendChild(radioGroup('where', t('Where', 'Dónde'), [
         ['door', t('Hotel or villa', 'Hotel o villa'), t('6 or more IVs at one address: $119 each', '6 sueros o más en un domicilio: $119 c/u'), '$159'],
-        ['clinic', t('Our clinic', 'Nuestra clínica'), t('Downtown Cabo San Lucas', 'Centro de Cabo San Lucas'), '$129']
+        ['clinic', t('Our clinic', 'Nuestra clínica'), t('Cabo Walk-In Clinic · downtown Cabo San Lucas', 'Cabo Walk-In Clinic · centro de Cabo San Lucas'), '$129']
       ], S.where, function (v) { S.where = v; changed(); }));
       var all = S.moreIv || !ivCount();
       var fs = el('fieldset', { class: 'bk5-rg bk5-drips' }); fs.appendChild(el('legend', {}, all ? t('Choose IV drips · one per guest', 'Elige los sueros · uno por persona') : t('Your IV drips · one per guest', 'Tus sueros · uno por persona')));

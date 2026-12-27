@@ -12,7 +12,9 @@
 (function (root) {
   'use strict';
   var WA = '526243186477', PHONE = '+526243186477', PHONE_TXT = '+52 624 318 6477';
-  var MAPS = 'https://www.google.com/maps/search/?api=1&query=Francisco+I.+Madero%2C+Centro%2C+23450+Cabo+San+Lucas%2C+B.C.S.';
+  // V9: the clinic is Cabo Walk-In Clinic (same owner, its own site and Maps place). Directions go to that place.
+  var MAPS = 'https://www.google.com/maps/search/?api=1&query=Cabo+Walk-In+Clinic&query_place_id=ChIJJxfywoZLr4YR04qw_ptwW-A';
+  var CWC = 'https://www.cabowalkinclinic.com/?utm_source=pharmacydoctors&utm_medium=referral&utm_campaign=sofia';
   // Prices in USD, tax included: the same figures as /prices/, assets/booking.js and api/_lib/catalog.mjs.
   var P = { doctor: 189, clinic: 99, video: 59, iv: 159, ivClinic: 129, group: 119, groupMin: 6, nad: 279, freeDelivery: 99,
     lips: 600, botox: 550, botoxSmall: 170, rejuv: 300, pn: 350, cosmelan: 1500 };
@@ -68,7 +70,7 @@
     aesthetic: /\b(aesthetic\w*|esthetic\w*|estetic\w*|cosmetic\w*|cosmetica|fillers?|relleno\w*|lips?|labios?|botox|botulin\w*|cosmelan|brighten\w*|aclaramiento|manchas?|melasma|rejuven\w*|polynucleotides?|polinucleotidos?|wrinkles?|arrugas?)\b/,
     nad: /\bnad\b|nad\+/,
     group: /\b(group|groups|grupo|grupos|bachelor\w*|bachelorette|wedding|weddings|boda|bodas|despedida|party of|friends|amigos|amigas|retreat|corporate)\b/.source,
-    pharmacy: /\b(pharmac\w*|farmacia\w*|medications?|medicines?|medicamentos?|medicinas?|meds|prescriptions?|receta\w*|pills?|pastillas?|tablets?|refill|drugstore|deliver\w*|entrega\w*)\b/,
+    pharmacy: /\b(pharmac\w*|farmacia\w*|medications?|medicines?|medicamentos?|medicinas?|meds|prescriptions?|receta\w*|pills?|pastillas?|tablets?|refill|drugstore|deliver\w*|entrega\w*|catalog\w*|catalogo|in stock|stock|existencias?|ibuprofen\w*|paracetamol|acetaminophen|tylenol|advil|aspirin\w*|aspirina|dramamine|pepto\w*|imodium|loperamid\w*|electrolyt\w*|electrolit\w*|oral rehydration|rehydration salts|sunscreen|bloqueador|aloe|antihistamin\w*|benadryl|loratadin\w*|claritin|antiacid\w*|antacid\w*)\b/,
     video: /\b(video|videoconsult\w*|videollamada|telemedicine|telemedicina|online (consult\w*|doctor)|virtual (visit|consult\w*))\b/,
     nurse: /\b(nurse|enfermer[oa]s?|wound care|curaciones?|injections?|inyecciones?)\b/,
     imaging: /\b(x-?rays?|rayos ?x|radiograf\w*|imaging)\b/,
@@ -96,6 +98,10 @@
   }
   function treatment(s) { for (var i = 0; i < AES_T.length; i++) if (AES_T[i][1].test(s)) return AES_T[i][0]; return ''; }
   function drip(s) { for (var i = 0; i < DRIP.length; i++) if (DRIP[i][1].test(s)) return DRIP[i][0]; return ''; }
+  var SYM = [['stomach', /\b(food poisoning|stomach\w*|diarrh\w*|vomit\w*|nause\w*|montezuma\w*|diarrea|estomago|intoxicaci\w*|nausea\w*|vomito\w*)\b/],
+    ['sun', /\b(sunburn\w*|sun ?poisoning|sun ?stroke|heat ?exhaustion|quemadur\w* (de|por el) sol|insolacion|golpe de calor)\b/],
+    ['cold', /\b(fever|flu|cold|cough\w*|sore throat|sinus\w*|fiebre|gripe|tos|dolor de garganta|resfriad\w*|sinusitis)\b/]];
+  function symptom(s) { for (var i = 0; i < SYM.length; i++) if (SYM[i][1].test(s)) return SYM[i][0]; return ''; }
 
   function classify(msg) {
     var s = clean(msg);
@@ -115,6 +121,9 @@
     if (R.location.test(s)) return { intent: 'location' };
     if (R.nurse.test(s)) return { intent: 'nurse' };
     if (R.imaging.test(s)) return { intent: 'imaging' };
+    // V8: a common traveler symptom (not an explicit IV or clinic request) gets the doctor first, then IV and pharmacy.
+    var sy = symptom(s);
+    if (sy && !/\b(iv|ivs|drips?|suero\w*|sueroterapia|infusion\w*|clinic|clinica)\b/.test(s)) return { intent: 'symptom', sym: sy, child: /\b(son|daughter|child|children|kid|kids|baby|toddler|infant|nino|nina|ninos|hijo|hija|hijos|bebe)\b/.test(s) };
     if (iv) return { intent: 'iv', drip: drip(s) };
     if (doc) return { intent: 'doctor', clinic: /\b(clinic|clinica|walk-?in|en la clinica)\b/.test(s) };
     if (R.payment.test(s)) return { intent: 'payment' };
@@ -137,6 +146,7 @@
     function act(o) { r.actions.push(o); }
     var WA_TEAM = { action: 'open_whatsapp', topic: 'team', href: waUrl('team', L), label: t('WhatsApp our team', 'WhatsApp al equipo') };
     var CALL = { action: 'call', href: 'tel:' + PHONE, label: t('Call now', 'Llamar ahora') };
+    var PHARM_LIST = (L === 'es' ? '/es/farmacia-a-domicilio-cabo/' : '/pharmacy-delivery-cabo-san-lucas/') + '#list';
     switch (c.intent) {
       case 'emergency':   // O. No booking or payment buttons here.
         r.reply = t('If this is a life-threatening emergency, call 911 now. For urgent care that is not life-threatening, call our team.', 'Si es una emergencia que pone en riesgo la vida, llama al 911 ahora. Para atención urgente que no pone en riesgo la vida, llama a nuestro equipo.');
@@ -177,9 +187,12 @@
         break;
       case 'pharmacy':    // D.
         r.reply = t('We can help arrange pharmacy delivery to your hotel or villa. Our team will confirm availability, the total and delivery time before payment. Free delivery on orders over $' + P.freeDelivery + ' USD.', 'Podemos llevar tu pedido de farmacia a tu hotel o villa. El equipo confirma disponibilidad, el total y el tiempo de entrega antes del pago. Envío gratis en pedidos de más de $' + P.freeDelivery + ' USD.');
+        // V9: one product source. The catalog shows reference prices; I never say an item is in stock.
+        r.reply += t(' Our full catalog shows reference prices; stock is confirmed by our team, and prescription medicines are only dispensed with a prescription.', ' El catálogo completo muestra precios de referencia; el equipo confirma existencias, y los medicamentos con receta solo se entregan con receta.');
         act({ action: 'open_whatsapp', topic: 'pharmacy', href: waUrl('pharmacy', L), label: t('Request on WhatsApp', 'Pedir por WhatsApp'), primary: true });
         act({ action: 'open_booking', service: 'pharmacy', form: true, label: t('Send a list online', 'Enviar una lista en línea') });
-        act({ action: 'open_link', href: (L === 'es' ? '/es/farmacia-a-domicilio-cabo/' : '/pharmacy-delivery-cabo-san-lucas/') + '#list', label: t('Search the pharmacy list', 'Buscar en la lista de farmacia') });
+        act({ action: 'open_link', href: '/tienda/', label: t('Browse the full catalog', 'Ver el catálogo completo') });
+        act({ action: 'open_link', href: (L === 'es' ? '/es/farmacia-a-domicilio-cabo/' : '/pharmacy-delivery-cabo-san-lucas/') + '#list', label: t('Traveler essentials list', 'Lista para viajeros') });
         break;
       case 'insurance':   // K.
         r.reply = t('We accept international travel and medical insurance from the US and Canada, subject to verifying your policy and coverage. You receive an itemized invoice in English for your claim.', 'Aceptamos seguros internacionales de viaje y gastos médicos de EE. UU. y Canadá, sujetos a verificar tu póliza y cobertura. Te damos una factura detallada en inglés para tu reclamo.');
@@ -190,8 +203,9 @@
         act({ action: 'open_link', href: '/refund-policy/', label: t('Refund policy', 'Política de reembolso'), primary: true }); act(WA_TEAM);
         break;
       case 'location':    // H.
-        r.reply = t('Our clinic is at Francisco I. Madero, Centro, Cabo San Lucas, open 9 AM–11 PM. A clinic visit is $' + P.clinic + ' USD.', 'Nuestra clínica está en Francisco I. Madero, Centro, Cabo San Lucas, abierta de 9:00 a 23:00. La consulta en clínica cuesta $' + P.clinic + ' USD.');
+        r.reply = t('Our clinic is Cabo Walk-In Clinic, at Francisco I. Madero S/N, Centro, Cabo San Lucas (between Vicente Guerrero and Miguel Hidalgo), open 9 AM–11 PM. A doctor visit there is $' + P.clinic + ' USD and an IV drip $' + P.ivClinic + ' USD, tax included.', 'Nuestra clínica es Cabo Walk-In Clinic, en Francisco I. Madero S/N, Centro, Cabo San Lucas (entre Vicente Guerrero y Miguel Hidalgo), abierta de 9:00 a 23:00. La consulta ahí cuesta $' + P.clinic + ' USD y un suero $' + P.ivClinic + ' USD, IVA incluido.');
         act({ action: 'open_link', href: MAPS, external: true, label: t('Directions', 'Cómo llegar'), primary: true }); act({ action: 'open_booking', service: 'doctor', where: 'clinic', label: t('Book a clinic visit', 'Reservar en clínica') });
+        act({ action: 'open_link', href: CWC, external: true, label: t('Clinic website', 'Sitio de la clínica') });
         break;
       case 'nurse':
         r.reply = t('A private nurse can visit your villa or hotel for wound care, injections or monitoring. We send you a quote first; nothing is charged online.', 'Una enfermera privada puede ir a tu villa u hotel para curaciones, inyecciones o monitoreo. Primero te enviamos una cotización; no se cobra nada en línea.');
@@ -213,13 +227,28 @@
           : t('An English-speaking doctor can visit your hotel or villa for $' + P.doctor + ' USD, tax included. You can request the next available visit or choose a preferred time.', 'Un doctor puede ir a tu hotel o villa por $' + P.doctor + ' USD, IVA incluido. Puedes pedir la primera disponibilidad o elegir un horario.');
         act({ action: 'open_booking', service: 'doctor', where: c.clinic ? 'clinic' : 'door', label: t('Book Now', 'Reservar'), primary: true });
         act({ action: 'open_whatsapp', topic: 'doctor', href: waUrl('doctor', L), label: t('Ask on WhatsApp', 'Preguntar por WhatsApp') });
+        act({ action: 'open_link', href: PHARM_LIST, label: t('Medicine delivered to you', 'Medicinas a tu puerta') });
         break;
+      case 'symptom': {   // V8: doctor first; IV and pharmacy as the next step, never as a diagnosis.
+        var ivFor = c.sym === 'cold' ? 'immunity-armor' : 'rapid-hydration';
+        r.reply = t('Sorry you’re not feeling well. A doctor can see you at your hotel or villa for $' + P.doctor + ' USD (or $' + P.clinic + ' at our clinic), tax included, and prescribe treatment if you need it; we deliver the medicine to you.',
+          'Lamento que te sientas mal. Un doctor puede verte en tu hotel o villa por $' + P.doctor + ' USD (o $' + P.clinic + ' en la clínica), IVA incluido, y recetarte tratamiento si lo necesitas; te llevamos las medicinas.');
+        if (c.child) ivFor = '';   // no IV suggestion for a child: the doctor decides
+        if (c.sym === 'stomach' && ivFor) r.reply += t(' If you are dehydrated, the doctor may suggest an IV for fluids (Rapid Hydration, $' + P.iv + ').', ' Si estás deshidratado/a, el doctor puede sugerir un suero (Rapid Hydration, $' + P.iv + ').');
+        if (c.sym === 'sun' && ivFor) r.reply += t(' After too much sun or heat, the Rapid Hydration IV ($' + P.iv + ') replaces fluids, and we deliver aloe and after-sun care.', ' Tras mucho sol o calor, el suero Rapid Hydration ($' + P.iv + ') repone líquidos, y te llevamos aloe y productos para después del sol.');
+        if (c.sym === 'cold' && ivFor) r.reply += t(' The doctor checks you first; the Immunity Armor IV ($' + P.iv + ') is an option once you are assessed.', ' El doctor te revisa primero; el suero Immunity Armor ($' + P.iv + ') es una opción después de la valoración.');
+        r.reply += t(' If it is severe (trouble breathing, confusion, blood, or a very high fever in a child), call 911.', ' Si es grave (dificultad para respirar, confusión, sangrado o fiebre muy alta en un niño), llama al 911.');
+        r.sym = c.sym;
+        act({ action: 'open_booking', service: 'doctor', where: 'door', label: t('Book a doctor', 'Reservar doctor'), primary: true });
+        if (ivFor) act({ action: 'open_booking', service: 'iv', drip: ivFor, where: 'door', label: t('Book ', 'Reservar ') + DRIP_NAMES[ivFor] });
+        act({ action: 'open_link', href: PHARM_LIST, label: t('Pharmacy delivery', 'Farmacia a domicilio') });
+        break; }
       case 'payment':     // L.
         r.reply = t('Prices are in USD, tax included, and we take cards. Doctor visits and IV drips booked online are paid when you book through secure Stripe checkout; pharmacy orders are quoted before you pay.', 'Los precios son en USD, IVA incluido, y aceptamos tarjetas. Las consultas y los sueros que reservas en línea se pagan al reservar con pago seguro de Stripe; los pedidos de farmacia se cotizan antes de pagar.');
         act({ action: 'menu', label: t('Book a service', 'Reservar un servicio'), primary: true }); act(WA_TEAM);
         break;
       case 'hours':       // I.
-        r.reply = t('Our clinic is open 9 AM–11 PM. You can send a request any time by WhatsApp or phone, and our team confirms the visit time with you.', 'La clínica abre de 9:00 a 23:00. Puedes enviar una solicitud a cualquier hora por WhatsApp o teléfono y el equipo te confirma el horario.');
+        r.reply = t('Our clinic, Cabo Walk-In Clinic in downtown Cabo San Lucas, is open 9 AM–11 PM. You can send a request any time by WhatsApp or phone, and our team confirms the visit time with you.', 'Nuestra clínica, Cabo Walk-In Clinic en el centro de Cabo San Lucas, abre de 9:00 a 23:00. Puedes enviar una solicitud a cualquier hora por WhatsApp o teléfono y el equipo te confirma el horario.');
         act(WA_TEAM); act(CALL);
         break;
       case 'coverage':    // J.
@@ -242,6 +271,12 @@
       default:            // P.
         r.reply = t('I’m not sure I understood. I can help you book a doctor, IV therapy, pharmacy delivery or aesthetic treatments — or our team can help you directly.', 'No estoy segura de haber entendido. Puedo ayudarte a reservar un doctor, sueros, farmacia a domicilio o tratamientos estéticos, o nuestro equipo puede ayudarte directamente.');
         act({ action: 'menu', label: t('Back to menu', 'Volver al menú'), primary: true }); act(WA_TEAM);
+    }
+    // V8: the place the guest chose on the site ("Staying at…"), only its name; never a room or health detail.
+    var stay = String(opts.stay || '').replace(/[<>]/g, '').slice(0, 80).trim();
+    if (stay && (c.intent === 'symptom' || c.intent === 'pharmacy' || c.intent === 'iv' || (c.intent === 'doctor' && !c.clinic))) {
+      r.reply += t(' We come to you at ' + stay + '.', ' Vamos a ' + stay + '.');
+      r.stay = stay;
     }
     return r;
   }
