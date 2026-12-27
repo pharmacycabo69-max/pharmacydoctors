@@ -19,7 +19,7 @@
 - Doctor visits and IV drips are paid online when booking (card, Stripe). Pharmacy orders are quoted first and nothing is charged online.
 - Licensed Mexican doctors (cédula profesional) and licensed nurses, English and Spanish.
 - In a life-threatening emergency, call 911.
-- Phone and WhatsApp: +52 624 226 1023
+- Phone and WhatsApp: +52 624 318 6477. Emergencies and complaints: +52 624 226 1023.
 
 ## Main pages
 - [Home](https://www.pharmacydoctors.com/)

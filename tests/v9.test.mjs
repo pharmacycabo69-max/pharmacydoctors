@@ -141,3 +141,10 @@ test('Sofía: one price source (the server’s catalog), clinic named with its o
   const h = b.reply('are you open 24/7?', {});
   assert.doesNotMatch(h.reply, /24\/7|24 hours/); assert.match(h.reply, /9 AM–11 PM/);
 });
+
+test('phones (main #22): 318 6477 is the main line, 226 1023 only for emergencies/complaints and as the clinic’s own number', () => {
+  assert.match(read('llms.txt'), /Phone and WhatsApp: \+52 624 318 6477\. Emergencies and complaints: \+52 624 226 1023\./);
+  assert.match(read('assets/sofia-brain.js'), /PHONE_TXT = '\+52 624 318 6477'/);
+  // main's own address link on /contact/ stays; only a Maps listing the owner does not control is removed
+  assert.match(read('contact/index.html'), /"hasMap":"https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Francisco\+I\.\+Madero/);
+});

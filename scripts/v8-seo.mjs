@@ -41,7 +41,7 @@ function block(s, name, html, anchor, page) {
 // ---- 2. structured data ----
 const HOURS_OLD = '"opens":"00:00","closes":"23:59"}';
 const HOURS_NEW = '"opens":"09:00","closes":"23:00"}';
-const CONTACT = ',"contactPoint":{"@type":"ContactPoint","contactType":"customer service","telephone":"+52 624 226 1023","availableLanguage":["en","es"],"hoursAvailable":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"00:00","closes":"23:59"}}';
+const CONTACT = ',"contactPoint":{"@type":"ContactPoint","contactType":"customer service","telephone":"+52 624 318 6477","availableLanguage":["en","es"],"hoursAvailable":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"00:00","closes":"23:59"}}';
 function schema(s) {
   if (!s.includes('"contactPoint"')) s = s.replace(HOURS_OLD, () => HOURS_NEW + CONTACT);
   s = s.replace(/(\{"@type":"Offer","name":"Doctor consultation at our downtown clinic"[^}]*"url":")[^"]*"/g, `$1${B}/walk-in-clinic-cabo-san-lucas/"`);
@@ -62,7 +62,7 @@ function commercial(s, slug) {
   s = s.replace(`"position":2,"name":"Blog","item":"${B}/category/blog/"`, `"position":2,"name":"Doctors & Nurses","item":"${B}/home-doctor-cabo-san-lucas/"`);
   s = s.replace('<a href="/">Home</a> &rsaquo; <a href="/category/blog/">Blog</a> &rsaquo;', '<a href="/">Home</a> &rsaquo; <a href="/home-doctor-cabo-san-lucas/">Doctors &amp; Nurses</a> &rsaquo;');
   if (c && !s.includes(`${B}/${slug}/#service"`)) {
-    const node = { '@type': 'Service', '@id': `${B}/${slug}/#service`, name: c.name, serviceType: c.serviceType, url: `${B}/${slug}/`, areaServed: ['Cabo San Lucas', 'San José del Cabo', 'Los Cabos'], provider: { '@type': ['MedicalBusiness', 'LocalBusiness'], '@id': `${B}/#business`, name: 'Pharmacy & Doctors Cabo', telephone: '+52 624 226 1023', url: `${B}/`, address: { '@type': 'PostalAddress', streetAddress: 'Francisco I. Madero, Centro', addressLocality: 'Cabo San Lucas', addressRegion: 'Baja California Sur', postalCode: '23450', addressCountry: 'MX' } }, offers: c.offers };
+    const node = { '@type': 'Service', '@id': `${B}/${slug}/#service`, name: c.name, serviceType: c.serviceType, url: `${B}/${slug}/`, areaServed: ['Cabo San Lucas', 'San José del Cabo', 'Los Cabos'], provider: { '@type': ['MedicalBusiness', 'LocalBusiness'], '@id': `${B}/#business`, name: 'Pharmacy & Doctors Cabo', telephone: '+52 624 318 6477', url: `${B}/`, address: { '@type': 'PostalAddress', streetAddress: 'Francisco I. Madero, Centro', addressLocality: 'Cabo San Lucas', addressRegion: 'Baja California Sur', postalCode: '23450', addressCountry: 'MX' } }, offers: c.offers };
     s = once(s, ',{"@type":"BreadcrumbList"', `,${JSON.stringify(node)},{"@type":"BreadcrumbList"`, slug);
   }
   return s;

@@ -241,3 +241,12 @@ No se hizo ningún cobro real ni se envió ninguna solicitud real al equipo.
 | 7 | <ul><li>Cobertura e indexación de las 10 páginas con el módulo de clínica</li><li>Que no aparezcan errores de datos estructurados</li><li>Que `/tienda/` siga fuera del índice</li><li>Eventos `clinic_module_click`, `catalog_open` y `ai_referral` en tiempo real</li></ul> | GSC (requiere iniciar sesión), GA4 (requiere acceso) |
 | 14 | <ul><li>Impresiones y posición de walk-in, urgent care, NAD+, despedidas y las páginas en español, frente a `KEYWORD_MATRIX_before.csv`</li><li>Clics hacia cabowalkinclinic.com (`utm_campaign=clinic_module`)</li><li>Reservas en clínica</li></ul> | GSC, GA4, analítica de CWC |
 | 28 (≈ 5-ene-2027 para la ventana actual) | <ul><li>Comparar clics, impresiones y CTR por página contra la línea base del 18-dic</li><li>Primera medición manual de las 22 preguntas de control</li><li>Decidir si se tocan títulos y H1 (hasta entonces, congelados)</li></ul> | GSC, ventanas privadas de cada asistente |
+
+## 17. Fusión con el cambio de teléfonos de main (#22, 26-dic, 18:31)
+
+Antes de publicar entró en `main` el commit 3de47db: el teléfono principal pasa a ser el **+52 624 318 6477** y el **+52 624 226 1023** queda para emergencias y quejas. Se fusionó en esta rama y los choques se resolvieron a favor de main:
+
+- **Sofía:** usa el 318 6477.
+- **`llms.txt`:** «Phone and WhatsApp: 318 6477. Emergencies and complaints: 226 1023».
+- **Contacto:** recupera el `hasMap` propio de main, que es el enlace a la dirección. El generador V8 ahora solo elimina un `hasMap` cuando apunta a la ficha ajena.
+- **Módulo de Cabo Walk-In Clinic:** sigue mostrando el **226 1023**, porque es el número que publica cabowalkinclinic.com como teléfono de la clínica. Si el dueño prefiere el 318 6477 también ahí, es un cambio de una línea en `scripts/v9-growth.mjs` (`CLINIC.phone` y `CLINIC.tel`).

@@ -7,8 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.cwd();
-const WA = '526242261023';
-const TEL = '+526242261023';
+const WA = '526243186477';
+const TEL = '+526243186477';
 
 const I = {
   steth: '<path d="M6 3v6a5 5 0 0010 0V3M11 14v2a5 5 0 0010 0v-2"/><circle cx="21" cy="12" r="2"/>',
@@ -95,7 +95,7 @@ function drawer(L, cur, langHref) {
     <p class="m5-title" role="heading" aria-level="2">${esc(t.explore)}</p>
     <div class="m5-cta"><a class="b5 b5-navy" href="tel:${TEL}">${svg('tel')}${t.call}</a><a class="b5" href="${wa(L)}" target="_blank" rel="noopener">${WA_SVG}WhatsApp</a></div>
     <nav aria-label="${t.menu}"><ul class="m5-list">${items}</ul></nav>
-    <p class="m5-foot">+52 624 226 1023 · ${t.hours.join(' · ')}<br>${t.emergency}</p>
+    <p class="m5-foot">+52 624 318 6477 · ${t.hours.join(' · ')}<br>${t.emergency}</p>
   </div>
 </div>`;
 }
@@ -109,11 +109,11 @@ function footer(L) {
   return `<footer class="f5r"><div class="w5">
   <div class="f5r-grid">
     <div>${logo(L)}<p>${esc(t.foot)}</p>
-      <address><a href="https://www.google.com/maps/search/?api=1&amp;query=Francisco+I.+Madero%2C+Centro%2C+23450+Cabo+San+Lucas%2C+B.C.S." target="_blank" rel="noopener">${esc(t.addr)}</a><a href="tel:${TEL}">+52 624 226 1023</a><span>${t.hours.join(' · ')}</span></address></div>
+      <address><a href="https://www.google.com/maps/search/?api=1&amp;query=Francisco+I.+Madero%2C+Centro%2C+23450+Cabo+San+Lucas%2C+B.C.S." target="_blank" rel="noopener">${esc(t.addr)}</a><a href="tel:${TEL}">+52 624 318 6477</a><span>${t.hours.join(' · ')}</span></address></div>
     ${t.fcols.map(([title, idx]) => col(title, idx)).join('\n    ')}
   </div>
   <div class="f5r-grid" style="margin-top:22px">${col(M[5][1], 5)}<div><h3>${esc(t.company[0])}</h3><ul>${t.company[1].map((x) => `<li><a href="${x[1]}">${esc(x[0])}</a></li>`).join('')}</ul></div></div>
-  <div class="f5r-bot"><span>&copy; 2026 Pharmacy &amp; Doctors Cabo &middot; PharmacyDoctors.com</span><span>${esc(t.emergency)}</span></div>
+  <div class="f5r-bot"><span>&copy; 2026 Pharmacy &amp; Doctors Cabo &middot; PharmacyDoctors.com</span><span>${esc(t.emergency)}</span><span>${L === 'es' ? 'Emergencias y quejas' : 'Emergencies and complaints'}: <a href="tel:+526242261023">+52 624 226 1023</a></span></div>
 </div></footer>`;
 }
 

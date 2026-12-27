@@ -16,7 +16,7 @@
   var ES = (html.lang || '').toLowerCase().indexOf('es') === 0;
   function t(en, es) { return ES ? es : en; }
   // The one WhatsApp / phone line (same as the header, the bar and Sofia).
-  var WA = '526242261023', TEL = '+526242261023';
+  var WA = '526243186477', TEL = '+526243186477';
   var BOOK = ES ? '/es/reservar/' : '/book/';
   function wa(text) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); }
   function ev(name, data) { if (typeof window.gtag === 'function') window.gtag('event', name, data || {}); }
@@ -303,7 +303,7 @@
       loading = [];
       var s = d.createElement('script'); s.src = '/assets/booking.js'; s.async = true;
       s.onload = function () { var q = loading; loading = null; q.forEach(function (f) { f(); }); };
-      s.onerror = function () { loading = null; bodyEl.innerHTML = '<p class="bx5-lead">' + t('We could not load the booking form. Please call or message us: ', 'No pudimos cargar el formulario. Llámanos o escríbenos: ') + '<a href="tel:' + TEL + '">+52 624 226 1023</a></p>'; };
+      s.onerror = function () { loading = null; bodyEl.innerHTML = '<p class="bx5-lead">' + t('We could not load the booking form. Please call or message us: ', 'No pudimos cargar el formulario. Llámanos o escríbenos: ') + '<a href="tel:' + TEL + '">+52 624 318 6477</a></p>'; };
       d.head.appendChild(s);
     }
     loading.push(cb);

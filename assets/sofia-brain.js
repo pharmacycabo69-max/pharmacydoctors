@@ -11,7 +11,7 @@
    Tests: tests/sofia-brain.test.mjs */
 (function (root) {
   'use strict';
-  var WA = '526242261023', PHONE = '+526242261023', PHONE_TXT = '+52 624 226 1023';
+  var WA = '526243186477', PHONE = '+526243186477', PHONE_TXT = '+52 624 318 6477';
   // V9: the clinic is Cabo Walk-In Clinic (same owner, its own site and Maps place). Directions go to that place.
   var MAPS = 'https://www.google.com/maps/search/?api=1&query=Cabo+Walk-In+Clinic&query_place_id=ChIJJxfywoZLr4YR04qw_ptwW-A';
   var CWC = 'https://www.cabowalkinclinic.com/?utm_source=pharmacydoctors&utm_medium=referral&utm_campaign=sofia';

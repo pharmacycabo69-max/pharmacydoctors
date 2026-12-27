@@ -15,7 +15,7 @@
   var TIP_PCTS = [0, 10, 15, 20];
   var tipSel = { pct: 15, other: '' };
   var SENDER_NAME = 'Pharmacy & Doctors Cabo – Bookings';
-  var WA = '526242261023';
+  var WA = '526243186477';
   var ES = (document.documentElement.lang || '').toLowerCase().indexOf('es') === 0;
   function t(en, es) { return ES ? es : en; }
 
@@ -619,7 +619,7 @@
         + '<p>' + (ok ? t('Your reference is', 'Tu folio es') + ' <b>' + esc(orderId) + '</b>.' : t('We could not send it from your browser. Nothing was charged and your details are still here: try again, or send the same request on WhatsApp.', 'No pudimos enviarla desde tu navegador. No se cobró nada y tus datos siguen aquí: intenta de nuevo o envía la misma solicitud por WhatsApp.')) + '</p>'
         + (ok && payError ? '<p class="bk-fine">' + t('We could not open the card checkout right now. Nothing was charged; we will send you a secure payment link.', 'No pudimos abrir el pago con tarjeta en este momento. No se cobró nada; te enviaremos un enlace de pago seguro.') + '</p>' : '')
         + (ok ? statusList([[1, t('Request received', 'Solicitud recibida')], [0, t('Time: our team confirms it', 'Horario: lo confirma nuestro equipo')], [0, t('Payment: nothing charged yet', 'Pago: aún no se cobra nada')]]) + '<div class="bk-next-steps"><b>' + t('What happens next', 'Qué sigue') + '</b><ol><li>' + steps.join('</li><li>') + '</li></ol></div>' : '')
-        + '<div class="bk-retry"></div><p class="bk-fine">' + t('Questions? Call', '¿Dudas? Llama al') + ' <a href="tel:+526242261023">+52 624 226 1023</a> (24/7).</p></div>';
+        + '<div class="bk-retry"></div><p class="bk-fine">' + t('Questions? Call', '¿Dudas? Llama al') + ' <a href="tel:+526243186477">+52 624 318 6477</a> (24/7).</p></div>';
       var acts = main.querySelector('.bk-retry');
       if (ok) acts.appendChild(waButton(WA_ICON + t('Message us about this request', 'Escríbenos sobre esta solicitud'), function () { return t('Hi! I just sent a request on your website. Reference: ', '¡Hola! Acabo de enviar una solicitud en su sitio. Folio: ') + orderId; }, 'btn btn-wa'));
       else {

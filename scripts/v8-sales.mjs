@@ -144,11 +144,13 @@ let ent = 0;
         if (Array.isArray(o)) { o.forEach(visit); return; }
         if (!o || typeof o !== 'object') return;
         if (o['@id'] === `${SITE}/#business` && o.name) {
-          const same = JSON.stringify(o.sameAs || []) === JSON.stringify(SAME_AS) && (o.hasMap || '') === HAS_MAP;
+          // main's own address link stays; only a Maps listing the owner does not control is removed.
+          const mapOk = (u) => !u || !/4439939351210564756|[?&]cid=/.test(u);
+          const same = JSON.stringify(o.sameAs || []) === JSON.stringify(SAME_AS) && (HAS_MAP ? o.hasMap === HAS_MAP : mapOk(o.hasMap));
           if (!same) {
             hit = true;
             if (SAME_AS.length) o.sameAs = SAME_AS; else delete o.sameAs;
-            if (HAS_MAP) o.hasMap = HAS_MAP; else delete o.hasMap;
+            if (HAS_MAP) o.hasMap = HAS_MAP; else if (!mapOk(o.hasMap)) delete o.hasMap;
           }
         }
         for (const k of Object.keys(o)) if (k !== 'sameAs') visit(o[k]);
@@ -183,7 +185,7 @@ const llms = `# PharmacyDoctors (Los Cabos, Mexico)
 - Doctor visits and IV drips are paid online when booking (card, Stripe). Pharmacy orders are quoted first and nothing is charged online.
 - Licensed Mexican doctors (cédula profesional) and licensed nurses, English and Spanish.
 - In a life-threatening emergency, call 911.
-- Phone and WhatsApp: +52 624 226 1023
+- Phone and WhatsApp: +52 624 318 6477. Emergencies and complaints: +52 624 226 1023.
 
 ## Main pages
 - [Home](${SITE}/)
