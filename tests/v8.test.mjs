@@ -5,7 +5,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATS, ICONS, listHtml } from '../scripts/data/catalog.mjs';
-import { getCatalog, provider } from '../api/_lib/inventory.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -68,33 +67,11 @@ test('llms.txt and robots.txt for AI assistants', () => {
   assert.match(r, /Sitemap: https:\/\/www\.pharmacydoctors\.com\/sitemap\.xml/);
 });
 
-test('catalog API: static by default; Supabase rows mapped, prescription items dropped; errors fall back', async () => {
-  assert.equal(provider({}), 'static');
-  assert.equal(provider({ SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'k' }), 'supabase');
-  assert.equal(provider({ RMC_API_URL: 'https://rmc.test', RMC_API_KEY: 'k' }), 'rmc');
-  const s = await getCatalog({});
-  assert.equal(s.source, 'static'); assert.equal(s.items.length, 67); assert.equal(s.categories.length, 16);
-  let asked = '';
-  const fake = async (url, o) => { asked = url + ' ' + o.headers.apikey; return { ok: true, json: async () => [
-    { category: 'pain', name_en: 'Paracetamol', name_es: 'Paracetamol', aliases: ['tylenol'], rx_required: false, available: true },
-    { category: 'pain', name_en: 'Amoxicillin', name_es: 'Amoxicilina', aliases: [], rx_required: true, available: true },
-    { category: 'bogus', name_en: '<b>Gauze</b>', name_es: '', aliases: 'gasa', rx_required: false, available: null }] }; };
-  const c = await getCatalog({ SUPABASE_URL: 'https://x.supabase.co/', SUPABASE_ANON_KEY: 'anon' }, { fetchImpl: fake });
-  assert.equal(c.source, 'supabase');
-  assert.match(asked, /\/rest\/v1\/pharmacy_items\?.*rx_required=eq\.false/); assert.match(asked, / anon$/);
-  assert.deepEqual(c.items.map((x) => x.en), ['Paracetamol', 'bGauze/b']);
-  assert.equal(c.items[1].c, 'travel');
-  assert.ok(!JSON.stringify(c).includes('price'));
-  const down = await getCatalog({ RMC_API_URL: 'https://rmc.test', RMC_API_KEY: 'k' }, { fetchImpl: async () => ({ ok: false, status: 503 }) });
-  assert.equal(down.source, 'static'); assert.equal(down.fallback, 'rmc'); assert.equal(down.items.length, 67);
-  const slow = await getCatalog({ RMC_API_URL: 'https://rmc.test', RMC_API_KEY: 'k' }, { timeoutMs: 30, fetchImpl: (u, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new Error('abort')))) });
-  assert.equal(slow.source, 'static');
-});
-
-test('catalog data for the API matches scripts/data/catalog.mjs', async () => {
-  const api = await import('../api/_lib/catalog-data.mjs');
-  const src = await import('../scripts/data/catalog.mjs');
-  assert.deepEqual(api.CATS, src.CATS); assert.deepEqual(api.ITEMS, src.ITEMS);
+test('one product source: the V8 catalog API is gone and robots keeps /tienda/ closed to every crawler group', () => {
+  for (const f of ['api/catalog.mjs', 'api/_lib/inventory.mjs', 'api/_lib/catalog-data.mjs']) assert.ok(!fs.existsSync(new URL('../' + f, import.meta.url)), f);
+  const groups = read('robots.txt').split(/\n(?=User-agent: )/).join('\n').split(/\n\s*\n/).filter((g) => /User-agent:/.test(g));
+  assert.ok(groups.length >= 2);
+  for (const g of groups) assert.match(g, /Disallow: \/tienda\//, g.split('\n')[0]);
 });
 
 test('Sofía V8: symptoms → doctor first, IV and pharmacy next; no IV for a child; emergency still first; hotel name', async () => {

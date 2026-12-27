@@ -1,3 +1,5 @@
+-- SUPERSEDED 2026-12-26: do not apply. The owner chose the central inventory (Pharmacy Inventory Core, /tienda/)
+-- as the only product source; the V8 catalog API that would have read this table was removed.
 -- PharmacyDoctors V8: catalog table for Supabase (NOT applied; run it only after the owner approves the project).
 -- The site reads it through api/_lib/inventory.mjs with the anon key, read-only. No prices, no patient data.
 

@@ -17,8 +17,10 @@ User-agent: Applebot
 User-agent: Bingbot
 User-agent: DuckAssistBot
 Allow: /
+Disallow: /wp-admin/
 Disallow: /partners/
 Disallow: /api/
+Disallow: /tienda/
 # /pd8:ai
 
 Sitemap: https://www.pharmacydoctors.com/sitemap.xml

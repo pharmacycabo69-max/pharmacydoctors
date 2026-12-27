@@ -7,7 +7,8 @@
 //     and the in-clinic Service with provider = clinic, broker = PharmacyDoctors.
 //  2. assets/v9.js on every page: clinic-module clicks, visits referred by AI assistants and by cabowalkinclinic.com
 //     (source host only; never symptoms, medicines or personal data).
-//  3. Copy: "reachable 24/7" → requests are taken 24/7 (care times are confirmed by the team).
+//  3. Related care: a short list of links between the pages of one intent cluster (EN and ES), before the footer.
+//  4. Copy: "reachable 24/7" → requests are taken 24/7 (care times are confirmed by the team).
 // No URL, title, H1, canonical or hreflang changes (the 28-day measurement window runs to 5 Jan 2027).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -147,6 +148,60 @@ ${clinicLd(lang, variant, slug)}
 </div></section>`;
 }
 
+// ---------- related care: one page per intent, linked from the pages that share the visitor ----------
+// [href, English label, Spanish label]
+const L = {
+  iv: ['/iv-therapy-cabo/', 'Mobile IV therapy in Cabo', 'Sueroterapia a domicilio'],
+  ivEs: ['/es/sueroterapia-a-domicilio-cabo/', 'Sueroterapia (español)', 'Sueroterapia a domicilio'],
+  hang: ['/hangover-rescue/', 'Hangover IV', 'Suero para la resaca'],
+  group: ['/group-iv-therapy-cabo/', 'Group IV, $119 each for 6+', 'Sueros para grupos (en inglés)'],
+  groupEs: ['/es/sueros-para-grupos-cabo/', 'Grupos (español)', 'Sueros para grupos, $119 c/u'],
+  bach: ['/cabo-bachelorette-party-iv-therapy/', 'Bachelorette party IV plan', 'Despedida de soltera'],
+  bachelor: ['/cabo-bachelor-party-iv-doctor-plan/', 'Bachelor party IV and doctor plan', 'Despedida de soltero'],
+  wed: ['/cabo-destination-wedding-iv-wellness-plan/', 'Destination wedding IV plan', 'Bodas'],
+  nad: ['/nad-plus-iv-therapy-cabo/', 'NAD+ IV (doctor’s assessment first)', 'NAD+ (valoración médica primero)'],
+  hydr: ['/rapid-hydration/', 'Rapid Hydration IV', 'Hidratación rápida'],
+  cost: ['/iv-therapy-cabo-cost/', 'IV therapy prices', 'Precios de sueros'],
+  doc: ['/home-doctor-cabo-san-lucas/', 'Doctor at your hotel, $189', 'Doctor a domicilio (en inglés)'],
+  docEs: ['/es/doctor-a-domicilio-cabo/', 'Médico a domicilio (español)', 'Doctor a domicilio, $189'],
+  walk: ['/walk-in-clinic-cabo-san-lucas/', 'Walk-in clinic, $99', 'Clínica sin cita (en inglés)'],
+  urgent: ['/urgent-care-cabo-san-lucas/', 'Urgent care in Cabo', 'Atención urgente (en inglés)'],
+  video: ['/video-doctor-consultation-cabo/', 'Video doctor, $59', 'Videoconsulta (en inglés)'],
+  xray: ['/x-ray-imaging-cabo-san-lucas/', 'Mobile X-ray (quote)', 'Rayos X portátil (en inglés)'],
+  sjd: ['/san-jose-del-cabo/', 'San José del Cabo', 'San José del Cabo (en inglés)'],
+  pharm: ['/pharmacy-delivery-cabo-san-lucas/', 'Pharmacy delivery', 'Farmacia a domicilio (en inglés)'],
+  pharmEs: ['/es/farmacia-a-domicilio-cabo/', 'Farmacia a domicilio (español)', 'Farmacia a domicilio'],
+  meds: ['/medication-delivery-cabo-san-lucas/', 'Medication delivery to your hotel', 'Entrega de medicamentos'],
+  refill: ['/prescription-refill-cabo-san-lucas/', 'Prescription refill', 'Resurtir una receta'],
+  shop: ['/tienda/', 'Full pharmacy catalog', 'Catálogo completo de farmacia'],
+  sick: ['/sick-in-cabo-what-to-do/', 'Sick in Cabo: what to do', 'Enfermo en Cabo: qué hacer'],
+  airbnb: ['/airbnb-doctor-cabo/', 'Doctor for Airbnb and villas', 'Doctor para Airbnb y villas'],
+  dcost: ['/doctor-house-call-cost-cabo/', 'House call prices', 'Precio del doctor a domicilio'],
+  esHome: ['/es/', 'Inicio en español', 'Inicio'],
+};
+export const RELATED = {
+  'iv-therapy-cabo': ['en', [L.hang, L.group, L.bach, L.nad, L.walk, L.sjd, L.cost, L.ivEs]],
+  'hangover-rescue': ['en', [L.iv, L.hydr, L.group, L.bachelor, L.bach, L.doc]],
+  'group-iv-therapy-cabo': ['en', [L.bach, L.bachelor, L.wed, L.nad, L.hang, L.groupEs]],
+  'nad-plus-iv-therapy-cabo': ['en', [L.iv, L.group, L.doc, L.walk]],
+  'cabo-bachelorette-party-iv-therapy': ['en', [L.group, L.hang, L.iv, L.nad, L.doc]],
+  'home-doctor-cabo-san-lucas': ['en', [L.urgent, L.walk, L.video, L.xray, L.sjd, L.airbnb, L.dcost, L.pharm, L.docEs]],
+  'walk-in-clinic-cabo-san-lucas': ['en', [L.urgent, L.doc, L.video, L.iv, L.xray, L.pharm]],
+  'urgent-care-cabo-san-lucas': ['en', [L.walk, L.doc, L.video, L.xray, L.sick, L.pharm]],
+  'video-doctor-consultation-cabo': ['en', [L.doc, L.walk, L.urgent, L.refill, L.pharm]],
+  'x-ray-imaging-cabo-san-lucas': ['en', [L.doc, L.walk, L.urgent]],
+  'san-jose-del-cabo': ['en', [L.doc, L.iv, L.group, L.pharm, L.walk, L.xray]],
+  'pharmacy-delivery-cabo-san-lucas': ['en', [L.shop, L.meds, L.refill, L.doc, L.sjd, L.pharmEs]],
+  'es/doctor-a-domicilio-cabo': ['es', [L.pharmEs, L.ivEs, L.groupEs, L.walk, L.urgent, L.esHome]],
+  'es/farmacia-a-domicilio-cabo': ['es', [L.shop, L.docEs, L.ivEs, L.pharm, L.esHome]],
+  'es/sueroterapia-a-domicilio-cabo': ['es', [L.groupEs, L.docEs, L.pharmEs, L.nad, L.esHome]],
+  'es/sueros-para-grupos-cabo': ['es', [L.ivEs, L.group, L.docEs, L.pharmEs, L.esHome]],
+};
+function relatedBlock(lang, links) {
+  const h = lang === 'es' ? 'También en Los Cabos' : 'Related care in Los Cabos';
+  return `<nav class="s5 pd9-rel" aria-label="${h}"><div class="w5"><h2 class="pd9-rel-h">${h}</h2><ul>${links.map(([href, en, es]) => `<li><a href="${href}">${lang === 'es' ? es : en}</a></li>`).join('')}</ul></div></nav>`;
+}
+
 // ---------- helpers (pages keep their own line endings) ----------
 function put(html, name, block, anchor, file) {
   const re = new RegExp(`<!--pd9:${name}-->[\\s\\S]*?<!--/pd9:${name}-->\\n`);
@@ -180,6 +235,7 @@ for (const f of pages) {
   const slug = f === 'index.html' ? '' : f.replace(/\/?index\.html$/, '');
   const row = clinicMap.get(f);
   if (row) s = put(s, 'clinic', clinicModule(row[1], row[2], slug), row[3], f);
+  if (RELATED[slug]) s = put(s, 'rel', relatedBlock(RELATED[slug][0], RELATED[slug][1]), '<!--pd5:footer-->', f);
   for (const [a, b] of COPY) s = s.split(a).join(b);
   if (s.includes('</body>')) s = put(s, 'js', '<script src="/assets/v9.js" defer></script>', '</body>', f);
   if (s !== before) {
