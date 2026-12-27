@@ -96,6 +96,10 @@
   }
   function treatment(s) { for (var i = 0; i < AES_T.length; i++) if (AES_T[i][1].test(s)) return AES_T[i][0]; return ''; }
   function drip(s) { for (var i = 0; i < DRIP.length; i++) if (DRIP[i][1].test(s)) return DRIP[i][0]; return ''; }
+  var SYM = [['stomach', /\b(food poisoning|stomach\w*|diarrh\w*|vomit\w*|nause\w*|montezuma\w*|diarrea|estomago|intoxicaci\w*|nausea\w*|vomito\w*)\b/],
+    ['sun', /\b(sunburn\w*|sun ?poisoning|sun ?stroke|heat ?exhaustion|quemadur\w* (de|por el) sol|insolacion|golpe de calor)\b/],
+    ['cold', /\b(fever|flu|cold|cough\w*|sore throat|sinus\w*|fiebre|gripe|tos|dolor de garganta|resfriad\w*|sinusitis)\b/]];
+  function symptom(s) { for (var i = 0; i < SYM.length; i++) if (SYM[i][1].test(s)) return SYM[i][0]; return ''; }
 
   function classify(msg) {
     var s = clean(msg);
@@ -115,6 +119,9 @@
     if (R.location.test(s)) return { intent: 'location' };
     if (R.nurse.test(s)) return { intent: 'nurse' };
     if (R.imaging.test(s)) return { intent: 'imaging' };
+    // V8: a common traveler symptom (not an explicit IV or clinic request) gets the doctor first, then IV and pharmacy.
+    var sy = symptom(s);
+    if (sy && !/\b(iv|ivs|drips?|suero\w*|sueroterapia|infusion\w*|clinic|clinica)\b/.test(s)) return { intent: 'symptom', sym: sy, child: /\b(son|daughter|child|children|kid|kids|baby|toddler|infant|nino|nina|ninos|hijo|hija|hijos|bebe)\b/.test(s) };
     if (iv) return { intent: 'iv', drip: drip(s) };
     if (doc) return { intent: 'doctor', clinic: /\b(clinic|clinica|walk-?in|en la clinica)\b/.test(s) };
     if (R.payment.test(s)) return { intent: 'payment' };
@@ -137,6 +144,7 @@
     function act(o) { r.actions.push(o); }
     var WA_TEAM = { action: 'open_whatsapp', topic: 'team', href: waUrl('team', L), label: t('WhatsApp our team', 'WhatsApp al equipo') };
     var CALL = { action: 'call', href: 'tel:' + PHONE, label: t('Call now', 'Llamar ahora') };
+    var PHARM_LIST = (L === 'es' ? '/es/farmacia-a-domicilio-cabo/' : '/pharmacy-delivery-cabo-san-lucas/') + '#list';
     switch (c.intent) {
       case 'emergency':   // O. No booking or payment buttons here.
         r.reply = t('If this is a life-threatening emergency, call 911 now. For urgent care that is not life-threatening, call our team.', 'Si es una emergencia que pone en riesgo la vida, llama al 911 ahora. Para atención urgente que no pone en riesgo la vida, llama a nuestro equipo.');
@@ -213,7 +221,22 @@
           : t('An English-speaking doctor can visit your hotel or villa for $' + P.doctor + ' USD, tax included. You can request the next available visit or choose a preferred time.', 'Un doctor puede ir a tu hotel o villa por $' + P.doctor + ' USD, IVA incluido. Puedes pedir la primera disponibilidad o elegir un horario.');
         act({ action: 'open_booking', service: 'doctor', where: c.clinic ? 'clinic' : 'door', label: t('Book Now', 'Reservar'), primary: true });
         act({ action: 'open_whatsapp', topic: 'doctor', href: waUrl('doctor', L), label: t('Ask on WhatsApp', 'Preguntar por WhatsApp') });
+        act({ action: 'open_link', href: PHARM_LIST, label: t('Medicine delivered to you', 'Medicinas a tu puerta') });
         break;
+      case 'symptom': {   // V8: doctor first; IV and pharmacy as the next step, never as a diagnosis.
+        var ivFor = c.sym === 'cold' ? 'immunity-armor' : 'rapid-hydration';
+        r.reply = t('Sorry you’re not feeling well. A doctor can see you at your hotel or villa for $' + P.doctor + ' USD (or $' + P.clinic + ' at our clinic), tax included, and prescribe treatment if you need it; we deliver the medicine to you.',
+          'Lamento que te sientas mal. Un doctor puede verte en tu hotel o villa por $' + P.doctor + ' USD (o $' + P.clinic + ' en la clínica), IVA incluido, y recetarte tratamiento si lo necesitas; te llevamos las medicinas.');
+        if (c.child) ivFor = '';   // no IV suggestion for a child: the doctor decides
+        if (c.sym === 'stomach' && ivFor) r.reply += t(' If you are dehydrated, the doctor may suggest an IV for fluids (Rapid Hydration, $' + P.iv + ').', ' Si estás deshidratado/a, el doctor puede sugerir un suero (Rapid Hydration, $' + P.iv + ').');
+        if (c.sym === 'sun' && ivFor) r.reply += t(' After too much sun or heat, the Rapid Hydration IV ($' + P.iv + ') replaces fluids, and we deliver aloe and after-sun care.', ' Tras mucho sol o calor, el suero Rapid Hydration ($' + P.iv + ') repone líquidos, y te llevamos aloe y productos para después del sol.');
+        if (c.sym === 'cold' && ivFor) r.reply += t(' The doctor checks you first; the Immunity Armor IV ($' + P.iv + ') is an option once you are assessed.', ' El doctor te revisa primero; el suero Immunity Armor ($' + P.iv + ') es una opción después de la valoración.');
+        r.reply += t(' If it is severe (trouble breathing, confusion, blood, or a very high fever in a child), call 911.', ' Si es grave (dificultad para respirar, confusión, sangrado o fiebre muy alta en un niño), llama al 911.');
+        r.sym = c.sym;
+        act({ action: 'open_booking', service: 'doctor', where: 'door', label: t('Book a doctor', 'Reservar doctor'), primary: true });
+        if (ivFor) act({ action: 'open_booking', service: 'iv', drip: ivFor, where: 'door', label: t('Book ', 'Reservar ') + DRIP_NAMES[ivFor] });
+        act({ action: 'open_link', href: PHARM_LIST, label: t('Pharmacy delivery', 'Farmacia a domicilio') });
+        break; }
       case 'payment':     // L.
         r.reply = t('Prices are in USD, tax included, and we take cards. Doctor visits and IV drips booked online are paid when you book through secure Stripe checkout; pharmacy orders are quoted before you pay.', 'Los precios son en USD, IVA incluido, y aceptamos tarjetas. Las consultas y los sueros que reservas en línea se pagan al reservar con pago seguro de Stripe; los pedidos de farmacia se cotizan antes de pagar.');
         act({ action: 'menu', label: t('Book a service', 'Reservar un servicio'), primary: true }); act(WA_TEAM);
@@ -242,6 +265,12 @@
       default:            // P.
         r.reply = t('I’m not sure I understood. I can help you book a doctor, IV therapy, pharmacy delivery or aesthetic treatments — or our team can help you directly.', 'No estoy segura de haber entendido. Puedo ayudarte a reservar un doctor, sueros, farmacia a domicilio o tratamientos estéticos, o nuestro equipo puede ayudarte directamente.');
         act({ action: 'menu', label: t('Back to menu', 'Volver al menú'), primary: true }); act(WA_TEAM);
+    }
+    // V8: the place the guest chose on the site ("Staying at…"), only its name; never a room or health detail.
+    var stay = String(opts.stay || '').replace(/[<>]/g, '').slice(0, 80).trim();
+    if (stay && (c.intent === 'symptom' || c.intent === 'pharmacy' || c.intent === 'iv' || (c.intent === 'doctor' && !c.clinic))) {
+      r.reply += t(' We come to you at ' + stay + '.', ' Vamos a ' + stay + '.');
+      r.stay = stay;
     }
     return r;
   }

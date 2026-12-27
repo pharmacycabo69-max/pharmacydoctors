@@ -76,7 +76,7 @@
       + '<div class="bx5-sh" role="dialog" aria-modal="true" aria-labelledby="bx5-t">'
       + '<div class="bx5-hd"><span class="bx5-grab" aria-hidden="true"></span>'
       + '<button type="button" class="bx5-ib bx5-bk" aria-label="' + t('Back', 'Atrás') + '">' + ic('back') + '</button>'
-      + '<div class="bx5-ht"><p class="bx5-k"></p><h2 id="bx5-t" class="bx5-t" tabindex="-1"></h2></div>'
+      + '<div class="bx5-ht"><p class="bx5-k"></p><h2 id="bx5-t" class="bx5-t" tabindex="-1"></h2><div class="bx8-prog" hidden aria-hidden="true"><i></i><i></i></div></div>'
       + '<button type="button" class="bx5-ib bx5-x" aria-label="' + t('Close', 'Cerrar') + '">' + ic('x') + '</button></div>'
       + '<div class="bx5-bd"></div><p class="sr5" aria-live="polite"></p></div>';
     b.appendChild(root);
@@ -109,7 +109,13 @@
     }
   }
 
-  function setHead(k, title) { kick.textContent = k || ''; ttl.textContent = title || ''; }
+  function setHead(k, title, info) {
+    kick.textContent = k || ''; ttl.textContent = title || '';
+    // V8: a two-segment progress bar while a paid booking (doctor, IV) goes from the visit to details and payment.
+    var pg = root && $('.bx8-prog', root); if (!pg) return;
+    pg.hidden = !(info && info.of > 1);
+    if (!pg.hidden) $$('i', pg).forEach(function (x, i) { x.classList.toggle('on', i < info.n); });
+  }
   function paintBack() { backBtn.hidden = stack.length < 2 && !(booking && booking.step() === 2); }
   function focusTitle() { try { ttl.focus({ preventScroll: true }); } catch (e) {} }
   function show(view, push) {
@@ -281,7 +287,7 @@
       if (!isOpen || stack[stack.length - 1] !== v) return;
       var o = {}; for (var k in v.opts) o[k] = v.opts[k];
       o.modal = true;
-      o.onStep = function (n, info) { setHead(info.kicker, info.title); paintBack(); bodyEl.scrollTop = 0; if (n) focusTitle(); };
+      o.onStep = function (n, info) { setHead(info.kicker, info.title, info); paintBack(); bodyEl.scrollTop = 0; if (n) focusTitle(); };
       o.onScreen = function () { setHead('PharmacyDoctors', ''); bodyEl.scrollTop = 0; paintBack(); };
       booking = window.pdBooking.mount(host, o);
       paintBack(); focusTitle();

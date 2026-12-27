@@ -32,7 +32,7 @@ function once(s, from, to, page) {
 /** Put a marked block right before `anchor`, replacing the previous version of the block. */
 function block(s, name, html, anchor, page) {
   const full = `<!--pd8:${name}-->\n${html.trim()}\n<!--/pd8:${name}-->\n`;
-  const re = new RegExp(`<!--pd8:${name}-->[\\s\\S]*?<!--/pd8:${name}-->\\n`);
+  const re = new RegExp(`<!--pd8:${name}-->[\\s\\S]*?<!--/pd8:${name}-->\\r?\\n`);
   if (re.test(s)) return s.replace(re, () => full);
   if (s.split(anchor).length !== 2) throw new Error(`${page}: anchor for ${name} not found once`);
   return s.replace(anchor, () => full + anchor);
@@ -129,7 +129,9 @@ const PAGES = {
 
 let changed = 0;
 for (const f of files) {
-  const before = fs.readFileSync(f, 'utf8');
+  const raw = fs.readFileSync(f, 'utf8');
+  const crlf = raw.includes('\r\n');
+  const before = raw.replace(/\r\n/g, '\n'); // blocks are built with \n; the page keeps its own line endings
   const slug = path.dirname(f) === '.' ? '' : path.dirname(f).replace(/\\/g, '/');
   let s = before;
   s = s.replace('Feeling unwell? We can be there today.', 'Feeling unwell? Tell us where you are.').replace('Feeling rough? We can be there today.', 'Feeling rough? Tell us where you are.');
@@ -138,7 +140,7 @@ for (const f of files) {
   s = schema(s);
   if (slug in COMMERCIAL) s = commercial(s, slug);
   if (PAGES[slug]) s = PAGES[slug](s, slug);
-  if (s !== before) { changed++; if (check) console.log('would change', f); else fs.writeFileSync(f, s); }
+  if (s !== before) { changed++; if (check) console.log('would change', f); else fs.writeFileSync(f, crlf ? s.replace(/\n/g, '\r\n') : s); }
 }
 console.log(`${files.length} pages, ${changed} ${check ? 'pending' : 'updated'}`);
 process.exit(check && changed ? 1 : 0);
