@@ -3,7 +3,9 @@
 //    timing, who, payment. Search engines and AI assistants quote this kind of block; guests decide faster with it.
 //    The doctor and IV hubs also get the "Staying at…" line (assets/v7.js), so the hotel follows the guest.
 //  - "Which IV is right for me?" on the IV hubs: one situation → one drip → book.
-//  - The business entity (#business JSON-LD) gets sameAs (Google Business Profile, Facebook) and hasMap.
+//  - The business entity (#business JSON-LD) gets sameAs and hasMap only for profiles the owner controls. Empty since
+//    2026-12-26: the "Pharmacy Doctors" Maps listing (cid 4439939351210564756) is managed by another account (audits of
+//    18 dic) and the Facebook page is unconfirmed, so both are removed until the owner confirms them.
 //  - llms.txt (a plain summary for AI assistants) and robots.txt rules for AI search crawlers.
 // Prices come from scripts/data/catalog.mjs and the published price list; no new claims.
 import fs from 'node:fs';
@@ -14,8 +16,8 @@ import { CATS, ITEMS } from './data/catalog.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://www.pharmacydoctors.com';
-export const SAME_AS = ['https://maps.google.com/?cid=4439939351210564756', 'https://www.facebook.com/profile.php?id=61584013033018'];
-export const HAS_MAP = 'https://maps.google.com/?cid=4439939351210564756';
+export const SAME_AS = []; // add a profile here only once the owner confirms the account is theirs
+export const HAS_MAP = '';
 const P = { doctor: 189, clinic: 99, video: 59, iv: 159, ivClinic: 129, group: 119, groupMin: 6, nad: 279, free: 99 };
 const AREAS_EN = 'Cabo San Lucas, Pedregal, the Tourist Corridor, Palmilla, San José del Cabo and Puerto Los Cabos';
 const AREAS_ES = 'Cabo San Lucas, Pedregal, el Corredor Turístico, Palmilla, San José del Cabo y Puerto Los Cabos';
@@ -142,8 +144,12 @@ let ent = 0;
         if (Array.isArray(o)) { o.forEach(visit); return; }
         if (!o || typeof o !== 'object') return;
         if (o['@id'] === `${SITE}/#business` && o.name) {
-          const same = JSON.stringify(o.sameAs) === JSON.stringify(SAME_AS) && o.hasMap === HAS_MAP;
-          if (!same) { o.sameAs = SAME_AS; o.hasMap = HAS_MAP; hit = true; }
+          const same = JSON.stringify(o.sameAs || []) === JSON.stringify(SAME_AS) && (o.hasMap || '') === HAS_MAP;
+          if (!same) {
+            hit = true;
+            if (SAME_AS.length) o.sameAs = SAME_AS; else delete o.sameAs;
+            if (HAS_MAP) o.hasMap = HAS_MAP; else delete o.hasMap;
+          }
         }
         for (const k of Object.keys(o)) if (k !== 'sameAs') visit(o[k]);
       })(j);

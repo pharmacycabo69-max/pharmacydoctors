@@ -46,14 +46,14 @@ test('IV picker: seven drips, real pages, booking links, no NAD+ at the group pr
   }
 });
 
-test('brand entity: sameAs and hasMap wherever #business is defined; JSON-LD still parses', () => {
-  let n = 0;
+test('brand entity: no sameAs/hasMap to a profile the owner does not control; JSON-LD still parses', () => {
+  // The "Pharmacy Doctors" Maps listing (cid 4439939351210564756) is managed by another account (audits of 18 dic 2026).
   for (const f of ['index.html', 'es/index.html', 'about-us/index.html', 'home-doctor-cabo-san-lucas/index.html', 'rapid-hydration/index.html']) {
     const h = read(f);
     for (const m of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);
-    if (h.includes('"sameAs":["https://maps.google.com/?cid=4439939351210564756"')) n++;
+    assert.ok(!h.includes('4439939351210564756'), f);
+    assert.ok(!h.includes('facebook.com/profile.php?id=61584013033018'), f);
   }
-  assert.equal(n, 5);
 });
 
 test('llms.txt and robots.txt for AI assistants', () => {
