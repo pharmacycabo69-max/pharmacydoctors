@@ -114,3 +114,30 @@ test('accuracy audit: no forbidden claim, no unlisted price on service pages, no
   assert.equal(sum.ldErrors, 0);
   assert.ok(sum.cwcLink >= 10);
 });
+
+test('Sofía: one price source (the server’s catalog), clinic named with its own Maps place, catalog for products, never "in stock"', async () => {
+  await import('../assets/sofia-brain.js');
+  const cat = await import('../api/_lib/catalog.mjs');
+  const b = globalThis.pdSofiaBrain, P = b.PRICES;
+  assert.equal(P.doctor, cat.DOCTOR.door); assert.equal(P.clinic, cat.DOCTOR.clinic); assert.equal(P.video, cat.VIDEO);
+  assert.equal(P.group, cat.GROUP_PRICE); assert.equal(P.groupMin, cat.GROUP_MIN);
+  const drips = Object.values(cat.DRIPS);
+  assert.ok(drips.some((d) => d.door === P.iv && d.clinic === P.ivClinic), 'IV door/clinic prices');
+  assert.ok(drips.some((d) => d.noGroup && d.door === P.nad), 'NAD+ price, no group price');
+  for (const [q, lang] of [['where is your clinic', 'en'], ['¿Dónde está la clínica?', 'es']]) {
+    const r = b.reply(q, { lang });
+    assert.match(r.reply, /Cabo Walk-In Clinic/); assert.match(r.reply, /9 AM–11 PM|9:00 a 23:00/);
+    assert.ok(r.actions.some((a) => /query_place_id=ChIJJxfywoZLr4YR04qw_ptwW-A/.test(a.href || '')));
+    assert.ok(r.actions.some((a) => /cabowalkinclinic\.com\/\?utm_source=pharmacydoctors/.test(a.href || '')));
+  }
+  for (const q of ['Where can I find oral rehydration salts near the Cabo marina?', 'do you have ibuprofen in stock', '¿Tienen dramamine?']) {
+    const r = b.reply(q, {});
+    assert.equal(b.classify(q).intent, 'pharmacy', q);
+    assert.ok(r.actions.some((a) => a.href === '/tienda/'), q + ': catalog link without the visitor’s words');
+    assert.ok(r.actions.every((a) => !/ibuprofen|dramamine|rehydration/i.test(a.href || '')), q);
+    assert.doesNotMatch(r.reply, /\b(is|are) in stock\b|\bhay en existencia\b|\bwe have it\b/i, q);
+    assert.match(r.reply, /stock is confirmed by our team|el equipo confirma existencias/);
+  }
+  const h = b.reply('are you open 24/7?', {});
+  assert.doesNotMatch(h.reply, /24\/7|24 hours/); assert.match(h.reply, /9 AM–11 PM/);
+});

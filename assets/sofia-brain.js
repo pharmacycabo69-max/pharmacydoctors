@@ -12,7 +12,9 @@
 (function (root) {
   'use strict';
   var WA = '526242261023', PHONE = '+526242261023', PHONE_TXT = '+52 624 226 1023';
-  var MAPS = 'https://www.google.com/maps/search/?api=1&query=Francisco+I.+Madero%2C+Centro%2C+23450+Cabo+San+Lucas%2C+B.C.S.';
+  // V9: the clinic is Cabo Walk-In Clinic (same owner, its own site and Maps place). Directions go to that place.
+  var MAPS = 'https://www.google.com/maps/search/?api=1&query=Cabo+Walk-In+Clinic&query_place_id=ChIJJxfywoZLr4YR04qw_ptwW-A';
+  var CWC = 'https://www.cabowalkinclinic.com/?utm_source=pharmacydoctors&utm_medium=referral&utm_campaign=sofia';
   // Prices in USD, tax included: the same figures as /prices/, assets/booking.js and api/_lib/catalog.mjs.
   var P = { doctor: 189, clinic: 99, video: 59, iv: 159, ivClinic: 129, group: 119, groupMin: 6, nad: 279, freeDelivery: 99,
     lips: 600, botox: 550, botoxSmall: 170, rejuv: 300, pn: 350, cosmelan: 1500 };
@@ -68,7 +70,7 @@
     aesthetic: /\b(aesthetic\w*|esthetic\w*|estetic\w*|cosmetic\w*|cosmetica|fillers?|relleno\w*|lips?|labios?|botox|botulin\w*|cosmelan|brighten\w*|aclaramiento|manchas?|melasma|rejuven\w*|polynucleotides?|polinucleotidos?|wrinkles?|arrugas?)\b/,
     nad: /\bnad\b|nad\+/,
     group: /\b(group|groups|grupo|grupos|bachelor\w*|bachelorette|wedding|weddings|boda|bodas|despedida|party of|friends|amigos|amigas|retreat|corporate)\b/.source,
-    pharmacy: /\b(pharmac\w*|farmacia\w*|medications?|medicines?|medicamentos?|medicinas?|meds|prescriptions?|receta\w*|pills?|pastillas?|tablets?|refill|drugstore|deliver\w*|entrega\w*)\b/,
+    pharmacy: /\b(pharmac\w*|farmacia\w*|medications?|medicines?|medicamentos?|medicinas?|meds|prescriptions?|receta\w*|pills?|pastillas?|tablets?|refill|drugstore|deliver\w*|entrega\w*|catalog\w*|catalogo|in stock|stock|existencias?|ibuprofen\w*|paracetamol|acetaminophen|tylenol|advil|aspirin\w*|aspirina|dramamine|pepto\w*|imodium|loperamid\w*|electrolyt\w*|electrolit\w*|oral rehydration|rehydration salts|sunscreen|bloqueador|aloe|antihistamin\w*|benadryl|loratadin\w*|claritin|antiacid\w*|antacid\w*)\b/,
     video: /\b(video|videoconsult\w*|videollamada|telemedicine|telemedicina|online (consult\w*|doctor)|virtual (visit|consult\w*))\b/,
     nurse: /\b(nurse|enfermer[oa]s?|wound care|curaciones?|injections?|inyecciones?)\b/,
     imaging: /\b(x-?rays?|rayos ?x|radiograf\w*|imaging)\b/,
@@ -185,9 +187,12 @@
         break;
       case 'pharmacy':    // D.
         r.reply = t('We can help arrange pharmacy delivery to your hotel or villa. Our team will confirm availability, the total and delivery time before payment. Free delivery on orders over $' + P.freeDelivery + ' USD.', 'Podemos llevar tu pedido de farmacia a tu hotel o villa. El equipo confirma disponibilidad, el total y el tiempo de entrega antes del pago. Envío gratis en pedidos de más de $' + P.freeDelivery + ' USD.');
+        // V9: one product source. The catalog shows reference prices; I never say an item is in stock.
+        r.reply += t(' Our full catalog shows reference prices; stock is confirmed by our team, and prescription medicines are only dispensed with a prescription.', ' El catálogo completo muestra precios de referencia; el equipo confirma existencias, y los medicamentos con receta solo se entregan con receta.');
         act({ action: 'open_whatsapp', topic: 'pharmacy', href: waUrl('pharmacy', L), label: t('Request on WhatsApp', 'Pedir por WhatsApp'), primary: true });
         act({ action: 'open_booking', service: 'pharmacy', form: true, label: t('Send a list online', 'Enviar una lista en línea') });
-        act({ action: 'open_link', href: (L === 'es' ? '/es/farmacia-a-domicilio-cabo/' : '/pharmacy-delivery-cabo-san-lucas/') + '#list', label: t('Search the pharmacy list', 'Buscar en la lista de farmacia') });
+        act({ action: 'open_link', href: '/tienda/', label: t('Browse the full catalog', 'Ver el catálogo completo') });
+        act({ action: 'open_link', href: (L === 'es' ? '/es/farmacia-a-domicilio-cabo/' : '/pharmacy-delivery-cabo-san-lucas/') + '#list', label: t('Traveler essentials list', 'Lista para viajeros') });
         break;
       case 'insurance':   // K.
         r.reply = t('We accept international travel and medical insurance from the US and Canada, subject to verifying your policy and coverage. You receive an itemized invoice in English for your claim.', 'Aceptamos seguros internacionales de viaje y gastos médicos de EE. UU. y Canadá, sujetos a verificar tu póliza y cobertura. Te damos una factura detallada en inglés para tu reclamo.');
@@ -198,8 +203,9 @@
         act({ action: 'open_link', href: '/refund-policy/', label: t('Refund policy', 'Política de reembolso'), primary: true }); act(WA_TEAM);
         break;
       case 'location':    // H.
-        r.reply = t('Our clinic is at Francisco I. Madero, Centro, Cabo San Lucas, open 9 AM–11 PM. A clinic visit is $' + P.clinic + ' USD.', 'Nuestra clínica está en Francisco I. Madero, Centro, Cabo San Lucas, abierta de 9:00 a 23:00. La consulta en clínica cuesta $' + P.clinic + ' USD.');
+        r.reply = t('Our clinic is Cabo Walk-In Clinic, at Francisco I. Madero S/N, Centro, Cabo San Lucas (between Vicente Guerrero and Miguel Hidalgo), open 9 AM–11 PM. A doctor visit there is $' + P.clinic + ' USD and an IV drip $' + P.ivClinic + ' USD, tax included.', 'Nuestra clínica es Cabo Walk-In Clinic, en Francisco I. Madero S/N, Centro, Cabo San Lucas (entre Vicente Guerrero y Miguel Hidalgo), abierta de 9:00 a 23:00. La consulta ahí cuesta $' + P.clinic + ' USD y un suero $' + P.ivClinic + ' USD, IVA incluido.');
         act({ action: 'open_link', href: MAPS, external: true, label: t('Directions', 'Cómo llegar'), primary: true }); act({ action: 'open_booking', service: 'doctor', where: 'clinic', label: t('Book a clinic visit', 'Reservar en clínica') });
+        act({ action: 'open_link', href: CWC, external: true, label: t('Clinic website', 'Sitio de la clínica') });
         break;
       case 'nurse':
         r.reply = t('A private nurse can visit your villa or hotel for wound care, injections or monitoring. We send you a quote first; nothing is charged online.', 'Una enfermera privada puede ir a tu villa u hotel para curaciones, inyecciones o monitoreo. Primero te enviamos una cotización; no se cobra nada en línea.');
@@ -242,7 +248,7 @@
         act({ action: 'menu', label: t('Book a service', 'Reservar un servicio'), primary: true }); act(WA_TEAM);
         break;
       case 'hours':       // I.
-        r.reply = t('Our clinic is open 9 AM–11 PM. You can send a request any time by WhatsApp or phone, and our team confirms the visit time with you.', 'La clínica abre de 9:00 a 23:00. Puedes enviar una solicitud a cualquier hora por WhatsApp o teléfono y el equipo te confirma el horario.');
+        r.reply = t('Our clinic, Cabo Walk-In Clinic in downtown Cabo San Lucas, is open 9 AM–11 PM. You can send a request any time by WhatsApp or phone, and our team confirms the visit time with you.', 'Nuestra clínica, Cabo Walk-In Clinic en el centro de Cabo San Lucas, abre de 9:00 a 23:00. Puedes enviar una solicitud a cualquier hora por WhatsApp o teléfono y el equipo te confirma el horario.');
         act(WA_TEAM); act(CALL);
         break;
       case 'coverage':    // J.
