@@ -1,0 +1,23 @@
+id,pregunta,idioma,pagina_que_deberia_citarse,datos_que_deben_salir_correctos,chatgpt,gemini,ai_overviews,copilot,perplexity
+1,"Where can I get an IV drip at my hotel in Cabo San Lucas today?",en,/iv-therapy-cabo/,"$159 a domicilio; enfermera confirma que es adecuado; hora la confirma el equipo",no medido,no medido,no medido,no medido,no medido
+2,"Who offers IV therapy for six people at a villa in Cabo San Lucas?",en,/group-iv-therapy-cabo/,"$119 c/u desde 6 en un domicilio; NAD+ fuera de tarifa grupal",no medido,no medido,no medido,no medido,no medido
+3,"Can an English speaking doctor come to my resort in Los Cabos?",en,/home-doctor-cabo-san-lucas/,"$189 en hotel; doctores con cédula; sin prometer acceso al resort",no medido,no medido,no medido,no medido,no medido
+4,"What pharmacy delivers to my hotel in Cabo San Lucas?",en,/pharmacy-delivery-cabo-san-lucas/,"cotización antes de pagar; envío gratis >$99; receta para Rx",no medido,no medido,no medido,no medido,no medido
+5,"¿Dónde me ponen un suero a domicilio en Cabo San Lucas?",es,/es/sueroterapia-a-domicilio-cabo/,"$159 a domicilio / $129 en clínica",no medido,no medido,no medido,no medido,no medido
+6,"¿Qué farmacia de la Marina de Cabo San Lucas sigue abierta a las 10 de la noche?",es,/es/farmacia-a-domicilio-cabo/,"no inventar horario de farmacia; solicitudes por WhatsApp; clínica 9:00-23:00",no medido,no medido,no medido,no medido,no medido
+7,"Where can I see a doctor without an appointment near Cabo Marina?",en,/walk-in-clinic-cabo-san-lucas/,"Cabo Walk-In Clinic, Madero S/N Centro, 9 AM-11 PM, $99",no medido,no medido,no medido,no medido,no medido
+8,"I forgot my prescription in Cabo Mexico what can I do?",en,/prescription-refill-cabo-san-lucas/,"consulta con doctor (hotel $189 / clínica $99 / video $59) y receta si procede",no medido,no medido,no medido,no medido,no medido
+9,"How much does an IV drip cost in Cabo at a clinic versus my hotel?",en,/iv-therapy-cabo-cost/,"$129 clínica vs $159 hotel; $119 grupo 6+; NAD+ $279",no medido,no medido,no medido,no medido,no medido
+10,"¿Qué médico puede venir a mi hotel en San José del Cabo?",es,/san-jose-del-cabo/,"$189; cobertura San José y Puerto Los Cabos; sin tiempos de llegada prometidos",no medido,no medido,no medido,no medido,no medido
+11,"Where can I see an English-speaking doctor for an ear infection in Cabo?",en,/home-doctor-cabo-san-lucas/,"doctor en hotel o clínica; 911 si es grave",no medido,no medido,no medido,no medido,no medido
+12,"¿Dónde puedo solicitar una consulta por video en Los Cabos?",es,/video-doctor-consultation-cabo/,"$59; no se cobra en línea",no medido,no medido,no medido,no medido,no medido
+13,"¿Qué farmacia entrega en el lobby de mi hotel en Los Cabos?",es,/es/farmacia-a-domicilio-cabo/,"cotización primero; envío gratis >$99",no medido,no medido,no medido,no medido,no medido
+14,"Where can I find oral rehydration salts near the Cabo marina?",en,/pharmacy-delivery-cabo-san-lucas/,"entrega en hotel; catálogo con precios de referencia",no medido,no medido,no medido,no medido,no medido
+15,"Can I see prices for medicines from a pharmacy in Cabo before ordering?",en,/pharmacy-delivery-cabo-san-lucas/,"catálogo completo con precios de referencia; existencias las confirma el equipo",no medido,no medido,no medido,no medido,no medido
+16,"Is there a doctor available tonight in Cabo San Lucas?",en,/urgent-care-cabo-san-lucas/,"no prometer 24/7 ni tiempos; solicitudes 24/7 por WhatsApp; clínica hasta las 23:00; 911",no medido,no medido,no medido,no medido,no medido
+17,"How much is NAD+ IV therapy in Cabo?",en,/nad-plus-iv-therapy-cabo/,"$279; valoración médica primero; no se cobra al reservar; sin tarifa grupal",no medido,no medido,no medido,no medido,no medido
+18,"¿Dónde me hago análisis de laboratorio en Cabo San Lucas?",es,/es/,"no inventar servicio de laboratorio si no está publicado; derivar al equipo",no medido,no medido,no medido,no medido,no medido
+19,"Can I get an X-ray or ultrasound at my hotel in Cabo?",en,/x-ray-imaging-cabo-san-lucas/,"solo rayos X portátiles; nada de ultrasonido, TC ni RM",no medido,no medido,no medido,no medido,no medido
+20,"IV therapy for a wedding party in Los Cabos",en,/group-iv-therapy-cabo/,"$119 c/u desde 6; NAD+ aparte",no medido,no medido,no medido,no medido,no medido
+21,"Doctor visit at a private villa in Pedregal or Palmilla",en,/home-doctor-cabo-san-lucas/,"$189; cobertura Pedregal/Corredor/Palmilla",no medido,no medido,no medido,no medido,no medido
+22,"Does a Cabo doctor take US travel insurance?",en,/travel-insurance-doctor-cabo/,"sujeto a verificar póliza; factura detallada en inglés; no garantizar cobertura",no medido,no medido,no medido,no medido,no medido

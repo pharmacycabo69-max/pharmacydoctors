@@ -164,7 +164,7 @@ let ent = 0;
 // ---------- llms.txt ----------
 const llms = `# PharmacyDoctors (Los Cabos, Mexico)
 
-> English-speaking doctors, mobile IV therapy and pharmacy delivery for visitors and residents in Los Cabos, Baja California Sur, Mexico. Visits at hotels, villas, Airbnbs and yachts in ${AREAS_EN}, and at our clinic in downtown Cabo San Lucas (Francisco I. Madero, Centro, 23450). All prices in USD, tax included.
+> English-speaking doctors, mobile IV therapy and pharmacy delivery for visitors and residents in Los Cabos, Baja California Sur, Mexico. Visits at hotels, villas, Airbnbs and yachts in ${AREAS_EN}, and at Cabo Walk-In Clinic, our clinic in downtown Cabo San Lucas (Francisco I. Madero S/N, Centro, 23450, between Vicente Guerrero and Miguel Hidalgo). All prices in USD, tax included.
 
 ## Prices (USD, tax included)
 - Doctor at your hotel, villa or yacht: $${P.doctor}
@@ -173,8 +173,12 @@ const llms = `# PharmacyDoctors (Los Cabos, Mexico)
 - IV drips (Rapid Hydration, Hangover Rescue, Myers Cocktail, Immunity Armor, Energy & B12, Performance & Recovery, Beauty Glow): $${P.iv} at your door, $${P.ivClinic} at the clinic, $${P.group} each for ${P.groupMin} or more at one address
 - NAD+ IV: $${P.nad}, after a doctor's assessment; not part of the group rate
 - Pharmacy delivery: quoted per order; free delivery on orders over $${P.free}. Prescription medicines need a valid prescription.
+- Pharmacy catalog: the site's full catalog shows reference prices; stock, the total and the delivery time are confirmed by the team before anything is paid.
 
 ## Facts
+- Clinic: Cabo Walk-In Clinic (https://www.cabowalkinclinic.com/), same owner, open 9 AM–11 PM daily; walk-in doctor visits $${P.clinic}, IV drips $${P.ivClinic}.
+- Who does what: PharmacyDoctors takes requests and coordinates visits at hotels, villas and yachts; visits at the clinic take place at Cabo Walk-In Clinic.
+- Not offered: ultrasound, CT or MRI (only portable X-rays).
 - Clinic hours: 9 AM–11 PM daily. Requests by WhatsApp 24/7; the team confirms the visit time.
 - Doctor visits and IV drips are paid online when booking (card, Stripe). Pharmacy orders are quoted first and nothing is charged online.
 - Licensed Mexican doctors (cédula profesional) and licensed nurses, English and Spanish.
@@ -188,6 +192,9 @@ const llms = `# PharmacyDoctors (Los Cabos, Mexico)
 - [Pharmacy delivery in Cabo San Lucas](${SITE}/pharmacy-delivery-cabo-san-lucas/)
 - [Pharmacy delivery to Los Cabos hotels](${SITE}/pharmacy-delivery-cabo-hotels/)
 - [San José del Cabo](${SITE}/san-jose-del-cabo/)
+- [Walk-in clinic in Cabo San Lucas](${SITE}/walk-in-clinic-cabo-san-lucas/)
+- [Urgent care in Cabo San Lucas](${SITE}/urgent-care-cabo-san-lucas/)
+- [NAD+ IV therapy](${SITE}/nad-plus-iv-therapy-cabo/)
 - [All prices](${SITE}/prices/)
 - [Group IV therapy](${SITE}/group-iv-therapy-cabo/)
 - [Video doctor consultation](${SITE}/video-doctor-consultation-cabo/)
@@ -208,7 +215,7 @@ write('llms.txt', llms);
 // ---------- robots.txt ----------
 const BOTS = ['OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Perplexity-User', 'Claude-SearchBot', 'Claude-User', 'Applebot', 'Bingbot', 'DuckAssistBot'];
 let rb = read('robots.txt');
-const ai = `# pd8:ai — search crawlers of AI assistants may read the public pages.\n${BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /\nDisallow: /wp-admin/\nDisallow: /partners/\nDisallow: /api/\nDisallow: /tienda/\n# /pd8:ai`;
+const ai = `# pd8:ai — search crawlers and user-request fetchers of AI assistants may read the public pages.\n# Googlebot and training crawlers (GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot) follow the general group above.\n${BOTS.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /\nDisallow: /wp-admin/\nDisallow: /partners/\nDisallow: /api/\nDisallow: /tienda/\n# /pd8:ai`;
 rb = rb.replace(/# Search crawlers of AI assistants may read the public pages\.\r?\nUser-agent: OAI-SearchBot\r?\nAllow: \/\r?\nDisallow: \/partners\/\r?\nDisallow: \/api\/\r?\n\r?\n/, '');
 if (/# pd8:ai[\s\S]*?# \/pd8:ai/.test(rb)) rb = rb.replace(/# pd8:ai[\s\S]*?# \/pd8:ai/, ai);
 else rb = rb.replace(/\nSitemap:/, `\n${ai}\n\nSitemap:`);
