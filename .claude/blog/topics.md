@@ -40,7 +40,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Spring break in Cabo: staying healthy (for parents and students) — 2026-12-23 /spring-break-cabo-staying-healthy/
 - [x] Cabo golf trip: hydration and recovery for golfers — 2026-12-24 /cabo-golf-trip-hydration-recovery/
 - [x] Fishing trip in Cabo: sun, seasickness and recovery — 2026-12-26 /cabo-fishing-trip-sun-seasickness-recovery/
-- [ ] Corporate retreats in Los Cabos: on-site wellness and IV
+- [x] Corporate retreats in Los Cabos: on-site wellness and IV — 2026-12-27 /corporate-retreat-los-cabos-wellness-iv/
 - [ ] Family vacation in Cabo with kids: a health checklist
 - [ ] Traveling to Cabo with seniors: medical tips and home visits
 
