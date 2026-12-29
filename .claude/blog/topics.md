@@ -42,7 +42,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Fishing trip in Cabo: sun, seasickness and recovery — 2026-12-26 /cabo-fishing-trip-sun-seasickness-recovery/
 - [x] Corporate retreats in Los Cabos: on-site wellness and IV — 2026-12-27 /corporate-retreat-los-cabos-wellness-iv/
 - [x] Family vacation in Cabo with kids: a health checklist — 2026-12-28 /family-vacation-cabo-kids-health-checklist/
-- [ ] Traveling to Cabo with seniors: medical tips and home visits
+- [x] Traveling to Cabo with seniors: medical tips and home visits — 2026-12-29 /traveling-to-cabo-with-seniors-medical-tips/
 
 ## IV therapy topics
 - [ ] Hangover IV vs. sports drink: what actually helps in Cabo
