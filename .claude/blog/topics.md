@@ -48,7 +48,7 @@ Prefer high-intent searches (symptom + Cabo, cost, "near me", group trips, plann
 - [x] Hangover IV vs. sports drink: what actually helps in Cabo — 2026-12-30 /hangover-iv-vs-sports-drink-cabo/
 - [x] Myers Cocktail IV explained: what's in it and who it's for — 2026-12-31 /myers-cocktail-iv-cabo-explained/
 - [x] Is IV therapy safe? What to ask any provider in Cabo — 2027-01-01 /is-iv-therapy-safe-cabo/
-- [ ] Best time to get an IV on a Cabo vacation
+- [x] Best time to get an IV on a Cabo vacation — 2027-01-02 /best-time-to-get-iv-cabo-vacation/
 - [ ] IV therapy after a long flight to Cabo
 - [ ] Immunity IV before flying home from Cabo
 - [ ] Beauty Glow IV before photos and events in Cabo
